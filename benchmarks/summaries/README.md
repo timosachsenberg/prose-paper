@@ -265,9 +265,9 @@ number and no paper copy. Their `index.tsv` row has the number `-`, and the inde
 
 Each drawn figure with a paper number is also copied under it: Fig 1-4 to `figures/main`, FigS1-S12 to
 `figures/supplement`. `figures/index.tsv` has one row per drawn figure, with the facts its caption needs: for
-example the machine and threads (Fig 3), the out-of-memory searches, the runs above 1% FDP (Fig 2: shuffled dots,
-natural-only diamonds and the diamonds of the datasets with both designs apart; the diamonds drawn above their dot;
-FigS4 writes no such count, as Fig 2's counts leave out the decision runs that FigS4 draws), the run of each FigS9
+example the machine and threads (Fig 3), the out-of-memory searches, the runs above 1% FDP (Fig 2, per level and
+engine over the shuffled means; FigS4 writes no such count, as Fig 2's counts leave out the decision runs that FigS4
+draws), the datasets with natural entrapment only (Fig 2, `natural_only`), the run of each FigS9
 column, that the Fig 4 panels have independent y scales, the samples with identical counts and the peak-memory
 maxima of FigS8 (over the samples that are not decision samples, as `lowmem.identical_all`), and the design groups that
 Fig 1, FigS1, Fig 2, FigS4, FigS6 and `fig_ids_counts_*` leave out, with the reason (`left_out`). In Fig 2 an
@@ -313,6 +313,43 @@ Fig 1 and FigS1 (`fig_ids_panels`, owner, 2026-11-28):
   HLA class II (Sage ran out of memory at the 200 GiB cap). FigS1 adds what a peptide is and that it is accepted at
   1% peptide-level FDR.
 
+Fig 2 (`fig_fdp_main`, made plain like Fig 1; owner, 2026-11-28):
+- The tryptic datasets of `design.FIGURE_ORDER` in analyzer blocks; A the PSM level, B the peptide level, on one y
+  axis with the dashed 1% line.
+- Only the shuffled-entrapment check is drawn: one dot per run and engine, the mean over the shuffled entrapment
+  databases, with an SD bar. No natural value is drawn, also not for velos. FigS4 (`fig_fdp`) has the natural values
+  and stays as it is.
+- A dataset with natural entrapment only (found in the data: no shuffled row in O11 for any of its runs, but a
+  natural value) keeps its category. It has one label "natural only: Fig. S4" without an x in each panel, in the
+  style of "Sage: not run" (G15), on three lines when one line is wider than the category. The words are not
+  "natural entrapment only": "entrapment" is wider than the free room in the column, and the label's white box would
+  hide the SD bars of the neighbours. The y label says "entrapment". The number comes from `PAPER_FIGURES`; without
+  one the label is "natural only". In the trial build these are UPS1 control, Astral set S1 and timsTOF Ultra 2 set
+  S2. In the final build they have the shuffled design, and the label goes away.
+- A dataset with a shuffled design is never natural-only, even when its shuffled means are all missing (e.g. no
+  realization shared by every engine): such a run gets the missing mark. Where an engine has no shuffled row of a run
+  in a dataset with a shuffled design, its shuffled searches did not run (O11 leaves out a design only then), and the
+  label is "not run".
+- No grade row and no "grade" label (an exception to the grade rule, below). The supplement's dataset table gives the
+  grades.
+- Legend: the three engines and "1% FDR threshold". The error bar is not in the legend; the caption says what it is.
+- `index.tsv` facts: `natural_only` (the datasets with the label), `shuffled_runs_above_1pct_<level>_<engine>` (the
+  runs drawn above 1%), `sd_n_shared` and `sd_runs_n_shared_below_3` (the n of the SD bars), `left_out` (the design
+  groups without a column, with the reason).
+- Size: 7.0 x 3.85 in (`FDP_MAIN_HEIGHT`). F2.1 says 4.0 in; without the grade row 0.15 in less is enough.
+- What the caption must say (`index.tsv` caption key F2.2). This revises the list of FIGURES_CAMERA_READY.md F2.2
+  for the plain figure; the spec item is in brackets:
+  1. The FDP is the combined entrapment estimator of one entrapment search, an estimated upper bound (item 1).
+  2. q ≤ 0.01 comes from each engine's own target-decoy FDR (item 2).
+  3. A dot is one run. Its error bar is the mean ± SD over the shuffled entrapment databases of that run (sample SD,
+     n = 3, `sd_n_shared`). It is not replicate variation (item 3).
+  4. Only the shuffled check is drawn. The natural-entrapment values, velos's main value too, are in FigS4. The
+     datasets in `natural_only` have natural entrapment only and carry a label (new; replaces items 4 and 5, the
+     open diamonds and velos).
+  5. Decision runs, the Arabidopsis reference and the electron-based datasets are in FigS4 (item 6).
+  6. The text discusses the run means above 1% per level and engine (`shuffled_runs_above_1pct_*`; item 7).
+  7. The grades of the held-out datasets are in the supplement's dataset table (new).
+
 FigS2 and FigS3 (`fig_overtuning`, the lead figures, Fig 1 and FigS1 before 2026-11-28):
 - The y label gives the level: "ProSE lead in PSMs over MSFragger (%)", "ProSE lead in peptides over Sage (%)". Three
   lines are used where two would be taller than the panel. This revises F1.6, which left the level to the caption.
@@ -343,7 +380,8 @@ How the figures show special cases:
 - "Sage: not run" is one label under the electron block of Fig 3, FigS4 and FigS6, without an x, for the groups in
   which `O14_coverage` (or the figure's own table) has Sage as `not_run_by_design` and the figure's table has no other
   Sage row. It takes two lines when one line is wider than the block (FigS6). FigS5 has it as a legend entry. The
-  reason ("no z+1 ions in Sage 0.14.7") goes to `index.tsv`.
+  reason ("no z+1 ions in Sage 0.14.7") goes to `index.tsv`. Fig 2 labels a dataset with natural entrapment only in
+  the same way: "natural only: Fig. S4", without an x (above).
 - `failed_memory` is one x per engine and category on the 200 GiB cap line of the memory panel (`index.tsv` counts
   the searches). In Fig 3 A it is a label without an x that names the engine ("Sage: out of memory"), under each
   category with such a run, on three lines when one line is wider than the category. A label in such a stacked form
@@ -361,7 +399,7 @@ How the figures show special cases:
   column with fewer runs per engine is dodged less: 0.22 with 2 runs, which keeps the gap between engines of a 3-run
   column (0.12), and 0.16 with one run. So the dots of one column stand closer to each other than to the next
   column. The natural diamond is about 3 pt from tip to tip (ms 1.6, edge 0.5), not 4.8 pt (ms 2.8, edge 0.8), so
-  that the diamonds of one engine do not overlap; it has this size in every figure (Fig 2, FigS4 and FigS9). FigS4
+  that the diamonds of one engine do not overlap; it has this size in every figure (FigS4 and FigS9). FigS4
   has 22 categories of about 21 pt, not 27 pt as Fig 2, so its dot is 1.8 pt, not 2.6 pt: with Fig 2's spacing the
   runs of one engine stay apart, and the gap between engines (2.6 pt) and between columns (3.4 pt) stays wider than
   the step between runs (2.1 pt). With more than 3 runs
@@ -373,11 +411,7 @@ How the figures show special cases:
   room beside the bar, so two such marks of one engine with nearly the same value still touch. In FigS9 the natural
   diamond stands 2.8 pt right of its arm marker, off the arm's SD bar, and each arm has one x in all four rows. The
   values are constants at the top of `figures.py` (`FDP_*`, `NATURAL`, `ARATH`, `NATURAL_BESIDE_PT`). Fig 2 draws
-  the natural diamond of a run with a shuffled mean in the same way, at the run's x between its SD bar and its dot:
-  its 2.7 pt run step leaves no room beside the dot either. Its dot (2.6 pt) is wider than the diamond across its
-  flats, so a diamond less than 1 pt from its dot (`FDP_ON_DOT_PT`, measured once the layout is final) is drawn
-  above the dot, and `index.tsv` lists these runs (`natural_on_dot`); a diamond under such a dot would show only its
-  tips.
+  no diamond.
 - FigS9 A and B (change in PSMs, in peptides) share one y range and tick step, so that a change that looks equal in
   both rows is equal.
 - A log time axis (Fig 3 A, FigS6 A, FigS7 A) spans whole decades. It takes one decade more at an end where a
@@ -396,19 +430,10 @@ How the figures show special cases:
 - Open bars (white, ProSE-blue edge) mark ProSE in a non-default mode: joint rescoring, low-memory mode.
 - Every held-out category carries its grade letter, in a row labelled "grade". A panel that shares y with a labelled
   panel left of it (`fig_ids_counts_*` B) has no label of its own, although G8 gives every grade row one: in the gap
-  between the panels it would seem to continue the row of A.
-- Fig 2 draws every natural value of a run as an open diamond without SD. A dataset with natural entrapment only
-  (found in the data: no shuffled row in O11 for any of its runs, and a natural value) has only diamonds. With
-  `FDP_MAIN_NATURAL_ONLY = False` in `figures.py` these natural-only datasets are left out. Then `index.tsv` names
-  them in `natural_only_left_out`, and in `left_out` with the reason "natural entrapment only". A dataset with a
-  shuffled design is never natural-only, even when its shuffled means are all missing (e.g. no realization shared by
-  every engine): a run without a shuffled mean gets the missing mark next to its diamonds. Where an engine has no
-  shuffled row of a run in a dataset with a shuffled design, its shuffled searches did not run (O11 leaves out a
-  design only then), and the label is "not run". A dataset with both designs shows both, the dot with its SD bar and the diamond at the same x (above), and
-  `index.tsv` names these datasets in `natural_with_shuffled`. Until 2026-11-26 UPS1 control, set S1 and set S2 had
-  natural entrapment only, and Fig 2 showed velos's shuffled values only (FIGURES_CAMERA_READY.md D3). Since
-  ups1_control, astral_s1 and ultra2_s2 have the shuffled design too (DATASETS.md, decisions of 2026-11-26), the
-  owner decided that Fig 2 shows both values for them, and for velos too.
+  between the panels it would seem to continue the row of A. Exceptions: Fig 1 and FigS1 have no grade word at all,
+  and Fig 2 has no grade row (owner, 2026-11-28; the supplement's dataset table gives the grades).
+- Fig 2 draws no natural value (owner, 2026-11-28). From 2026-11-26 to 2026-11-28 it drew every natural value as an
+  open diamond, also for the datasets with both designs. FigS4 still draws them.
 
 Figure rules that differ from SPEC (FIGURES_CAMERA_READY.md section 8):
 - SPEC 3 "Figures": no mathtext; text at least 6 pt and lines at least 0.5 pt; no transparency; panel letters;
@@ -417,8 +442,10 @@ Figure rules that differ from SPEC (FIGURES_CAMERA_READY.md section 8):
   runs, not hatched (O8, O9) or as gray open markers (O11, Q9), and get no label (owner, 2026-11-28; DATASETS.md
   section 5, decisions of 2026-11-28).
 - SPEC 3.7: the new `fig_fdp_main`, the `main`/`supplement` folders and `index.tsv`.
-- SPEC O11: defaults 16-18 hold for the full `fig_fdp` (FigS4) only. Fig 2 shows the shuffled mean ± SD plus the
-  natural values, with no decision run and no Arabidopsis value.
+- SPEC O11: defaults 16-18 hold for the full `fig_fdp` (FigS4) only. Fig 2 shows the shuffled mean ± SD only, with
+  no natural value, no decision run and no Arabidopsis value. A dataset with natural entrapment only has a label.
+- SPEC 3 "Grade everywhere" and O5 ("the grade letter under each held-out label"): Fig 1, FigS1 and Fig 2 have no
+  grade row (owner, 2026-11-28). The supplement's dataset table gives the grades.
 - SPEC O3: `fig_ids_counts_*` has a geometric-mean line plus dots instead of grouped bars; the two panels share y.
   Fig 1 and FigS1 (`fig_ids_panels_*`) have grouped bars, as SPEC O3, but one panel per dataset with its own linear
   y from 0, and the dots of the runs.
@@ -520,8 +547,8 @@ Each line is the rule the code applies.
 14. The SD is the sample SD (n−1) over s1-s3.
 15. A missing realisation gives the own mean ± SD of those present, with n and a flag. Comparisons use the shared realisations.
 16. A dataset with a natural database only is reported like velos natural, without an SD. Until 2026-11-26 these were ups1_control, astral_s1 and ultra2_s2; since then they have s1-s3 too (DATASETS.md, decisions of 2026-11-26) and follow 17.
-17. Where a dataset has a natural database (velos; since 2026-11-26 also ups1_control, astral_s1 and ultra2_s2), natural entrapment is the main value and s1-s3 the check. Both are shown.
-18. The Arabidopsis FDP is shown next to the shuffled mean ± SD of the same run, as △ in `fig_fdp`. Defaults 16-18 hold for the full `fig_fdp` (FigS4); Fig 2 (`fig_fdp_main`) shows no Arabidopsis value and no decision run.
+17. Where a dataset has a natural database (velos; since 2026-11-26 also ups1_control, astral_s1 and ultra2_s2), natural entrapment is the main value and s1-s3 the check. Both are shown in FigS4.
+18. The Arabidopsis FDP is shown next to the shuffled mean ± SD of the same run, as △ in `fig_fdp`. Defaults 16-18 hold for the full `fig_fdp` (FigS4); Fig 2 (`fig_fdp_main`) shows the shuffled check only: no natural value, no Arabidopsis value and no decision run (owner, 2026-11-28).
 19. Matched FDP targets 1.0% combined, recomputed from the integer columns and te_ratio, per realisation, then averaged over the shared realisations, at both levels. It is built only when `W/counts_qgrid.tsv` exists; the q-grid stage (`qgrid.py`) is not written. Its counts go to the supplement table only, labelled; the text uses ratios.
 20. lower_bound and paired FDP appear only in the per-result table.
 21. Timing medians are taken per metric independently.

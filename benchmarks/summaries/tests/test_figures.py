@@ -5,7 +5,7 @@ PDFs no transparency, no stroke below 0.5 pt and no text below 6 pt (C2); skips 
 stale files and copies removed; a contract mismatch as FAIL plus FigureError while the other figures are still
 drawn; missing values never drawn as 0; the panel figure of Fig 1 and FigS1 (one axes per dataset, no role words, the
 empty panel, its facts); the camera-ready rules of FigS2, FigS3 and Fig 2 (panel letters, words, one tick step, the
-grey lead bars, the natural-only diamonds); on every figure the renderer checks of FIGURES_CAMERA_READY.md C3 to C5
+grey lead bars, Fig 2's shuffled check only, without a grade row, and its natural-only label); on every figure the renderer checks of FIGURES_CAMERA_READY.md C3 to C5
 (size, words, number format, page, overlaps, rotated spacing, y label height) and the panel letters; Fig 4's dropped
 empty slot, "Sage: not run" from O14 and the two fig_batch panels (C7); the spacing and open marks of FigS4, FigS9's
 diamond beside its marker and the caption facts in index.tsv; the font variable SUMMARIZE_FONT_DIR; the small
@@ -38,7 +38,7 @@ needs_matplotlib = unittest.skipUnless(HAVE_MATPLOTLIB, "matplotlib not installe
 HEIGHT_IN = {
     "fig_ids_panels_psm": 2.82, "fig_ids_panels_peptide": 2.82,
     "fig_overtuning_psm": 4.5, "fig_overtuning_peptide": 4.5, "fig_ids_counts_psm": 3.3,
-    "fig_ids_counts_peptide": 3.3, "fig_electron": 4.6, "fig_immuno": 4.4, "fig_fdp": 5.0, "fig_fdp_main": 4.0,
+    "fig_ids_counts_peptide": 3.3, "fig_electron": 4.6, "fig_immuno": 4.4, "fig_fdp": 5.0, "fig_fdp_main": 3.85,
     "fig_matched_fdp": 3.6, "fig_time_per_file": 4.6, "fig_batch": 4.4, "fig_scaling": 4.6, "fig_low_memory": 3.0,
     "fig_calibration": 6.4, "fig_ext_percolator": 0.9 + 1.6 * 2, "fig_prediction": 0.9 + 1.6 * 3,
 }
@@ -747,22 +747,40 @@ class FiguresTest(unittest.TestCase):
                 plt.close(fig)
 
     @needs_matplotlib
-    def test_fdp_main_tryptic_datasets_and_natural_only_diamonds(self):
-        """Fig 2 (F2.1): the tryptic datasets only; natural-only datasets as open diamonds (D3); a dataset with both
-        designs (velos in the fixture) shows both, the diamond at the run's x between its SD bar and its dot (as
-        FigS4); no decision run, no Arabidopsis value; letters A, B; one FDP axis; dots 2.6 pt without an edge, the
-        engines' runs apart; the legend's dot with its SD bar."""
+    def test_fdp_main_shuffled_only_no_grade_and_natural_only_label(self):
+        """Fig 2 (F2.1, made plain by the owner on 2026-11-28): the tryptic datasets only; only the shuffled check,
+        no natural diamond (velos with both designs included); a natural-only dataset keeps its category with one
+        label without an x per panel ("natural only: Fig. S4", G15 style), clear of the neighbours' dots, and
+        index.tsv names it (natural_only); no fact of the diamonds; no grade row and no "grade" text; no decision run,
+        no Arabidopsis value; letters A, B; one FDP axis; dots 2.6 pt without an edge, the engines' runs apart; the
+        legend the engines and the 1% line only."""
         plt = self.pyplot()
         tabs = figures.Tables(FX)
-        with plt.rc_context(figures.rc_params()):
+        added = []
+        orig = figures.Marks.add
+
+        def record(marks, at, label, *args, **kwargs):
+            added.append((round(at, 6), label, kwargs.get("mark", True)))
+            return orig(marks, at, label, *args, **kwargs)
+        label, narrow = figures.natural_only_label()
+        self.assertEqual(figures.paper_name("fig_fdp")[1], "FigS4")
+        self.assertEqual((label, narrow), ("natural only: Fig. S4", "natural\nonly:\nFig. S4"))
+        without = {k: v for k, v in figures.PAPER_FIGURES.items() if k != "fig_fdp"}
+        with mock.patch.object(figures, "PAPER_FIGURES", without):  # no number: no code name either
+            self.assertEqual(figures.natural_only_label(), (figures.VOCAB["natural_only"],
+                                                            figures.VOCAB["natural_only_narrow"]))
+        with mock.patch.object(figures.Marks, "add", record), plt.rc_context(figures.rc_params()):
             fig, info = figures.fig_fdp_main(plt, tabs)
             try:
                 figures.finish(fig)
                 groups = [g for g in figures.D.FIGURE_ORDER]
                 self.assertEqual(info, f"2 panels, {len(groups)} x categories, 3 natural-only")
                 self.assertEqual(fig.facts["natural_only"], ",".join(NATURAL_ONLY))
-                self.assertEqual(fig.facts["natural_only_left_out"], "none")
-                self.assertEqual(fig.facts["natural_with_shuffled"], "velos")
+                # no fact of the diamonds (natural_only_drawn, natural_with_shuffled, natural_on_dot, the natural
+                # counts above 1%)
+                self.assertEqual([k for k in fig.facts if k.startswith("natural")], ["natural_only"])
+                row = figures.index_row(fig, "fig_fdp_main", ["O11_fdp_runs"], "main/Fig2_entrapment_fdp")
+                self.assertIn("natural_only=" + ",".join(NATURAL_ONLY), row[-1])
                 # every design group not drawn, with the reason: the electron-based groups are in FigS4, and the
                 # fixture's O14_coverage has only td searches of the immunopeptidomics groups
                 full = figures.paper_name("fig_fdp")[1]
@@ -777,61 +795,58 @@ class FiguresTest(unittest.TestCase):
                 with mock.patch.object(figures, "PAPER_FIGURES", without):  # no number: no code name either
                     self.assertIn("pxd011695_ETD (electron-based: in the full FDP figure)",
                                   figures.fdp_left_out(tabs, one, ()))
-                # the runs above 1%, apart by mark: shuffled means (dots), natural-only values (3 x 3 diamonds) and
-                # the natural values of velos (3 diamonds at its dots)
+                # the runs drawn above 1%, per level and engine (the shuffled means only)
                 self.assertFalse([k for k in fig.facts if k.startswith("drawn_runs")])
                 for level in ("psm", "peptide"):
                     for e in figures.D.ENGINES:
                         self.assertRegex(fig.facts[f"shuffled_runs_above_1pct_{level}_{e}"], r"^\d+/\d+$")
-                        self.assertRegex(fig.facts[f"natural_only_runs_above_1pct_{level}_{e}"], r"^\d/9$")
-                        self.assertRegex(fig.facts[f"natural_with_shuffled_runs_above_1pct_{level}_{e}"], r"^\d/3$")
                 self.assert_letters(fig, "AB")
                 self.assertEqual([ax.get_title(loc="left") for ax in fig.axes], ["PSM level", "peptide level"])
                 texts = self.assert_camera_ready_texts(fig)
                 self.assertNotIn(figures.BLOCK_NAME["electron"], texts)
                 self.assertFalse([t for t in texts if "decision" in t.lower()])
                 self.assertNotIn(figures.VOCAB["arath"], texts)
-                self.assertIn(figures.VOCAB["natural"], texts)
+                self.assertNotIn(figures.VOCAB["natural"], texts)
+                self.assertNotIn(figures.VOCAB["shuffled"], texts)  # the error bar is named in the caption
                 self.assertIn(figures.VOCAB["one_percent"], texts)
-                natural_x = {i for i, g in enumerate(groups) if g in NATURAL_ONLY}
-                velos_x = groups.index("velos")
+                # no grade row: no "grade" text and no grade letter (the letters A and B are the panel letters);
+                # the tick labels sit as close to the axis as on an axis without grades
+                self.assertFalse([t for t in texts if "grade" in t.lower()])
+                letters = [t.get_text() for ax in fig.axes for t in ax.texts if t.get_text() in ("A", "B", "C")]
+                self.assertEqual(letters, ["A", "B"])
+                self.assertFalse([ax for ax in fig.axes if getattr(ax, "grade_labelled", False)])
+                self.assertEqual(fig.axes[-1].xaxis.get_major_ticks()[0].get_pad(), 3)
+                # the legend: the three engines and the 1% line, no mean +- SD entry and no diamond
+                from matplotlib.collections import LineCollection
+                leg = fig.legends[0]
+                self.assertEqual([t.get_text() for t in leg.get_texts()],
+                                 [figures.D.ENGINE_NAME[e] for e in figures.D.ENGINES] + [figures.VOCAB["one_percent"]])
+                self.assertFalse([h for h in leg.legend_handles if isinstance(h, LineCollection)])
+                self.assertFalse([h for h in leg.legend_handles if getattr(h, "get_marker", lambda: "")() == "D"])
+                # the natural-only datasets: one label per panel, without an x
+                natural_x = sorted(i for i, g in enumerate(groups) if g in NATURAL_ONLY)
+                self.assertEqual(sorted(at for at, why, mark in added if why == label), sorted(natural_x * 2))
+                self.assertEqual({mark for at, why, mark in added if why == label}, {False})
+                self.assertFalse([at for at, why, mark in added if round(at) in natural_x and why != label])
+                renderer = fig.canvas.get_renderer()
                 k = 72.0 / fig.dpi
-                on_dot = 0
                 for ax in fig.axes:
                     self.assertEqual(len(ax.get_xticks()), len(groups))
                     self.assertEqual(ax.get_ylim(), fig.axes[0].get_ylim())
                     self.assertEqual(ax.get_ylim()[0], 0.0)
-                    diamonds = [ln for ln in ax.lines if ln.get_marker() == "D"]
-                    self.assertEqual(len(diamonds), 27 + 9)  # 3 datasets x 3 engines x 3 runs, velos 3 x 3
-                    run_dots = [ln for ln in ax.lines if ln.get_marker() == "o"]
-                    from matplotlib.collections import LineCollection
-                    bars = [c for c in ax.collections if isinstance(c, LineCollection) and c.get_segments()]
-                    for ln in diamonds:
-                        self.assertEqual(ln.get_markerfacecolor(), "white")
-                        x = ln.get_xdata()[0]
-                        at = [d for d in run_dots if d.get_xdata()[0] == x]
-                        if round(x) in natural_x:  # natural only: no dot at its x, above everything
-                            self.assertEqual(at, [])
-                            self.assertEqual(ln.get_zorder(), 5)
-                            continue
-                        # both designs: at the x of a dot of its engine, under the dot and above that dot's SD bar;
-                        # above the dot when less than FDP_ON_DOT_PT from it (the fixture's velos_125_R1, ProSE,
-                        # peptide level: about 0.3 pt), as finish() measured it
-                        self.assertEqual(round(x), velos_x)
-                        self.assertEqual([d.get_color() for d in at], [ln.get_markeredgecolor()])
-                        gap = abs(ax.transData.transform((x, ln.get_ydata()[0]))[1]
-                                  - ax.transData.transform((x, at[0].get_ydata()[0]))[1]) * k
-                        if gap < figures.FDP_ON_DOT_PT:
-                            self.assertEqual(ln.get_zorder(), figures.FDP_ON_DOT_Z)
-                            self.assertGreater(ln.get_zorder(), at[0].get_zorder())
-                            on_dot += 1
-                        else:
-                            self.assertEqual(ln.get_zorder(), figures.FDP_FULL_OPEN_Z)
-                            self.assertLess(ln.get_zorder(), at[0].get_zorder())
-                        under = [c for c in bars if any(s[0][0] == x for s in c.get_segments())]
-                        self.assertEqual(len(under), 1)
-                        self.assertEqual(under[0].get_zorder(), figures.FDP_FULL_BAR_Z)
+                    self.assertEqual([ln for ln in ax.lines if ln.get_marker() == "D"], [])  # no diamond at all
                     self.assertEqual([ln for ln in ax.lines if ln.get_marker() in ("^", "v")], [])
+                    self.assertEqual([ln for ln in ax.lines if ln.get_marker() in ("o", "x")
+                                      and round(ln.get_xdata()[0]) in natural_x], [])
+                    shown = [t for t in ax.texts if t.get_text() in (label, narrow)]
+                    self.assertEqual(sorted(t.xy[0] for t in shown), natural_x)
+                    # each label stays in its column: its box does not reach a dot or SD bar of the neighbours
+                    dot_px = [ax.transData.transform((ln.get_xdata()[0], 0))[0] for ln in ax.lines
+                              if ln.get_marker() == "o"]
+                    for t in shown:
+                        box = t.get_window_extent(renderer)
+                        near = [x for x in dot_px if box.x0 - 2.0 / k < x < box.x1 + 2.0 / k]  # dot radius, box pad
+                        self.assertEqual(near, [], t.get_text())
                     opens = [ln for ln in ax.lines if ln.get_marker() == "o" and ln.get_markerfacecolor() == "white"]
                     self.assertEqual(opens, [])  # no open circle
                     # print size (F2.1): dots 2.6 pt without an edge; the runs of one engine do not touch, and the
@@ -863,43 +878,14 @@ class FiguresTest(unittest.TestCase):
                     x = groups.index("pxd042233_lumos_cid")
                     xs = sorted(round(ln.get_xdata()[0] - x, 9) for ln in dots if round(ln.get_xdata()[0]) == x)
                     self.assertEqual(xs, [-0.27, -0.17, -0.05, 0.05, 0.17, 0.27])
-                    # an open diamond is no wider than the gap between the engines (sqrt 2 x (ms + mew), miter tips)
-                    width = math.sqrt(2) * (figures.NATURAL["ms"] + figures.NATURAL["mew"])
-                    self.assertLessEqual(width, min(between) * category)
-                self.assertGreaterEqual(on_dot, 1)
-                self.assertTrue(fig.facts["natural_on_dot"].startswith(f"{on_dot}: "), fig.facts["natural_on_dot"])
-                self.assertIn("velos_125_R1 (ProSE, peptide)", fig.facts["natural_on_dot"])
-                # the legend shows the SD bar it names: the shuffled entry is a dot with a vertical bar
-                from matplotlib.collections import LineCollection
-                self.assertTrue(any(isinstance(h, LineCollection) for h in fig.legends[0].legend_handles))
-            finally:
-                plt.close(fig)
-            with mock.patch.object(figures, "FDP_MAIN_NATURAL_ONLY", False):
-                fig, info = figures.fig_fdp_main(plt, tabs)
-            try:
-                self.assertIn(f"{len(groups) - 3} x categories, 0 natural-only; left out: "
-                              + ", ".join(NATURAL_ONLY), info)
-                # only velos's diamonds stay (both designs), 3 engines x 3 runs per level
-                drawn = [g for g in groups if g not in NATURAL_ONLY]
-                for ax in fig.axes:
-                    xs = [ln.get_xdata()[0] for ln in ax.lines if ln.get_marker() == "D"]
-                    self.assertEqual(len(xs), 9)
-                    self.assertEqual({round(x) for x in xs}, {drawn.index("velos")})
-                row = figures.index_row(fig, "fig_fdp_main", ["O11_fdp_runs"], "main/Fig2_entrapment_fdp")
-                self.assertIn("natural_only_left_out=" + ",".join(NATURAL_ONLY), row[-1])
-                self.assertIn("natural_only_drawn=no (left out)", row[-1])
-                left = fig.facts["left_out"].split(", ")
-                self.assertEqual(left[:3], [f"{g} (natural entrapment only)" for g in NATURAL_ONLY])
-                self.assertEqual(len(left), 3 + len(figures.D.ELECTRON) + len(figures.D.IMMUNO))
             finally:
                 plt.close(fig)
 
     @needs_matplotlib
     def test_fdp_main_shuffled_design_without_shared_mean(self):
         """Fig 2: a dataset with a shuffled design whose shuffled means are all missing (here: counted, but no
-        realization shared by every engine) is not natural-only. Its diamonds stay, each engine gets the missing mark
-        'not shared' in both panels, index.tsv names it among the datasets with both designs, and with
-        FDP_MAIN_NATURAL_ONLY = False it is still drawn (review of 2026-11-26)."""
+        realization shared by every engine) is not natural-only: it gets no natural-only label and no diamond, but
+        each engine gets the missing mark 'not shared' in both panels (review of 2026-11-26)."""
         plt = self.pyplot()
         for name in os.listdir(FX):
             shutil.copy(os.path.join(FX, name), self.tmp)
@@ -917,29 +903,23 @@ class FiguresTest(unittest.TestCase):
         with open(path, "w", newline="") as f:
             f.write("\n".join(out) + "\n")
         groups = list(figures.D.FIGURE_ORDER)
-        x = groups.index("ups1_control")
-        for natural_only in (True, False):
-            added = []
-            orig = figures.Marks.add
+        xu = groups.index("ups1_control")
+        added = []
+        orig = figures.Marks.add
 
-            def record(marks, at, label, *args, **kwargs):
-                added.append((round(at, 6), label))
-                return orig(marks, at, label, *args, **kwargs)
-            with mock.patch.object(figures.Marks, "add", record), \
-                    mock.patch.object(figures, "FDP_MAIN_NATURAL_ONLY", natural_only), \
-                    plt.rc_context(figures.rc_params()):
-                fig, info = figures.fig_fdp_main(plt, figures.Tables(self.tmp))
+        def record(marks, at, label, *args, **kwargs):
+            added.append((round(at, 6), label))
+            return orig(marks, at, label, *args, **kwargs)
+        with mock.patch.object(figures.Marks, "add", record), plt.rc_context(figures.rc_params()):
+            fig, info = figures.fig_fdp_main(plt, figures.Tables(self.tmp))
             try:
                 self.assertEqual(fig.facts["natural_only"], "astral_s1,ultra2_s2")
-                self.assertEqual(set(fig.facts["natural_with_shuffled"].split(",")), {"velos", "ups1_control"})
-                drawn = groups if natural_only else [g for g in groups if g not in ("astral_s1", "ultra2_s2")]
-                xu = drawn.index("ups1_control")
+                self.assertIn(f"{len(groups)} x categories, 2 natural-only", info)
                 here = {(at, label) for at, label in added if round(at) == xu}
                 self.assertEqual({label for _, label in here}, {figures.VOCAB["not_shared"]})
                 self.assertEqual(len(here), 3)  # one x per engine
                 for ax in fig.axes:
-                    ds = [ln for ln in ax.lines if ln.get_marker() == "D" and round(ln.get_xdata()[0]) == xu]
-                    self.assertEqual(len(ds), 9)
+                    self.assertEqual([ln for ln in ax.lines if ln.get_marker() == "D"], [])
                     # the x of every engine in each panel (the set above cannot tell 3 + 3 from 3 + 0)
                     xs = [ln for ln in ax.lines if ln.get_marker() == "x" and round(ln.get_xdata()[0]) == xu]
                     self.assertEqual(len(xs), 3)
@@ -947,12 +927,6 @@ class FiguresTest(unittest.TestCase):
                                      {figures.D.COLOUR[e] for e in figures.D.ENGINES})
                     self.assertEqual([ln for ln in ax.lines if ln.get_marker() == "o"
                                       and round(ln.get_xdata()[0]) == xu], [])
-                if not natural_only:
-                    self.assertIn("left out: astral_s1, ultra2_s2", info)
-                    self.assertNotIn("ups1_control (natural entrapment only)", fig.facts["left_out"])
-                else:
-                    self.assertEqual(x, xu)
-                    self.assertIn("2 natural-only", info)
             finally:
                 plt.close(fig)
 
@@ -960,10 +934,10 @@ class FiguresTest(unittest.TestCase):
     def test_fdp_main_engine_without_shuffled_rows(self):
         """Fig 2: in a dataset with a shuffled design, an engine whose shuffled searches did not run has no shuffled
         row in O11 (O11 leaves out a design only when its searches are not_run or not_run_by_design,
-        fdp.search_ran). Its diamonds stay, it gets one x per panel at its place labelled 'not run' (never 'n/a'),
-        and its natural values count among the datasets with both designs. A dataset without a shuffled design whose
-        natural values are all missing (astral_s1 here, its natural searches out of memory) is not natural-only, has
-        no shuffled design either, and keeps the reason of its notes (review of 2026-11-26)."""
+        fdp.search_ran). It gets one x per panel at its place labelled 'not run' (never 'n/a'), and its runs above 1%
+        are not counted. A dataset without a shuffled design whose natural values are all missing (astral_s1 here,
+        its natural searches out of memory) is not natural-only, has no shuffled design either, and keeps the reason
+        of its notes, with an x and without the natural-only label (review of 2026-11-26)."""
         plt = self.pyplot()
         groups = list(figures.D.FIGURE_ORDER)
 
@@ -988,9 +962,7 @@ class FiguresTest(unittest.TestCase):
             def record(marks, at, why, *args, **kwargs):
                 added.append((round(at, 6), why))
                 return orig(marks, at, why, *args, **kwargs)
-            with mock.patch.object(figures.Marks, "add", record), \
-                    mock.patch.object(figures, "FDP_MAIN_NATURAL_ONLY", True), \
-                    plt.rc_context(figures.rc_params()):
+            with mock.patch.object(figures.Marks, "add", record), plt.rc_context(figures.rc_params()):
                 fig, _ = figures.fig_fdp_main(plt, figures.Tables(self.tmp))
             return fig, added, len(lines) - len(out)
 
@@ -1000,12 +972,12 @@ class FiguresTest(unittest.TestCase):
         try:
             self.assertEqual(dropped, 6)  # 3 runs x 2 levels
             self.assertEqual({why for at, why in added if round(at) == xv}, {figures.REASON_LABEL["not_run"]})
-            self.assertIn("velos", fig.facts["natural_with_shuffled"].split(","))
-            for level in ("psm", "peptide"):
-                self.assertTrue(fig.facts[f"natural_with_shuffled_runs_above_1pct_{level}_sage"].endswith("/3"))
+            self.assertNotIn("velos", fig.facts["natural_only"].split(","))
+            for level in ("psm", "peptide"):  # Sage's runs above 1%: those of the other datasets only
+                self.assertRegex(fig.facts[f"shuffled_runs_above_1pct_{level}_sage"], r"^\d+/\d+$")
             for ax in fig.axes:
                 at_v = [ln for ln in ax.lines if round(ln.get_xdata()[0]) == xv]
-                self.assertEqual(len([ln for ln in at_v if ln.get_marker() == "D"]), 9)
+                self.assertEqual([ln for ln in at_v if ln.get_marker() == "D"], [])
                 dots = [ln for ln in at_v if ln.get_marker() == "o"]
                 self.assertEqual(len(dots), 6)  # ProSE and MSFragger only
                 self.assertNotIn(figures.D.COLOUR["sage"], {ln.get_color() for ln in dots})

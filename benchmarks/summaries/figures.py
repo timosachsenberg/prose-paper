@@ -18,7 +18,7 @@ Figure index (SPEC 3.7) and the tables each figure reads
   fig_immuno                     O9       O09_immuno_samples (level peptide, DS:625)
   fig_fdp                        O11+O12  O11_fdp_runs; arath from O12_fdp_arath where O11_fdp_runs has none
   fig_fdp_main                   O11      O11_fdp_runs: the slim main-text version of fig_fdp (tryptic datasets,
-                                          shuffled mean +- SD per run, natural values as open diamonds)
+                                          shuffled mean +- SD per run only; natural values in fig_fdp)
   fig_matched_fdp                O13      O13_matched_fdp (pair level role design ratio_q01 ratio_matched)
   fig_time_per_file              O15      O15_time_runs
   fig_batch                      O16      O16_batch (batch time per file and the batch / separate-file ratio)
@@ -55,13 +55,15 @@ Common rules (SPEC 3 "Figures", "Grade everywhere"; the camera-ready rules G1-G1
   labels it below the time axis (SPEC O15). Where the runs of an engine are spread in a column, their missing values
   share one x at the engine's place (Marks). Where Sage was never run (O14 state not_run_by_design, and no Sage
   value in the figure's own table), one label "Sage: not run" without an x stands under the run of such categories
-  (G15), on two lines when one line is wider than the run.
+  (G15), on two lines when one line is wider than the run. In the same way Fig 2 labels a dataset with natural
+  entrapment only, which has no shuffled value to draw: "natural only: Fig. S4", without an x.
 - Dodge: in Fig 3, FigS4 and FigS6 the engines side by side in a category are the engines with a row there (no empty
   slot where Sage has no run); the FDP columns of Fig 2 and FigS4 dodge less when an engine has fewer than 3 runs
   (fdp_dodge); FigS9 puts each arm at one x in all four rows.
 - Every held-out category label carries its grade letter: a row of grade letters directly under the axis, labelled
   "grade" at its left (SPEC O5: "the grade letter under each held-out label"); tuning datasets have none (grade '-').
-  Exception: fig_ids_panels (Fig 1, FigS1) has no grade, development or held-out word at all (owner, 2026-11-28).
+  Exceptions: fig_ids_panels (Fig 1, FigS1) has no grade, development or held-out word at all, and fig_fdp_main
+  (Fig 2) has no grade row; the supplement's dataset table gives the grades (owner, 2026-11-28).
 - Decision runs have no mark of their own (owner, 2026-11-28; DS 4.6 "Datasets."): the figures of single runs
   (fig_time_per_file, fig_immuno, fig_fdp, fig_electron, fig_low_memory, fig_matched_fdp) draw them as any other run;
   fig_ids_panels_*, fig_overtuning_*, fig_fdp_main, fig_ids_counts_* and fig_pair_leads leave them out. index.tsv has
@@ -172,16 +174,12 @@ FDP_ONE_RUN_DODGE = 0.16
 FDP_FULL_DOT = dict(FDP_DOT, ms=1.8)
 # FigS4's legend dots (engines, mean +- SD): 2.6 pt, not HANDLE_DOT_MS, so that no handle is about twice its 1.8 pt dot
 FDP_FULL_HANDLE_MS = 2.6
-# FigS4's layers (and Fig 2's, for a run with a shuffled mean and a natural value): the SD bar under the open marks of
-# its run, whose white fill breaks the bar (else a triangle on the bar forms a solid arrow; one exactly at a bar end can
-# still look like an open arrowhead: index.tsv arath_marks), and the dot on top
+# FigS4's layers: the SD bar under the open marks of its run, whose white fill breaks the bar (else a triangle on the
+# bar forms a solid arrow; one exactly at a bar end can still look like an open arrowhead: index.tsv arath_marks), and
+# the dot on top
 FDP_FULL_BAR_Z, FDP_FULL_OPEN_Z, FDP_FULL_DOT_Z = 3, 3.5, 4
-# Fig 2's dot (FDP_DOT, 1.3 pt radius) is wider than the diamond across its flats ((ms + mew) / 2 = 1.05 pt), unlike
-# FigS4's 1.8 pt dot: a diamond less than FDP_ON_DOT_PT from its dot (measured once the layout is final) is drawn
-# above the dot (FDP_ON_DOT_Z, above the dot's 4.1), so that it can still be read, and index.tsv names it (natural_on_dot)
-FDP_ON_DOT_PT, FDP_ON_DOT_Z = 1.0, 4.5
 # natural entrapment, an open diamond, mec = the engine colour: about 3.0 pt from tip to tip (sqrt 2 x (ms + mew)),
-# so that the three runs of an engine (2.7 pt apart in Fig 2) do not cover each other
+# so that the marks of neighbouring runs (2.1 pt apart in FigS4) overlap little
 NATURAL = dict(marker="D", ms=1.6, mfc="white", mew=0.5)
 # Arabidopsis entrapment (FigS4), an open triangle with the diamond's footprint (about 3 pt wide and tall)
 ARATH = dict(marker="^", ms=2.2, mfc="white", mew=0.5)
@@ -198,15 +196,19 @@ SCALING_DOT_MS, SCALING_DOT_MEW = 3.2, 1.0
 # fig_immuno: bar width (category); the published markers' centers right of the last bar and apart, in points (the
 # 3.8 pt diamond is 5.4 pt wide: about 1.5 pt clear of the bar and 0.7 pt of the triangle)
 IMMUNO_BAR, PUBLISHED_FIRST_PT, PUBLISHED_STEP_PT = 0.16, 4.5, 6.0
-# fig_fdp_main: the datasets with natural entrapment only (no shuffled design) as open diamonds; False leaves them out
-# (then index.tsv names them: natural_only_left_out, and left_out with the reason 'natural entrapment only')
-FDP_MAIN_NATURAL_ONLY = True
+# fig_fdp_main (Fig 2): its height in inches. It has no grade row, so it is 0.15 in lower than the 4.0 in of F2.1
+FDP_MAIN_HEIGHT = 3.85
 
 # every visible word of a legend, axis label or heading that is not a name of design.py (G3); American English
 VOCAB = {
     "run": "run",
     "shuffled": "shuffled entrapment, mean ± SD", "natural": "natural entrapment", "arath": "Arabidopsis entrapment",
     "one_percent": "1% FDR threshold", "sage_not_run": "Sage: not run", "sage_not_run_narrow": "Sage:\nnot run",
+    # Fig 2: a dataset without a shuffled design; {} is where its natural values are ("Fig. S4", natural_only_label).
+    # Not "natural entrapment only": "entrapment" (35 pt) is wider than the free room in the column (31 pt), so its
+    # white box would hide the neighbours' SD bars; the y label says "entrapment"
+    "natural_only_in": "natural only: {}", "natural_only_in_narrow": "natural\nonly:\n{}",
+    "natural_only": "natural only", "natural_only_narrow": "natural\nonly",
     "ids": "{} at 1% FDR",  # PSMs, peptides
     "ids_thousands": "{} at 1% FDR (thousands)",  # fig_ids_panels: PSMs, peptides
     "run_pooled": "run (class I: pooled sample)",  # fig_ids_panels: a class I dot is one sample of pooled runs
@@ -915,9 +917,10 @@ def labelled_left(ax):
     return False
 
 
-def dataset_axis(ax, groups, positions=None):
+def dataset_axis(ax, groups, positions=None, grades=True):
+    """The dataset names as category ticks; with grades the grade row of category_axis (Fig 2 has none)."""
     positions = list(range(len(groups))) if positions is None else positions
-    category_axis(ax, positions, [D.display(g) for g in groups], groups)
+    category_axis(ax, positions, [D.display(g) for g in groups], groups if grades else None)
     ax.set_xlim(min(positions) - 0.6, max(positions) + 0.6)
 
 
@@ -2210,8 +2213,8 @@ def fdp_caption_facts(tabs, both, levels, engines, arath, arath_units, o12):
 def natural_only_groups(fdp, groups, levels):
     """The groups whose non-decision runs have no shuffled design in any level (no O11 row of that design, whatever
     its value) but a natural value (found in the data, never a fixed list): the natural-only datasets of
-    fig_fdp_main. A group with a shuffled design whose shuffled means are all missing (e.g. not shared by every
-    engine) is not one: its runs get the missing marks."""
+    fig_fdp_main, which draws no value of them, only natural_only_label. A group with a shuffled design whose shuffled
+    means are all missing (e.g. not shared by every engine) is not one: its runs get the missing marks."""
     out = []
     for g in groups:
         recs = [rec for (_, _, lv), rec in fdp.items() if rec["group"] == g and lv in levels
@@ -2225,10 +2228,9 @@ def natural_only_groups(fdp, groups, levels):
 ENTRAPMENT_DESIGNS = ("shuffled", "natural", "arath")  # O14_coverage db_design of an entrapment search
 
 
-def fdp_left_out(tabs, fdp, drawn, natural_only=()):
+def fdp_left_out(tabs, fdp, drawn):
     """index.tsv's left_out of Fig 2 and FigS4 (left_out_fact): every design group (D.ALL_GROUPS) not in drawn, with
-    the reason. First 'natural entrapment only' for a group of natural_only (Fig 2 with FDP_MAIN_NATURAL_ONLY =
-    False). Else a group with an O11 row is left out when it is electron-based (Fig 2: 'electron-based: in FigS4',
+    the reason. A group with an O11 row is left out when it is electron-based (Fig 2: 'electron-based: in FigS4',
     the number of fig_fdp in PAPER_FIGURES; 'in the full FDP figure' when fig_fdp has none) or immunopeptidomics
     ('immunopeptidomics: not drawn'). An immunopeptidomics group without an O11 row: 'no entrapment search' when
     O14_coverage (optional, read only then) has no entrapment search of it, 'no row in O11' when O14 has one or is
@@ -2243,8 +2245,6 @@ def fdp_left_out(tabs, fdp, drawn, natural_only=()):
     electron = f"electron-based: in {full[1]}" if full else "electron-based: in the full FDP figure"
 
     def why(g):
-        if g in natural_only:
-            return "natural entrapment only"
         if g in in_o11:
             return electron if D.kind(g) == "electron" else "immunopeptidomics: not drawn"
         if D.kind(g) == "immuno" and o14 and g not in entrapment:
@@ -2254,25 +2254,21 @@ def fdp_left_out(tabs, fdp, drawn, natural_only=()):
 
 
 def fig_fdp_main(plt, tabs):
-    """Fig 2 of the paper (F2.1), the slim fig_fdp: O11_fdp_runs over the tryptic datasets only (design.FIGURE_ORDER
-    present in the data); rows PSM and peptide level with one y axis (fdp_axis); per non-decision run the shuffled
-    shared mean as a filled 2.6 pt dot (FDP_DOT, no edge) with its SD bar (0.6 pt), engines dodged fdp_dodge (FDP_DODGE
-    for 3 runs per engine, less for fewer) and runs spread fdp_half. Every natural value of a run is an open diamond
-    (NATURAL) without SD: a dataset without a shuffled design but with natural values (natural-only,
-    natural_only_groups, found in the data) shows only diamonds (D3; with FDP_MAIN_NATURAL_ONLY = False these datasets
-    are left out and index.tsv names them, natural_only_left_out); a dataset with both designs shows both, as FigS4,
-    the diamond at the run's x between its SD bar and its dot (FDP_FULL_*_Z; decided 2026-11-26, when ups1_control,
-    astral_s1 and ultra2_s2 got the shuffled design; for velos too, the owner's choice), or above the dot when it is
-    less than FDP_ON_DOT_PT from it (natural_on_dot). Not drawn: decision runs, Arabidopsis. Missing shuffled values
-    (also in a dataset with a shuffled design whose means are all missing) as x plus label (one x per engine and
-    column; an engine without a shuffled row of a run in a dataset with a shuffled design gets 'not run', as O11
-    leaves out a design only when its searches did not run: has_shuffled). index.tsv facts: the natural-only datasets and the datasets drawn with both designs
-    (natural_with_shuffled); the diamonds drawn above their dot, with run, engine and level (natural_on_dot, set when
-    the figure is finished); the design groups not drawn, with the reason (left_out, fdp_left_out: an
-    electron-based group with an O11 row is in fig_fdp's figure, by its PAPER_FIGURES number); per level and engine
-    the runs drawn above 1%, apart for the shuffled means (dots, shuffled_runs_above_1pct_*), the natural values of
-    the natural-only datasets (diamonds, natural_only_runs_above_1pct_*) and those of the datasets with both designs
-    (diamonds, natural_with_shuffled_runs_above_1pct_*); the n of the SD bars (sd_n_shared). 7.0 x 4.0 in."""
+    """Fig 2 of the paper (F2.1), the slim fig_fdp, made plain like Fig 1 (owner, 2026-11-28): O11_fdp_runs over the
+    tryptic datasets only (design.FIGURE_ORDER present in the data); rows PSM and peptide level with one y axis
+    (fdp_axis); per non-decision run the shuffled shared mean as a filled 2.6 pt dot (FDP_DOT, no edge) with its SD
+    bar (0.6 pt), engines dodged fdp_dodge (FDP_DODGE for 3 runs per engine, less for fewer) and runs spread fdp_half.
+    Only the shuffled check is drawn: no natural value at all (FigS4 has them). A dataset without a shuffled design
+    but with natural values (natural-only, natural_only_groups, found in the data) keeps its category with one label
+    without an x in each panel (natural_only_label, as the G15 labels). Not drawn: decision runs, Arabidopsis. No
+    grade row (an exception to the grade rule; the supplement's dataset table gives the grades). Missing shuffled
+    values (also in a dataset with a shuffled design whose means are all missing) as x plus label (one x per engine
+    and column; an engine without a shuffled row of a run in a dataset with a shuffled design gets 'not run', as O11
+    leaves out a design only when its searches did not run: has_shuffled). Legend: the engines and the 1% line; the
+    caption says what the error bar is. index.tsv facts: the natural-only datasets (natural_only); the design groups
+    not drawn, with the reason (left_out, fdp_left_out: an electron-based group with an O11 row is in fig_fdp's
+    figure, by its PAPER_FIGURES number); per level and engine the runs drawn above 1%
+    (shuffled_runs_above_1pct_*); the n of the SD bars (sd_n_shared). 7.0 x FDP_MAIN_HEIGHT in."""
     rows = tabs.need("O11_fdp_runs", ("engine", "group", "unit", "role", "level", "design", "mean_own", "mean_shared",
                                       "sd_shared", "natural", "arath", "note"))
     fdp = fdp_index(rows)
@@ -2282,8 +2278,6 @@ def fig_fdp_main(plt, tabs):
         raise Skip("O11_fdp_runs has no tryptic dataset")
     levels = [lv for lv in D.LEVELS if any(k[2] == lv and fdp[k]["group"] in groups for k in fdp)]
     natural_only = natural_only_groups(fdp, groups, levels)
-    left_out = [] if FDP_MAIN_NATURAL_ONLY else natural_only
-    groups = [g for g in groups if g not in left_out]
     engines = engines_in(rows)
     # per group over both levels (A and B put an engine at the same x): the most non-decision runs of one engine
     runs_of = {}
@@ -2298,68 +2292,46 @@ def fig_fdp_main(plt, tabs):
     # (fdp.search_ran), so its label is 'not run'
     has_shuffled = {g: any("shuffled" in rec["designs"] for (_, _, lv), rec in fdp.items()
                            if rec["group"] == g and lv in levels and rec["role"] != "decision") for g in groups}
-    fig, axs = new_figure(plt, 4.0, len(levels), 1, sharex=True, sharey=True)
-    values, facts, n_shared, both, near = [], {}, [], [], []
+    fig, axs = new_figure(plt, FDP_MAIN_HEIGHT, len(levels), 1, sharex=True, sharey=True)
+    label, narrow = natural_only_label()
+    values, facts, n_shared = [], {}, []
     for i, level in enumerate(levels):
         ax = axs[i][0]
         marks = Marks(ax)
         for x, g in enumerate(groups):
+            if g in natural_only:  # no shuffled value to draw: one label for the column, without an x (G15)
+                marks.add(x, label, mark=False, narrow=narrow, span=(x, x))
+                continue
             off = offs_of[g]
             for e in engines:
                 recs = [(u, rec) for (en, u, lv), rec in fdp.items() if en == e and lv == level and rec["group"] == g
                         and rec["role"] != "decision"]
-                # natural-only (natural_only_groups): no shuffled design and a natural value, not just no shuffled
-                # mean; a dataset with neither design's value is not natural-only and has no shuffled design either
-                diamonds = g in natural_only
-                # [above 1%, drawn]; the natural values apart for the natural-only datasets and the datasets that also
-                # have a shuffled design
-                shown = {"shuffled": [0, 0], "natural_only": [0, 0], "natural_with_shuffled": [0, 0]}
+                above, n = 0, 0
                 for (unit, rec), o in zip(recs, spread(len(recs), fdp_half(len(recs)))):
-                    xe = x + off[e] + o
                     mean, sd = rec["shuffled"]
-                    nat = rec["natural"]
                     if mean is not None:
-                        bar = ax.errorbar([xe], [100 * mean], yerr=None if sd is None else [100 * sd],
-                                          color=D.COLOUR[e], zorder=FDP_FULL_DOT_Z, **FDP_DOT)
+                        ax.errorbar([x + off[e] + o], [100 * mean], yerr=None if sd is None else [100 * sd],
+                                    color=D.COLOUR[e], zorder=3, **FDP_DOT)
                         values.append(100 * (mean + (sd or 0.0)))
-                        shown["shuffled"] = [shown["shuffled"][0] + (mean > 0.01), shown["shuffled"][1] + 1]
+                        above, n = above + (mean > 0.01), n + 1
                         if sd is not None:
                             n_shared.append(rec["n_shared"])
-                    if nat is not None:
-                        # with a dot, as FigS4: the diamond at the run's x (the runs' 2.7 pt steps leave no room
-                        # beside it), between its SD bar and its dot: the white fill breaks the bar, the dot stays whole
-                        if mean is not None:
-                            for lines in bar.lines[2]:
-                                lines.set_zorder(FDP_FULL_BAR_Z)
-                        ln, = ax.plot([xe], [100 * nat], ls="none", mec=D.COLOUR[e],
-                                      zorder=FDP_FULL_OPEN_Z if mean is not None else 5, **NATURAL)
-                        if mean is not None:
-                            near.append((ax, ln, xe, mean, nat, unit, e, level))
-                        values.append(100 * nat)
-                        what = "natural_only" if diamonds else "natural_with_shuffled"
-                        shown[what] = [shown[what][0] + (nat > 0.01), shown[what][1] + 1]
-                        if not diamonds and g not in both:
-                            both.append(g)
-                    if mean is None and (nat is None or not diamonds):
-                        # no shuffled mean where the dataset has a shuffled design (or nothing at all): no shuffled
-                        # row of the run where the dataset has that design (its searches did not run: has_shuffled),
-                        # counted but not in F (no realization shared by every engine), else the reason; one x per
-                        # engine and column, at the engine's place
-                        if has_shuffled[g] and "shuffled" not in rec["designs"]:
-                            why = REASON_LABEL["not_run"]
-                        elif rec["own"] is not None:
-                            why = VOCAB["not_shared"]
-                        else:
-                            why = reason_label(*rec["notes"], engine=e)
-                        marks.add(x + off[e], why, D.COLOUR[e])
-                # the runs drawn (tryptic; O11's own keys also count the electron runs), apart by mark: the shuffled
-                # means (dots), the natural values of the natural-only datasets and those of the datasets that also
-                # have a shuffled design (diamonds)
-                for what, (above, n) in shown.items():
-                    if n:
-                        key = f"{what}_runs_above_1pct_{level}_{e}"
-                        a, m = (int(v) for v in facts.get(key, "0/0").split("/"))
-                        facts[key] = f"{a + above}/{m + n}"
+                        continue
+                    # no shuffled mean: no shuffled row of the run where the dataset has that design (its searches
+                    # did not run: has_shuffled), counted but not in F (no realization shared by every engine), else
+                    # the reason; one x per engine and column, at the engine's place
+                    if has_shuffled[g] and "shuffled" not in rec["designs"]:
+                        why = REASON_LABEL["not_run"]
+                    elif rec["own"] is not None:
+                        why = VOCAB["not_shared"]
+                    else:
+                        why = reason_label(*rec["notes"], engine=e)
+                    marks.add(x + off[e], why, D.COLOUR[e])
+                # the runs drawn (tryptic; O11's own keys also count the electron runs)
+                if n:
+                    key = f"shuffled_runs_above_1pct_{level}_{e}"
+                    a, m = (int(v) for v in facts.get(key, "0/0").split("/"))
+                    facts[key] = f"{a + above}/{m + n}"
         one_percent_line(ax)
         marks.draw()
         blocks = draw_blocks(ax, groups, label=(i == 0))
@@ -2367,38 +2339,28 @@ def fig_fdp_main(plt, tabs):
               letter=i if len(levels) > 1 else None)
     for i in range(len(levels)):
         fdp_axis(axs[i][0], values)
-    dataset_axis(axs[-1][0], groups)
+    dataset_axis(axs[-1][0], groups, grades=False)
     legend_rows(fig, engine_handles(engines), [
-        errorbar_handle(VOCAB["shuffled"]), natural_handle(),
         line_handle(VOCAB["one_percent"], ls=whole_dashes(ONE_PERCENT_DASHES, ONE_PERCENT["lw"]),
                     lw=ONE_PERCENT["lw"], colour=ONE_PERCENT["color"])])  # whole dashes, no end stub
     # the n of the SD bars drawn (F2.2 item 3 says n = 3): their range and the runs with fewer shared realizations
     known = [int(n) for n in n_shared if n is not None]
-    counts = {k: facts[k] for what in ("shuffled", "natural_only", "natural_with_shuffled") for level in levels
-              for e in engines for k in [f"{what}_runs_above_1pct_{level}_{e}"] if k in facts}
     fig.facts = {"natural_only": ",".join(natural_only) or "none",
-                 "natural_only_drawn": "yes" if FDP_MAIN_NATURAL_ONLY else "no (left out)",
-                 "natural_only_left_out": ",".join(left_out) or "none",
-                 "natural_with_shuffled": ",".join(both) or "none",
-                 "natural_on_dot": "not measured (the figure was not finished)",
-                 "left_out": fdp_left_out(tabs, fdp, groups, left_out), **counts,
+                 "left_out": fdp_left_out(tabs, fdp, groups), **facts,
                  "sd_n_shared": "NA" if not known else (f"{min(known)}" if min(known) == max(known)
                                                         else f"{min(known)} to {max(known)}"),
                  "sd_runs_n_shared_below_3": str(sum(n < 3 for n in known))}
+    return fig, f"{len(levels)} panels, {len(groups)} x categories, {len(natural_only)} natural-only"
 
-    def raise_on_dot():
-        """Once the layout is final: a diamond less than FDP_ON_DOT_PT from its run's dot above the dot; the runs."""
-        on = []
-        for ax, ln, xe, mean, nat, unit, e, level in near:
-            y_mean, y_nat = (ax.transData.transform((xe, 100 * v))[1] for v in (mean, nat))
-            if abs(y_nat - y_mean) * 72.0 / fig.dpi < FDP_ON_DOT_PT:
-                ln.set_zorder(FDP_ON_DOT_Z)
-                on.append(f"{unit} ({D.ENGINE_NAME[e]}, {LEVEL_NAME[level]})")
-        fig.facts["natural_on_dot"] = str(len(on)) + (f": {', '.join(on)}" if on else "")
-    later(fig, raise_on_dot)
-    return fig, (f"{len(levels)} panels, {len(groups)} x categories, "
-                 f"{len(natural_only) if FDP_MAIN_NATURAL_ONLY else 0} natural-only"
-                 + (f"; left out: {', '.join(left_out)}" if left_out else ""))
+
+def natural_only_label():
+    """Fig 2's label of a natural-only dataset (G15 style, no x) and its narrow form: "natural only: Fig. S4", with
+    the number of fig_fdp in PAPER_FIGURES, where its natural values are drawn; without that number "natural only"."""
+    full = paper_name("fig_fdp")
+    if not full:
+        return VOCAB["natural_only"], VOCAB["natural_only_narrow"]
+    where = full[1].replace("Fig", "Fig. ", 1)  # FigS4 -> Fig. S4
+    return VOCAB["natural_only_in"].format(where), VOCAB["natural_only_in_narrow"].format(where)
 
 
 # ---------------------------------------------------------------- O13: matched FDP
