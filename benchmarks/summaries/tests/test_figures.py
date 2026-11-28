@@ -5,12 +5,13 @@ PDFs no transparency, no stroke below 0.5 pt and no text below 6 pt (C2); skips 
 stale files and copies removed; a contract mismatch as FAIL plus FigureError while the other figures are still
 drawn; missing values never drawn as 0; the panel figure of Fig 1 and FigS1 (one axes per dataset, no role words, the
 empty panel, the class II panels with two engines and Sage's x, the legend on top, its facts); the camera-ready rules
-of FigS2, FigS3 and Fig 2 (panel letters, words, one tick step, the
+of FigS2 (both levels in four panels since 2026-11-28) and Fig 2 (panel letters, words, one tick step, the
 grey lead bars, Fig 2's shuffled check only, without a grade row and without a column for a natural-only dataset;
 Fig 3 without a grade row and with its immunopeptidomics block "per sample"); on every figure the renderer checks of FIGURES_CAMERA_READY.md C3 to C5
 (size, words, number format, page, overlaps, rotated spacing, y label height) and the panel letters; FigS13's (Fig 4
 until 2026-11-28) dropped empty slot, its headings without a grade, its out-of-memory x without a label and its
-legend entry, its "per sample" y label and its two-row legend; the paper numbers (Fig 1-3, FigS1-S13); "Sage: not
+legend entry, its "per sample" y label and its two-row legend; the paper numbers (Fig 1-3, FigS1-S13 with FigS3
+free); "Sage: not
 run" from O14 and the two fig_batch panels (C7); the spacing and open marks of FigS4, FigS9's
 diamond beside its marker and the caption facts in index.tsv; the font variable SUMMARIZE_FONT_DIR; the small
 helpers. The fixture tables are written by fixtures/figures_make_tables.py (deterministic) over the unit layout
@@ -41,10 +42,10 @@ needs_matplotlib = unittest.skipUnless(HAVE_MATPLOTLIB, "matplotlib not installe
 # figure height in inches (width 7.0 in); PNG pixels at 300 dpi (FIGURES_CAMERA_READY.md section 2, C6)
 HEIGHT_IN = {
     "fig_ids_panels_psm": 3.18, "fig_ids_panels_peptide": 3.18,
-    "fig_overtuning_psm": 4.5, "fig_overtuning_peptide": 4.5, "fig_ids_counts_psm": 3.3,
-    "fig_ids_counts_peptide": 3.3, "fig_electron": 4.6, "fig_immuno": 4.4, "fig_fdp": 5.0, "fig_fdp_main": 3.85,
-    "fig_matched_fdp": 3.6, "fig_time_per_file": 4.45, "fig_batch": 4.4, "fig_scaling": 4.6, "fig_low_memory": 3.0,
-    "fig_calibration": 6.4, "fig_ext_percolator": 0.9 + 1.6 * 2, "fig_prediction": 0.9 + 1.6 * 3,
+    "fig_overtuning": 7.4, "fig_ids_counts_psm": 3.3,
+    "fig_ids_counts_peptide": 3.3, "fig_electron": 4.2, "fig_immuno": 4.4, "fig_fdp": 5.0, "fig_fdp_main": 3.85,
+    "fig_matched_fdp": 3.6, "fig_time_per_file": 4.45, "fig_batch": 4.4, "fig_scaling": 2.9, "fig_low_memory": 3.4,
+    "fig_calibration": 6.25, "fig_ext_percolator": 0.9 + 1.6 * 2, "fig_prediction": 0.9 + 1.6 * 3,
 }
 NATURAL_ONLY = ["ups1_control", "astral_s1", "ultra2_s2"]  # the fixture groups with natural entrapment only
 FONT_LINE = re.compile(r"^font: (.+) \((.+), (TrueType|not TrueType), embedded\)$")
@@ -384,7 +385,17 @@ class FiguresTest(unittest.TestCase):
         # O14_coverage: the reason why the immunopeptidomics groups are left out (no entrapment search)
         self.assertEqual(by_name["fig_fdp_main"]["tables"], "O11_fdp_runs,O14_coverage")
         self.assertIn("natural_only=" + ",".join(NATURAL_ONLY), by_name["fig_fdp_main"]["facts"])
-        self.assertIn("tick_step=", by_name["fig_overtuning_psm"]["facts"])
+        # FigS2 (both levels since 2026-11-28): every fact of FigS2 and FigS3 before, told apart by the level
+        facts = dict(f.split("=", 1) for f in by_name["fig_overtuning"]["facts"].split("; "))
+        self.assertEqual(sorted(facts), sorted([f"{k}_{level}_{comp}" for level in ("psm", "peptide")
+                                                for comp in ("msfragger", "sage")
+                                                for k in ("n_tuning", "n_heldout", "L_T", "L_H")]
+                                               + ["run_points_psm", "run_points_peptide", "levels", "tick_step"]))
+        self.assertEqual((facts["levels"], facts["run_points_psm"], facts["run_points_peptide"]),
+                         ("psm,peptide", "O04_overtuning_psm_runs", "O04_overtuning_peptide_runs"))
+        self.assertEqual(by_name["fig_overtuning"]["tables"].split(","),
+                         [f"O04_overtuning_{level}_{t}" for t in ("datasets", "sides", "runs")
+                          for level in ("psm", "peptide")])
         self.assertIn("threads=", by_name["fig_time_per_file"]["facts"])
         # the facts the captions need beyond the counts: the n of Fig 2's SD bars; FigS4's Arabidopsis reference (S3);
         # the samples of fig_ids_counts B; the scaling run of FigS7
@@ -533,12 +544,29 @@ class FiguresTest(unittest.TestCase):
 
     @needs_matplotlib
     def test_overtuning_points_fall_back_to_o02(self):
+        """Per level: the run points of a level without its O04 runs table come from O02_pairs_runs; the other level
+        keeps its own table (FigS2 draws both levels since 2026-11-28)."""
         tables_dir, out = os.path.join(self.tmp, "tables"), os.path.join(self.tmp, "figures")
         copy_tables(tables_dir, drop=("O04_overtuning_psm_runs",))
         report = T.Report()
         figures.draw(tables_dir, out, report)
-        msg = next(m for lv, cid, m in report.lines if m.startswith("fig_overtuning_psm"))
-        self.assertIn("run points from O02_pairs_runs", msg)
+        msg = next(m for lv, cid, m in report.lines if m.startswith("fig_overtuning"))
+        self.assertIn("run points: PSM from O02_pairs_runs, peptide from O04_overtuning_peptide_runs", msg)
+
+    @needs_matplotlib
+    def test_overtuning_needs_both_levels(self):
+        """FigS2 has the PSM and the peptide panels (owner, 2026-11-28): without either level's datasets table it is
+        skipped with an INFO line naming that table, and no figure with half its panels is drawn."""
+        for level in ("psm", "peptide"):
+            tables_dir = os.path.join(self.tmp, level, "tables")
+            out = os.path.join(self.tmp, level, "figures")
+            copy_tables(tables_dir, drop=(f"O04_overtuning_{level}_datasets",))
+            report = T.Report()
+            figures.draw(tables_dir, out, report)
+            msgs = [m for lv, cid, m in report.lines if m.startswith("fig_overtuning")]
+            self.assertEqual(msgs, [f"fig_overtuning skipped: table O04_overtuning_{level}_datasets absent"])
+            self.assertFalse(os.path.exists(os.path.join(out, "fig_overtuning.png")))
+            self.assertFalse(os.path.exists(os.path.join(out, "supplement", "FigS2_overtuning.png")))
 
     @needs_matplotlib
     def test_missing_values_are_never_drawn_as_zero(self):
@@ -611,59 +639,89 @@ class FiguresTest(unittest.TestCase):
 
     @needs_matplotlib
     def test_overtuning_letters_words_and_one_tick_step(self):
-        """FigS2 and FigS3 (F1.1-F1.7; Fig 1 and FigS1 before 2026-11-28): letters A, B; headings "ProSE vs <engine>";
-        the level in the y label ("ProSE lead in PSMs over MSFragger (%)", the revision of F1.6); right-hand labels in
-        words with a true minus ("development", not "tuning": ProSE was developed using these data, owner
-        2026-11-28); one tick step over both panels; the "grade" row label; no code name. The bars and their legend
-        handles are grey (D2 alternative): development filled LEAD_GREY, held-out white with a LEAD_GREY edge and
-        hatch; no bar in an engine colour."""
+        """FigS2 (F1.1-F1.7; Fig 1 and FigS1 before 2026-11-28; FigS2 and FigS3 merged by the owner on 2026-11-28):
+        four panels with one shared x, letters A-D, headings "PSMs: ProSE vs MSFragger", "PSMs: ProSE vs Sage",
+        "Peptides: ProSE vs MSFragger", "Peptides: ProSE vs Sage"; the level in the y label ("ProSE lead in PSMs over
+        MSFragger (%)", the revision of F1.6); right-hand labels in words with a true minus ("development", not
+        "tuning": ProSE was developed using these data, owner 2026-11-28), with the values of each level's sides table;
+        one tick step over all four panels; the block names above A only; the dataset names and the grade row (with
+        its "grade" label) once, under D; one legend; no code name. The bars and their legend handles are grey (D2
+        alternative): development filled LEAD_GREY, held-out white with a LEAD_GREY edge and hatch; no bar in an
+        engine colour."""
         from matplotlib.colors import to_hex
         from matplotlib.patches import Rectangle
         plt = self.pyplot()
         tabs = figures.Tables(FX)
         grey = to_hex(figures.LEAD_GREY)
+        panels = [("psm", "msfragger"), ("psm", "sage"), ("peptide", "msfragger"), ("peptide", "sage")]
+        self.assertEqual(list(figures.OVERTUNING_PANELS), panels)
+        self.assertEqual(figures.OVERTUNING_HEIGHT, HEIGHT_IN["fig_overtuning"])
         with plt.rc_context(figures.rc_params()):
-            for level in ("psm", "peptide"):
-                fig, _ = figures.fig_overtuning(plt, tabs, level)
-                try:
-                    figures.finish(fig)
-                    self.assert_letters(fig, "AB")
-                    self.assertEqual([ax.get_title(loc="left") for ax in fig.axes],
-                                     ["ProSE vs MSFragger", "ProSE vs Sage"])
-                    unit = figures.LEVEL_UNIT[level]
-                    for ax, comp in zip(fig.axes, ("MSFragger", "Sage")):
-                        # two lines, or three where two are taller than the panel: the same words
-                        self.assertEqual(ax.get_ylabel().replace("\n", " "), f"ProSE lead in {unit} over {comp} (%)")
-                        bars = [p for p in ax.patches if isinstance(p, Rectangle)]
-                        self.assertTrue(bars)
-                        for p in bars:
-                            face, edge = to_hex(p.get_facecolor()), to_hex(p.get_edgecolor())
-                            self.assertEqual(edge, grey)
-                            self.assertIn(face, (grey, "#ffffff"))
-                            self.assertEqual(face == "#ffffff", p.get_hatch() == figures.HATCH)
-                    handles = {t.get_text(): h for leg in fig.legends
-                               for h, t in zip(leg.legend_handles, leg.get_texts())}
-                    self.assertEqual(to_hex(handles["development dataset"].get_facecolor()), grey)
-                    self.assertEqual(to_hex(handles["held-out dataset"].get_edgecolor()), grey)
-                    texts = self.assert_camera_ready_texts(fig)
-                    sides = [t for t in texts if re.match(r"^(development|held-out) [+−]\d+\.\d%$", t)]
-                    self.assertEqual(len(sides), 4, texts)
-                    for word in ("development dataset", "mean lead, development", "held-out dataset"):
-                        self.assertIn(word, texts)
-                    self.assertFalse([t for t in texts if "tuning" in t.lower()], texts)
-                    self.assertIn("grade", texts)
-                    steps = set()
-                    for ax in fig.axes:
-                        lo, hi = ax.get_ylim()
-                        self.assertLess(lo, 0)
-                        self.assertGreater(hi, 0)
-                        ticks = [v for v in ax.get_yticks() if lo <= v <= hi]
-                        self.assertLessEqual(len(ticks), figures.MAX_TICKS)
-                        steps |= {round(b - a, 9) for a, b in zip(ticks, ticks[1:])}
-                    self.assertEqual(len(steps), 1, steps)
-                    self.assertEqual(fig.facts["tick_step"], f"{steps.pop():g}")
-                finally:
-                    plt.close(fig)
+            fig, info = figures.fig_overtuning(plt, tabs)
+            try:
+                figures.finish(fig)
+                self.assertTrue(info.startswith("4 panels, 17 x categories, run points: "), info)
+                self.assert_letters(fig, "ABCD")
+                self.assertEqual([ax.get_title(loc="left") for ax in fig.axes],
+                                 ["PSMs: ProSE vs MSFragger", "PSMs: ProSE vs Sage", "Peptides: ProSE vs MSFragger",
+                                  "Peptides: ProSE vs Sage"])
+                self.assertEqual(len({id(ax.get_shared_x_axes().get_siblings(ax)[0]) for ax in fig.axes}), 1)
+                for ax, (level, comp) in zip(fig.axes, panels):
+                    # two lines, or three where two are taller than the panel: the same words
+                    self.assertEqual(ax.get_ylabel().replace("\n", " "),
+                                     f"ProSE lead in {figures.LEVEL_UNIT[level]} over "
+                                     f"{figures.D.ENGINE_NAME[comp]} (%)")
+                    bars = [p for p in ax.patches if isinstance(p, Rectangle)]
+                    self.assertTrue(bars)
+                    for p in bars:
+                        face, edge = to_hex(p.get_facecolor()), to_hex(p.get_edgecolor())
+                        self.assertEqual(edge, grey)
+                        self.assertIn(face, (grey, "#ffffff"))
+                        self.assertEqual(face == "#ffffff", p.get_hatch() == figures.HATCH)
+                    # the side labels of this panel carry its level's L_T and L_H (OT's 1-decimal format)
+                    side = next(r for r in tabs.read(f"O04_overtuning_{level}_sides")[1]
+                                if figures.comparator_of(r["comparator"]) == comp)
+                    labels = sorted(t.get_text() for t in ax.texts
+                                    if re.match(r"^(development|held-out) ", t.get_text()))
+                    self.assertEqual(labels, sorted(
+                        f"{w} {figures.minus(format(float(side[k]), '+.1f'))}%"
+                        for w, k in (("development", "L_T"), ("held-out", "L_H"))))
+                    self.assertEqual(fig.facts[f"L_T_{level}_{comp}"], format(float(side["L_T"]), "+.1f"))
+                    self.assertEqual(fig.facts[f"L_H_{level}_{comp}"], format(float(side["L_H"]), "+.1f"))
+                # block names above A only; dataset names and the grade row once, under D
+                blocks = set(figures.BLOCK_NAME.values()) | set(figures.BLOCK_SHORT.values())
+                self.assertTrue([t for t in fig.axes[0].texts if t.get_text() in blocks])
+                for ax in fig.axes[1:]:
+                    self.assertFalse([t for t in ax.texts if t.get_text() in blocks], ax.get_title(loc="left"))
+                for ax in fig.axes[:-1]:
+                    self.assertFalse([t for t in ax.get_xticklabels() if t.get_visible() and t.get_text()])
+                    self.assertFalse([t for t in ax.texts if t.get_text() in ("A", "B", "C", "grade")
+                                      and t is not ax.panel_letter])
+                self.assertEqual(len([t for t in fig.axes[-1].get_xticklabels() if t.get_text()]), 17)
+                self.assertEqual(len(fig.legends), 1)
+                handles = {t.get_text(): h for leg in fig.legends
+                           for h, t in zip(leg.legend_handles, leg.get_texts())}
+                self.assertEqual(to_hex(handles["development dataset"].get_facecolor()), grey)
+                self.assertEqual(to_hex(handles["held-out dataset"].get_edgecolor()), grey)
+                texts = self.assert_camera_ready_texts(fig)
+                sides = [t for t in texts if re.match(r"^(development|held-out) [+−]\d+\.\d%$", t)]
+                self.assertEqual(len(sides), 8, texts)
+                for word in ("development dataset", "mean lead, development", "held-out dataset"):
+                    self.assertIn(word, texts)
+                self.assertFalse([t for t in texts if "tuning" in t.lower()], texts)
+                self.assertEqual(texts.count("grade"), 1)
+                steps = set()
+                for ax in fig.axes:
+                    lo, hi = ax.get_ylim()
+                    self.assertLess(lo, 0)
+                    self.assertGreater(hi, 0)
+                    ticks = [v for v in ax.get_yticks() if lo <= v <= hi]
+                    self.assertLessEqual(len(ticks), figures.MAX_TICKS)
+                    steps |= {round(b - a, 9) for a, b in zip(ticks, ticks[1:])}
+                self.assertEqual(len(steps), 1, steps)
+                self.assertEqual(fig.facts["tick_step"], f"{steps.pop():g}")
+            finally:
+                plt.close(fig)
 
     @needs_matplotlib
     def test_ids_panels_one_axes_per_dataset_without_role_words(self):
@@ -1154,16 +1212,16 @@ class FiguresTest(unittest.TestCase):
 
     @needs_matplotlib
     def test_no_open_circles_cap_label_sparse_runs_and_caption_facts(self):
-        """No open circle in the figures of single runs that draw runs as markers (Fig 3, FigS4, FigS5, FigS10: a
-        decision run is a filled dot as any run, owner 2026-11-28); the cap label 3 pt right of its axis (Fig 3,
-        FigS8); FigS4's group with more than 3 runs and an empty engine slot dodges the engines present wider
-        (FDP_SPARSE_*); FigS9's two triangles side by side in the legend; the caption facts read from O11_fdp_datasets
-        and from O17's header note."""
+        """No open circle in the figures of single runs that draw runs as markers (Fig 3, FigS4, FigS10: a decision run
+        is a filled dot as any run, owner 2026-11-28; FigS5 draws bars only since 2026-11-28); the cap label 3 pt right
+        of its axis (Fig 3, FigS8); FigS4's group with more than 3 runs and an empty engine slot dodges the engines
+        present wider (FDP_SPARSE_*); FigS9's two triangles side by side in the legend; the caption facts read from
+        O11_fdp_datasets and from O17's header note."""
         from matplotlib.colors import same_color
         plt = self.pyplot()
         tabs = figures.Tables(FX)
         with plt.rc_context(figures.rc_params()):
-            for func in (figures.fig_time_per_file, figures.fig_fdp, figures.fig_electron, figures.fig_matched_fdp):
+            for func in (figures.fig_time_per_file, figures.fig_fdp, figures.fig_matched_fdp):
                 fig, _ = func(plt, tabs)
                 try:
                     lines = [ln for ax in fig.axes for ln in ax.lines]
@@ -1216,7 +1274,7 @@ class FiguresTest(unittest.TestCase):
                 self.assertFalse([k for k in facts if "above_1pct" in k], facts)
             finally:
                 plt.close(fig)
-            # FigS9: the two "no mass calibration" triangles in one legend row
+            # FigS9: the two "no calibration" triangles in one legend row
             fig, _ = figures.fig_calibration(plt, tabs)
             try:
                 figures.finish(fig)
@@ -1347,31 +1405,37 @@ class FiguresTest(unittest.TestCase):
 
     @needs_matplotlib
     def test_marks_beside_bars_legends_and_caption_facts(self):
-        """FigS9: the natural diamond NATURAL_BESIDE_PT right of its arm marker (off its SD bar) and under it; the
-        legend handles of the diamond and the arm shapes near the drawn size (G9); FigS5's legend names the mean +- SD
-        mark; the caption facts of Fig 3, FigS13 and FigS8: the out-of-memory searches, the immuno memory note (only
-        when an immunopeptidomics point is drawn), the y scales of FigS13, FigS8's identical counts and memory maxima
-        over the samples that are not decision samples (as lowmem.identical_all), and no decision fact; the narrow
-        out-of-memory label of Fig 3 with lines closer than matplotlib's default."""
+        """FigS9 (owner, 2026-11-28): no natural-entrapment diamond and no legend entry for it, no grade row, the
+        MSFragger arms named by what they switch off ("MSFragger, no parameter optimization" for calibrate_mass 1,
+        "MSFragger, no calibration" for calibrate_mass 0), the facts as before; the legend handles of the arm shapes
+        near the drawn size (G9); FigS5's legend is "Sage: not run" only; the caption facts of Fig 3, FigS13 and FigS8:
+        the out-of-memory searches, the immuno memory note (only when an immunopeptidomics point is drawn), the y scales
+        of FigS13, FigS8's identical counts and memory maxima over the samples that are not decision samples (as
+        lowmem.identical_all), and no decision fact; the narrow out-of-memory label of Fig 3 with lines closer than
+        matplotlib's default."""
         from matplotlib.collections import LineCollection
         plt = self.pyplot()
         tabs = figures.Tables(FX)
         with plt.rc_context(figures.rc_params()):
-            fig, _ = figures.fig_calibration(plt, tabs)
+            # the fixture has natural values for velos: FigS9 draws none of them since 2026-11-28 (owner)
+            self.assertTrue([r for r in tabs.read("O19_calibration_counts")[1] if r["fdp_natural"] != "NA"])
+            fig, info = figures.fig_calibration(plt, tabs)
             try:
                 figures.finish(fig)
-                k = 72.0 / fig.dpi
-                diamonds = [(ax, ln) for ax in fig.axes for ln in ax.lines if ln.get_marker() == "D"]
-                self.assertTrue(diamonds)
-                for ax, ln in diamonds:
-                    xy = (ln.get_xdata()[0], ln.get_ydata()[0])
-                    dx = (ln.get_transform().transform(xy)[0] - ax.transData.transform(xy)[0]) * k
-                    self.assertAlmostEqual(dx, figures.NATURAL_BESIDE_PT, places=3)
-                    arms = [a for a in ax.lines if a.get_marker() not in ("D", "None", "", None)]
-                    self.assertLess(ln.get_zorder(), min(a.get_zorder() for a in arms))
-                handle = next(h for h in fig.legends[0].legend_handles
-                              if getattr(h, "get_marker", lambda: None)() == "D")
-                self.assertLessEqual(handle.get_markersize(), 2.2)
+                self.assertEqual(figures.CALIBRATION_HEIGHT, HEIGHT_IN["fig_calibration"])
+                self.assertTrue(info.startswith("4 panels, "), info)
+                self.assert_letters(fig, "ABCD")
+                self.assertEqual([ln for ax in fig.axes for ln in ax.lines if ln.get_marker() == "D"], [])
+                self.assertFalse([h for h in fig.legends[0].legend_handles
+                                  if getattr(h, "get_marker", lambda: None)() == "D"])
+                texts = self.assert_camera_ready_texts(fig)
+                self.assertNotIn(figures.VOCAB["natural"], texts)
+                self.assertFalse([t for t in texts if "grade" in t.lower()], texts)  # no grade row
+                self.assertFalse([ax for ax in fig.axes if getattr(ax, "grade_labelled", False)])
+                self.assertEqual((figures.CAL_LABEL["cal1"], figures.CAL_LABEL["cal0"], figures.CAL_LABEL["cal_off"]),
+                                 ("MSFragger, no parameter optimization", "MSFragger, no calibration",
+                                  "ProSE, no mass calibration"))
+                self.assertEqual(sorted(fig.facts), ["arms", "runs", "runs_per_dataset", "tick_step", "units"])
                 # the arm shapes in the legend at the size of the change rows' markers (print2-1), next to the
                 # 3.4 pt engine dots without an edge
                 leg = fig.legends[0]
@@ -1387,9 +1451,12 @@ class FiguresTest(unittest.TestCase):
                            if t.get_text() in figures.D.ENGINE_NAME.values()]
                 self.assertEqual({(h.get_markersize(), h.get_markeredgewidth()) for h in engines},
                                  {(figures.HANDLE_DOT_MS, 0)})
-                # the SD bars of C and D have their legend entry, as in Fig 2, FigS4 and FigS5
+                # the SD bars of C and D have their legend entry, as in Fig 2 and FigS4; the legend: the engines,
+                # the four arms and the mean +- SD mark (an empty slot fills the last row)
                 self.assertTrue(any(isinstance(h, LineCollection) for h in fig.legends[0].legend_handles))
-                self.assertIn(figures.VOCAB["shuffled"], [t.get_text() for t in fig.legends[0].get_texts()])
+                self.assertEqual(sorted(t.get_text() for t in fig.legends[0].get_texts() if t.get_text()),
+                                 sorted(list(figures.D.ENGINE_NAME[e] for e in figures.D.ENGINES)
+                                        + list(figures.CAL_LABEL.values()) + [figures.VOCAB["shuffled"]]))
                 # each arm at one x in all four rows (a reader reads down a column); A and B have no default slot
                 from matplotlib.colors import to_hex
                 at = []  # per row: {(engine colour, arm marker): offsets within the category}
@@ -1414,9 +1481,9 @@ class FiguresTest(unittest.TestCase):
             finally:
                 plt.close(fig)
             fig, _ = figures.fig_electron(plt, tabs)
-            try:
-                self.assertTrue(any(isinstance(h, LineCollection) for h in fig.legends[0].legend_handles))
-                self.assertIn(figures.VOCAB["shuffled"], [t.get_text() for t in fig.legends[0].get_texts()])
+            try:  # FigS5 without its FDP panels (owner, 2026-11-28): the legend is "Sage: not run" only
+                self.assertFalse(any(isinstance(h, LineCollection) for h in fig.legends[0].legend_handles))
+                self.assertEqual([t.get_text() for t in fig.legends[0].get_texts()], [figures.VOCAB["sage_not_run"]])
             finally:
                 plt.close(fig)
             # the memory note names only what is drawn: no immunopeptidomics point in Fig 3, no note
@@ -1475,9 +1542,9 @@ class FiguresTest(unittest.TestCase):
     def test_decision_runs_have_no_mark(self):
         """Decision runs have no mark of their own (owner, 2026-11-28): Fig 3, FigS13, FigS4, FigS5, FigS8 and FigS10
         draw the fixture's decision rows exactly as the same rows with role 'heldout' (the same lines and markers,
-        bars, error bars, texts, tick labels and legend); FigS4 and FigS5 draw the shared mean +- SD of every run with
-        one, decision runs included (O11 has it for them: fdp.shared_stems has no decision rule); the bars of FigS13
-        and FigS8 are in an engine colour or white."""
+        bars, error bars, texts, tick labels and legend); FigS4 draws the shared mean +- SD of every run with one,
+        decision runs included (O11 has it for them: fdp.shared_stems has no decision rule; FigS5 has no FDP panels
+        since 2026-11-28); the bars of FigS13 and FigS8 are in an engine colour or white."""
         from matplotlib.colors import to_hex
         from matplotlib.patches import Rectangle
         plt = self.pyplot()
@@ -1524,13 +1591,9 @@ class FiguresTest(unittest.TestCase):
                 finally:
                     for fig in figs:
                         plt.close(fig)
-            # FigS4 and FigS5: one dot (with its SD bar) per run and engine with a shared mean, decision runs included
+            # FigS4: one dot (with its SD bar) per run and engine with a shared mean, decision runs included
             o11 = [r for r in tabs.read("O11_fdp_runs")[1] if r["design"] == "shuffled" and r["mean_shared"] != "NA"]
-            o08 = {(r["unit"], r["level"]) for r in tabs.read("O08_electron_runs")[1]}
-            for func, want in (
-                    (figures.fig_fdp, [r for r in o11 if figures.D.kind(r["group"]) != "immuno"]),
-                    (figures.fig_electron, [r for r in o11 if (r["unit"], r["level"]) in o08
-                                            and r["engine"] in ("prose", "msfragger")])):
+            for func, want in ((figures.fig_fdp, [r for r in o11 if figures.D.kind(r["group"]) != "immuno"]),):
                 self.assertTrue([r for r in want if r["role"] == "decision"], func.__name__)
                 fig, _ = func(plt, tabs)
                 try:
@@ -1539,6 +1602,104 @@ class FiguresTest(unittest.TestCase):
                     self.assertFalse([ln for ln in dots if ln.get_markerfacecolor() == "white"], func.__name__)
                 finally:
                     plt.close(fig)
+
+    @needs_matplotlib
+    def test_electron_batch_and_scaling_decisions(self):
+        """The owner's decisions of 2026-11-28 on FigS5, FigS6, FigS7 and FigS8. FigS5 (fig_electron): two stacked
+        panels A, B (PSM, peptide lead over MSFragger) with headings "PSMs: ProSE vs MSFragger" and "Peptides: ProSE
+        vs MSFragger", hatched grey bars as FigS2's held-out bars (white, LEAD_GREY edge, HATCH), no FDP panel and no
+        O11 read, no grade row; the facts tick_step and sage_not_run_reason only. FigS6 (fig_batch): no grade row; A
+        from 0.01 to 10 min (BATCH_TIME_RANGE, the range of Fig 3 A) when every time lies inside, else whole decades
+        around the values; the last block named "electron-based" on two lines. FigS7 (fig_scaling): one row of three
+        panels A-C (time, speedup, peak memory), "threads" under each, no efficiency panel. FigS8 (fig_low_memory): two
+        stacked panels with one x, A linear, B (time per sample) on a log axis of whole decades with its bars on the
+        lower limit; the sample labels horizontal on two lines, donor over tissue, once under B; no grade in the dataset
+        labels; the facts stay."""
+        from matplotlib.colors import to_hex
+        from matplotlib.patches import Rectangle
+        plt = self.pyplot()
+        with plt.rc_context(figures.rc_params()):
+            tabs = figures.Tables(FX)
+            fig, info = figures.fig_electron(plt, tabs)
+            try:
+                figures.finish(fig)
+                self.assertEqual(figures.ELECTRON_HEIGHT, HEIGHT_IN["fig_electron"])
+                self.assertTrue(info.startswith("2 panels, "), info)
+                self.assert_letters(fig, "AB")
+                self.assertEqual([ax.get_title(loc="left") for ax in fig.axes],
+                                 ["PSMs: ProSE vs MSFragger", "Peptides: ProSE vs MSFragger"])
+                for ax, unit in zip(fig.axes, ("PSMs", "peptides")):
+                    self.assertEqual(ax.get_ylabel().replace("\n", " "), f"ProSE lead in {unit} over MSFragger (%)")
+                    bars = [p for p in ax.patches if isinstance(p, Rectangle)]
+                    self.assertTrue(bars)
+                    self.assertEqual({to_hex(p.get_facecolor()) for p in bars}, {"#ffffff"})
+                    self.assertEqual({to_hex(p.get_edgecolor()) for p in bars}, {to_hex(figures.LEAD_GREY)})
+                    self.assertEqual({p.get_hatch() for p in bars}, {figures.HATCH})
+                    self.assertFalse(ax.collections)  # no SD bar: the FDP panels are gone
+                    self.assertEqual(ax.get_ylim(), fig.axes[0].get_ylim())  # one y range
+                texts = self.assert_camera_ready_texts(fig)
+                self.assertNotIn("grade", texts)
+                self.assertFalse([t for t in texts if "FDP" in t], texts)
+                self.assertEqual(sorted(fig.facts), ["sage_not_run_reason", "tick_step"])
+                self.assertEqual(tabs.used, ["O08_electron_runs"])
+            finally:
+                plt.close(fig)
+            # FigS6: the fixture's slowest batch (over 10 min) widens A to whole decades; times inside the range keep it
+            inside = os.path.join(self.tmp, "batch_inside")
+            copy_tables(inside, edit=lambda name, text: edit_columns(
+                text, lambda r: {"batch_wall_per_file_s": "60"} if r["batch_wall_per_file_s"] != "NA" else {})
+                if name == "O16_batch" else text)
+            self.assertEqual(figures.BATCH_TIME_RANGE, (0.01, 10.0))
+            for folder, want in ((FX, (0.01, 100.0)), (inside, (0.01, 10.0))):
+                fig, _ = figures.fig_batch(plt, figures.Tables(folder))
+                try:
+                    figures.finish(fig)
+                    lo, hi = fig.axes[0].get_ylim()
+                    self.assertEqual((round(lo, 9), round(hi, 9)), want, folder)
+                    texts = self.assert_camera_ready_texts(fig)
+                    self.assertNotIn("grade", texts)
+                    self.assertIn("electron-\nbased", [t.get_text() for t in fig.axes[0].texts])
+                    self.assertNotIn(figures.BLOCK_SHORT["electron"], [t.get_text() for t in fig.axes[0].texts])
+                finally:
+                    plt.close(fig)
+            fig, info = figures.fig_scaling(plt, figures.Tables(FX))
+            try:
+                figures.finish(fig)
+                self.assertEqual(figures.SCALING_HEIGHT, HEIGHT_IN["fig_scaling"])
+                self.assertTrue(info.startswith("3 panels, "), info)
+                self.assertEqual(len(fig.axes), 3)
+                self.assert_letters(fig, "ABC")
+                self.assertEqual([ax.get_ylabel() for ax in fig.axes],
+                                 [figures.VOCAB["time"], figures.VOCAB["speedup"], figures.VOCAB["memory"]])
+                self.assertEqual([ax.get_xlabel() for ax in fig.axes], [figures.VOCAB["threads"]] * 3)
+                tops = {round(ax.get_position().y1, 6) for ax in fig.axes}
+                self.assertEqual(len(tops), 1)  # one row
+                self.assertFalse([t for t in self.assert_camera_ready_texts(fig) if "efficiency" in t])
+            finally:
+                plt.close(fig)
+            fig, info = figures.fig_low_memory(plt, figures.Tables(FX))
+            try:
+                figures.finish(fig)
+                self.assertEqual(figures.LOW_MEMORY_HEIGHT, HEIGHT_IN["fig_low_memory"])
+                a, b = fig.axes
+                self.assertLess(b.get_position().y1, a.get_position().y0)  # stacked, B under A
+                self.assertEqual((a.get_yscale(), b.get_yscale()), ("linear", "log"))
+                lo, hi = b.get_ylim()
+                for v in (lo, hi):  # whole decades
+                    self.assertAlmostEqual(math.log10(v), round(math.log10(v)), places=9)
+                self.assertEqual({round(p.get_y(), 12) for p in b.patches if p.get_height() > 0}, {round(lo, 12)})
+                self.assertFalse([t for t in a.get_xticklabels() if t.get_visible() and t.get_text()])
+                labels = [t.get_text() for t in b.get_xticklabels()]
+                rows = [r for r in figures.Tables(FX).read("O10_low_memory")[1] if r["role"] in figures.ROLES]
+                self.assertEqual(len(labels), len(rows))
+                self.assertTrue(all(re.match(r"^DN\d+\n\S+$", t) for t in labels), labels)
+                self.assertTrue(all(t.get_rotation() == 0 for t in b.get_xticklabels()))
+                texts = self.assert_camera_ready_texts(fig)
+                self.assertFalse([t for t in texts if "grade" in t.lower()], texts)
+                self.assertIn("PXD058436 class I", texts)
+                self.assertEqual(sorted(fig.facts), ["identical", "rss_lm_max_gib", "rss_std_max_gib"])
+            finally:
+                plt.close(fig)
 
     @needs_matplotlib
     def test_every_figure_is_camera_ready(self):
@@ -2213,16 +2374,18 @@ class FiguresTest(unittest.TestCase):
         self.assertEqual([s.split("_")[0] for s in main], ["Fig1", "Fig2", "Fig3"])  # Fig 4 folded (2026-11-28)
         supplement = sorted((int(stem.split("_")[0][4:]), stem) for folder, stem in figures.PAPER_FIGURES.values()
                             if folder == "supplement")
-        self.assertEqual([n for n, _ in supplement], list(range(1, 14)))  # FigS1-S13, no gap
-        # the numbering of 2026-11-28: Fig 1 and FigS1 the panel figure, FigS2 and FigS3 the lead figures
+        # FigS1-S13 with FigS3 free: FigS2 and FigS3 merged into FigS2 (owner, 2026-11-28), nothing renumbered (the
+        # final supplement order is set later)
+        self.assertEqual([n for n, _ in supplement], [n for n in range(1, 14) if n != 3])
+        # the numbering of 2026-11-28: Fig 1 and FigS1 the panel figure, FigS2 the lead figure of both levels
         self.assertEqual({k: figures.paper_name(k)[2] for k in ("fig_ids_panels_psm", "fig_ids_panels_peptide",
-                                                                "fig_overtuning_psm", "fig_overtuning_peptide")},
+                                                                "fig_overtuning")},
                          {"fig_ids_panels_psm": "Fig1_identifications",
                           "fig_ids_panels_peptide": "FigS1_identifications_peptide",
-                          "fig_overtuning_psm": "FigS2_overtuning_psm",
-                          "fig_overtuning_peptide": "FigS3_overtuning_peptide"})
-        self.assertEqual((figures.CAPTION_KEYS["fig_overtuning_psm"], figures.CAPTION_KEYS["fig_overtuning_peptide"]),
-                         ("F1.3", "S1,F1.3"))
+                          "fig_overtuning": "FigS2_overtuning"})
+        self.assertFalse([n for n in figures.FIGURE_NAMES if n.startswith("fig_overtuning_")])
+        # the caption keys of FigS2 and FigS3 before, united (F1.3 and S1)
+        self.assertEqual(figures.CAPTION_KEYS["fig_overtuning"], "F1.3,S1")
         # Fig 4 folded into Fig 1 and the supplement (owner, 2026-11-28): fig_immuno is FigS13, appended after the
         # last FigS (no other figure renumbered), with the caption items of F4.3 and F4.5
         self.assertEqual(figures.paper_name("fig_immuno"), ("supplement", "FigS13", "FigS13_immunopeptidomics"))

@@ -9,13 +9,14 @@ Figure index (SPEC 3.7) and the tables each figure reads
                                           units and the reasons), O14_coverage (optional): Fig 1 / FigS1, one small
                                           panel per dataset (owner, 2026-11-28); O09_immuno_samples (optional): the
                                           HLA class II samples, drawn with ProSE and MSFragger (Sage out of memory)
-  fig_overtuning_psm / _peptide  O5 / O7  O04_overtuning_<level>_datasets and _sides; run points from
+  fig_overtuning                 O5 + O7  O04_overtuning_<level>_datasets and _sides of both levels; run points from
                                           O04_overtuning_<level>_runs (OT's rows: engine side dataset run ratio
                                           dataset_value) when written, else the used runs of O02_pairs_runs (C6b checks
-                                          that these equal OT's rows)
+                                          that these equal OT's rows); FigS2, PSM and peptide level in one figure since
+                                          2026-11-28 (FigS2 and FigS3 before)
   fig_ids_counts_psm / _peptide  O3       O03_three_runs (R3 units); drawn, but no paper number since 2026-11-28
-  fig_electron                   O8       O08_electron_runs; FDP of the shared realizations from O11_fdp_runs (the own
-                                          values of O08 only when O11_fdp_runs is absent, labelled)
+  fig_electron                   O8       O08_electron_runs: the leads only since 2026-11-28 (the FDP of these runs is
+                                          in fig_fdp, FigS4)
   fig_immuno                     O9       O09_immuno_samples (level peptide, DS:625); FigS13 (Fig 4 until 2026-11-28)
   fig_fdp                        O11+O12  O11_fdp_runs; arath from O12_fdp_arath where O11_fdp_runs has none
   fig_fdp_main                   O11      O11_fdp_runs: the slim main-text version of fig_fdp (tryptic datasets,
@@ -63,21 +64,25 @@ Common rules (SPEC 3 "Figures", "Grade everywhere"; the camera-ready rules G1-G1
   memory (200 GiB cap)"; owner, 2026-11-28).
 - Dodge: in Fig 3, FigS4 and FigS6 the engines side by side in a category are the engines with a row there (no empty
   slot where Sage has no run); the FDP columns of Fig 2 and FigS4 dodge less when an engine has fewer than 3 runs
-  (fdp_dodge); FigS9 puts each arm at one x in all four rows.
+  (fdp_dodge); FigS9 puts each arm at one x in all four rows and draws no natural-entrapment value (owner,
+  2026-11-28).
 - Every held-out category label carries its grade letter: a row of grade letters directly under the axis, labelled
   "grade" at its left (SPEC O5: "the grade letter under each held-out label"); tuning datasets have none (grade '-').
   Exceptions: fig_ids_panels (Fig 1, FigS1) has no grade, development or held-out word at all, and fig_fdp_main
-  (Fig 2) and fig_time_per_file (Fig 3) have no grade row, and fig_immuno (FigS13) has no grade in its panel
-  headings; the supplement's dataset table gives the grades (owner, 2026-11-28).
+  (Fig 2), fig_time_per_file (Fig 3), fig_electron (FigS5: every dataset is grade A), fig_batch (FigS6) and
+  fig_calibration (FigS9) have no grade row, and fig_immuno (FigS13) and fig_low_memory (FigS8) have no grade in
+  their panel headings and dataset labels; the supplement's dataset table gives the grades (owner, 2026-11-28).
 - Block names come from BLOCK_NAME. Exception: Fig 3 names its immunopeptidomics block "immunopeptidomics (per
   sample)", on two lines, as a point there is one search of a pooled sample (owner, 2026-11-28). FigS4 and FigS6
-  have no immunopeptidomics block, and FigS8's x axis names the samples and its y label says "per sample".
+  have no immunopeptidomics block, and FigS8's x axis names the samples and its y label says "per sample". FigS6
+  writes "electron-based" on two lines where one line is wider than its block (BATCH_BLOCK_NARROW; owner,
+  2026-11-28), not the short form "electron".
 - Decision runs have no mark of their own (owner, 2026-11-28; DS 4.6 "Datasets."): the figures of single runs
   (fig_time_per_file, fig_immuno, fig_fdp, fig_electron, fig_low_memory, fig_matched_fdp) draw them as any other run;
-  fig_ids_panels_*, fig_overtuning_*, fig_fdp_main, fig_ids_counts_* and fig_pair_leads leave them out. index.tsv has
+  fig_ids_panels_*, fig_overtuning, fig_fdp_main, fig_ids_counts_* and fig_pair_leads leave them out. index.tsv has
   no fact about them.
 - Hatching means held-out (the lead figures) only. ProSE in a non-default mode (low-memory, joint rescoring) is an open
-  bar: white with a ProSE-blue edge. The bars of fig_overtuning (FigS2, FigS3) are neutral grey (LEAD_GREY, D2
+  bar: white with a ProSE-blue edge. The bars of fig_overtuning (FigS2) are neutral grey (LEAD_GREY, D2
   alternative); those of fig_pair_leads keep the comparator colour.
 - FDP columns are fractions (combined_fdp of counts.tsv, EE-lib:30-34; O12's difference_pp = 100 x (arath - shuffled
   mean)); the figures show them in percent on one axis format (fdp_axis) with a dashed 1% line.
@@ -112,7 +117,7 @@ PREFERRED_FONTS = ("Arial", "Helvetica")  # any other font gives a WARN (not str
 FONT_DIR_ENV = "SUMMARIZE_FONT_DIR"  # a folder whose FONT_FILES are added at run time (nothing is installed)
 FONT_FILES = ("arial.ttf", "arialbd.ttf", "ariali.ttf", "arialbi.ttf")  # compared case-insensitively
 GREY = "0.55"  # neutral legend handles only
-LEAD_GREY = "0.35"  # the bars of fig_overtuning (FigS2, FigS3): D2 alternative, filled (development) or hatched edge
+LEAD_GREY = "0.35"  # the bars of fig_overtuning (FigS2): D2 alternative, filled (development) or hatched edge
 MISSING_COLOUR = "0.25"
 HATCH = "//////"  # held-out bars of the lead figures only
 ROLES = ("tuned", "heldout", "decision")
@@ -134,10 +139,13 @@ REASON_LABEL = {
 }
 CAL_SLOTS = (("prose", "main"), ("prose", "cal_off"), ("sage", "main"), ("msfragger", "main"),
              ("msfragger", "cal1"), ("msfragger", "cal0"))  # O19 arms (SPEC 2.2 ARMS; RM:163-165)
-# a triangle is "no mass calibration" (down ProSE, up MSFragger); "D" means natural entrapment elsewhere (S8b)
+# a triangle is "no calibration" (down ProSE, up MSFragger); "D" stays natural entrapment (FigS4), not an arm. The
+# MSFragger arms by what they switch off (owner, 2026-11-28; DATASETS.md 4.4): cal1 = calibrate_mass 1, calibration
+# without the search over its own settings; cal0 = calibrate_mass 0, no calibration (its default calibrate_mass 2 is
+# both)
 CAL_MARKER = {"main": "o", "cal_off": "v", "cal1": "s", "cal0": "^"}
 CAL_LABEL = {"main": "default settings", "cal_off": "ProSE, no mass calibration",
-             "cal1": "MSFragger, mass calibration only", "cal0": "MSFragger, no mass calibration"}
+             "cal1": "MSFragger, no parameter optimization", "cal0": "MSFragger, no calibration"}
 CAL_LEGEND = ("main", "cal_off", "cal0", "cal1")  # legend order of the arms
 CAL_MARK = dict(ms=3.4, mew=0.5)  # the arm markers of the change rows (3.9 pt across) and their legend handles
 
@@ -191,8 +199,6 @@ FDP_FULL_BAR_Z, FDP_FULL_OPEN_Z, FDP_FULL_DOT_Z = 3, 3.5, 4
 NATURAL = dict(marker="D", ms=1.6, mfc="white", mew=0.5)
 # Arabidopsis entrapment (FigS4), an open triangle with the diamond's footprint (about 3 pt wide and tall)
 ARATH = dict(marker="^", ms=2.2, mfc="white", mew=0.5)
-# FigS9: the natural diamond stands this far right of its arm marker (slots 6.7 pt apart), not on the arm's SD bar
-NATURAL_BESIDE_PT = 2.8
 # the narrow (stacked) form of a missing-value label: lines closer than matplotlib's 1.2 (Fig 3 "Sage:\nout of\nmemory")
 NARROW_LINESPACING = 1.0
 IDEAL = dict(color="0.4", lw=0.7)  # fig_scaling: every ideal line, dashed (4, 2); the relative ideal dotted
@@ -210,6 +216,31 @@ FDP_MAIN_HEIGHT = 3.85
 # F3.1, with panels as tall as before. The immunopeptidomics block name takes two lines (VOCAB block_per_sample); its
 # second line fits in the room the panel letter takes anyway, so A stands on the baseline of the name's first line
 TIME_HEIGHT = 4.45
+# fig_overtuning (FigS2): its panels, top to bottom (level, comparator), and its height in inches. FigS2 and FigS3,
+# one per level at 4.5 in, were merged on 2026-11-28 (owner). At 7.4 in each of the four panels is 1.32 in tall (1.40
+# in in the two-panel figures): the dots stay apart, the side labels keep their gap and the y labels their two lines
+OVERTUNING_PANELS = (("psm", "msfragger"), ("psm", "sage"), ("peptide", "msfragger"), ("peptide", "sage"))
+OVERTUNING_HEIGHT = 7.4
+# fig_electron (FigS5): its height in inches. Since 2026-11-28 (owner) two stacked lead panels (PSM, peptide) without
+# the entrapment FDP panels (in FigS4) and without a grade row (every dataset is grade A); 4.6 in as a 2 x 2 before.
+# At 4.2 in each panel is tall enough for its y label on two lines (at 3.8 in the peptide label took three)
+ELECTRON_HEIGHT = 4.2
+# fig_batch (FigS6) A: the time axis spans the range of Fig 3 A, 0.01 to 10 min (owner, 2026-11-28; 0.001 to 10 before,
+# from the decade added by clear_decades under ProSE's fastest batches). A value outside it widens the axis to whole
+# decades by Fig 3's rule (decade_limits). The block "electron-based" on two lines where one line is wider than its
+# block (FigS6 has one electron-based category), as Fig 3's long block name; NARROW_LINESPACING
+BATCH_TIME_RANGE = (0.01, 10.0)
+BATCH_BLOCK_NARROW = {"electron": "electron-\nbased"}
+# fig_scaling (FigS7): one row of three panels (time, speedup, peak memory) since 2026-11-28 (owner: the efficiency
+# panel dropped, as it is speedup / threads); its height in inches (4.6 in as a 2 x 2 before)
+SCALING_HEIGHT = 2.9
+# fig_low_memory (FigS8): its height in inches. Since 2026-11-28 (owner) the sample labels are horizontal on two lines
+# (donor / tissue) and B's time axis is logarithmic; the panels are stacked (side by side a sample has about 15 pt,
+# too little for its tissue on one line). 7.0 x 3.0 in with two panels side by side and vertical labels before
+LOW_MEMORY_HEIGHT = 3.4
+# fig_calibration (FigS9): its height in inches. Since 2026-11-28 (owner) without a grade row, so 0.15 in lower than
+# the 6.4 in of S8b; each of the four rows stays about 0.99 in tall
+CALIBRATION_HEIGHT = 6.25
 
 # every visible word of a legend, axis label or heading that is not a name of design.py (G3); American English
 VOCAB = {
@@ -227,6 +258,8 @@ VOCAB = {
     "lead_over_long": "{}\nlead over\n{} (%)",  # the same where two lines are taller than the panel (fit_ylabel)
     "lead_level_over": "{} lead in {} over\n{} (%)",  # fig_overtuning: ProSE, PSMs or peptides, comparator
     "lead_level_over_long": "{} lead\nin {} over\n{} (%)",  # the same on three lines (fit_ylabel)
+    # fig_overtuning: the panel heading, which names the level (PSMs, Peptides) and the comparator (owner, 2026-11-28)
+    "lead_heading": "{}: ProSE vs {}",
     "level": "{} level",  # PSM, peptide
     # the figures call the tuning datasets development datasets: ProSE was developed using them (owner, 2026-11-28)
     "tuning_dataset": "development dataset", "heldout_dataset": "held-out dataset",
@@ -240,7 +273,7 @@ VOCAB = {
     "batch_ratio": "batch time /\nseparate-file time", "batch_time": "batch time per file (min)",
     "memory": "peak memory (GiB)", "missing_scaling": "no value (not run, over limit, failed)",
     "time_per_file": "time per file (min)", "time_per_sample": "time per sample (min)", "time": "time (min)",
-    "speedup": "speedup", "efficiency": "efficiency", "fdp": "entrapment FDP (%)",
+    "speedup": "speedup", "fdp": "entrapment FDP (%)",
     "fdp_level": "{} entrapment\nFDP (%)",  # PSM, peptide
     "out_of_memory_cap": "out of memory ({} GiB cap)", "published": "{} (published)",
     "change_level": "change in {} (%)",  # PSMs, peptides: 100 x (arm / default - 1) of the same engine (G17)
@@ -941,11 +974,12 @@ def dataset_axis(ax, groups, positions=None, grades=True):
     ax.set_xlim(min(positions) - 0.6, max(positions) + 0.6)
 
 
-def draw_blocks(ax, groups, positions=None, label=True, names=None):
+def draw_blocks(ax, groups, positions=None, label=True, names=None, narrow=None):
     """Thin separators between the class blocks (IT, OT, Astral, timsTOF, then electron, immuno) and, on the top panel,
     the block names above the axes (SPEC O5: "class names above the blocks"). names: block names of this figure only,
-    in place of BLOCK_NAME, without a short form (Fig 3's immunopeptidomics block). True when names were drawn."""
-    names = names or {}
+    in place of BLOCK_NAME, without a short form (Fig 3's immunopeptidomics block). narrow: short forms of this figure
+    only, in place of BLOCK_SHORT (FigS6: "electron-based" on two lines). True when names were drawn."""
+    names, narrow = names or {}, narrow or {}
     positions = list(range(len(groups))) if positions is None else positions
     spans = []
     for g, x in zip(groups, positions):
@@ -962,7 +996,7 @@ def draw_blocks(ax, groups, positions=None, label=True, names=None):
             t = ax.annotate(names.get(b, BLOCK_NAME.get(b, b)), xy=((x0 + x1) / 2, 1),
                             xycoords=("data", "axes fraction"), xytext=(0, 2), textcoords="offset points",
                             ha="center", va="bottom", color="0.3")
-            drawn.append((t, None if b in names else BLOCK_SHORT.get(b), x0 - 0.5, x1 + 0.5))
+            drawn.append((t, None if b in names else narrow.get(b, BLOCK_SHORT.get(b)), x0 - 0.5, x1 + 0.5))
         later(ax.figure, lambda: fit_block_names(ax, drawn))
     return label and bool(spans)
 
@@ -978,6 +1012,8 @@ def fit_block_names(ax, names):
         right = ax.transData.transform((min(x1, hi), 0))[0]
         if t.get_window_extent(renderer).width > right - left and short:
             t.set_text(short)
+            if "\n" in short:  # a name on two lines (FigS6's "electron-based"): its lines closer, as other stacks
+                t.set_linespacing(NARROW_LINESPACING)
         box = t.get_window_extent(renderer)
         if box.x1 > ax.bbox.x1:
             t.xy = (hi, 1)
@@ -1475,54 +1511,66 @@ def overtuning_points(tabs, level):
     return out, "no run table"
 
 
-def fig_overtuning(plt, tabs, level):
-    """O5 (psm) / O7 (peptide), SPEC 3.5; FigS2 / FigS3 since the new Fig 1 (owner, 2026-11-28): two stacked panels,
-    MSFragger then Sage, over the 17 datasets in design order; bar = dataset lead, points = run leads, the mean leads
-    over the tuning (solid) and the held-out datasets (dashed) labelled in words; 7.0 x 4.5 in. The bars are neutral
-    grey, not the comparator colour (D2 alternative, owner 2026-11-28: next to Fig 1, where orange is MSFragger's own
-    count, an orange bar here would read as a count): LEAD_GREY filled for the development datasets, white with a
-    LEAD_GREY edge and hatch for the held-out ones; the legend handles are these two bars. Independent y with one tick
-    step (G10); letters A, B; headings "ProSE vs <engine>"; the level in the y label ("ProSE lead in PSMs over
-    MSFragger (%)"; this revises F1.6, which left it to the caption), on three lines where two are taller than the
-    panel; one legend row without counts (F1.2). index.tsv facts: n_tuning, n_heldout, L_T and L_H per comparator
-    (OT's 1-decimal format, as the labels)."""
-    name = f"O04_overtuning_{level}_datasets"
-    ds_rows = tabs.need(name, ("dataset", "side", "value_msfragger", "lead_msfragger", "value_sage", "lead_sage"))
-    sides, facts = {}, {}
-    side_rows = tabs.optional(f"O04_overtuning_{level}_sides", ("comparator", "L_T", "L_H"))
-    for r in side_rows:
-        comp = comparator_of(r["comparator"])
-        sides[comp] = (num(r["L_T"]), num(r["L_H"]))
-        for key, col in (("n_tuning", "n_tuning"), ("n_heldout", "n_heldout")):
-            if col in r:
-                facts[f"{key}_{comp}"] = r[col]
-        for key, v in (("L_T", sides[comp][0]), ("L_H", sides[comp][1])):
-            facts[f"{key}_{comp}"] = "NA" if v is None else format(v, "+.1f")
-    points, source = overtuning_points(tabs, level)
-    groups = ordered_groups(r["dataset"] for r in ds_rows)
-    fig, axs = new_figure(plt, 4.5, 2, 1, sharex=True)
+def fig_overtuning(plt, tabs):
+    """O5 (psm) and O7 (peptide), SPEC 3.5; one supplementary figure, FigS2, since 2026-11-28 (owner: FigS2 and FigS3,
+    one per level, merged; FigS3 stays free). Four stacked panels over the 17 tryptic datasets in design order, with
+    one shared x: A PSMs vs MSFragger, B PSMs vs Sage, C peptides vs MSFragger, D peptides vs Sage (OVERTUNING_PANELS);
+    bar = dataset lead, points = run leads, the mean leads over the tuning (solid) and the held-out datasets (dashed)
+    labelled in words right of the panel; 7.0 x OVERTUNING_HEIGHT in. The bars are neutral grey, not the comparator
+    colour (D2 alternative, owner 2026-11-28: next to Fig 1, where orange is MSFragger's own count, an orange bar here
+    would read as a count): LEAD_GREY filled for the development datasets, white with a LEAD_GREY edge and hatch for
+    the held-out ones; the legend handles are these two bars. Independent y with one tick step over all four panels
+    (G10); letters A-D; headings "<PSMs or Peptides>: ProSE vs <engine>" (VOCAB lead_heading); the level in the y label
+    ("ProSE lead in PSMs over MSFragger (%)"; this revises F1.6, which left it to the caption), on three lines where
+    two are taller than the panel; the block names above A only; the grade row once, under D; one legend row on top
+    without counts (F1.2). Both levels are needed: without either level's datasets table the figure is skipped.
+    index.tsv facts, per level and comparator: n_tuning_<level>_<comp>, n_heldout_<level>_<comp>, L_T_<level>_<comp>
+    and L_H_<level>_<comp> (OT's 1-decimal format, as the labels); run_points_<level>; levels; tick_step."""
+    levels = tuple(dict.fromkeys(level for level, _ in OVERTUNING_PANELS))
+    ds_rows, sides, points, facts = {}, {}, {}, {}
+    for level in levels:
+        ds_rows[level] = tabs.need(f"O04_overtuning_{level}_datasets",
+                                   ("dataset", "side", "value_msfragger", "lead_msfragger", "value_sage", "lead_sage"))
+    for level in levels:
+        for r in tabs.optional(f"O04_overtuning_{level}_sides", ("comparator", "L_T", "L_H")):
+            comp = comparator_of(r["comparator"])
+            sides[level, comp] = (num(r["L_T"]), num(r["L_H"]))
+            for key in ("n_tuning", "n_heldout"):
+                if key in r:
+                    facts[f"{key}_{level}_{comp}"] = r[key]
+            for key, v in (("L_T", sides[level, comp][0]), ("L_H", sides[level, comp][1])):
+                facts[f"{key}_{level}_{comp}"] = "NA" if v is None else format(v, "+.1f")
+    sources = {}
+    for level in levels:
+        points[level], sources[level] = overtuning_points(tabs, level)
+    groups = ordered_groups(r["dataset"] for level in levels for r in ds_rows[level])
+    fig, axs = new_figure(plt, OVERTUNING_HEIGHT, len(OVERTUNING_PANELS), 1, sharex=True)
     ranges = []
-    for i, comp in enumerate(("msfragger", "sage")):
+    for i, (level, comp) in enumerate(OVERTUNING_PANELS):
         ax = axs[i][0]
         bars = {}
-        for r in ds_rows:
+        for r in ds_rows[level]:
             value = num(r[f"value_{comp}"])
             bars[r["dataset"]] = first(num(r[f"lead_{comp}"]), None if value is None else 100 * (value - 1))
-        values = lead_panel(ax, groups, bars, points.get(comp, {}), LEAD_GREY)
-        lt, lh = sides.get(comp, (None, None))
+        values = lead_panel(ax, groups, bars, points[level].get(comp, {}), LEAD_GREY)
+        lt, lh = sides.get((level, comp), (None, None))
         values += side_lines(ax, lt, lh)
         ranges.append((min(values), max(values)))
         words = ("ProSE", LEVEL_UNIT[level], D.ENGINE_NAME[comp])
         ax.set_ylabel(VOCAB["lead_level_over"].format(*words))
         later(fig, lambda ax=ax, w=words: fit_ylabel(ax, VOCAB["lead_level_over_long"].format(*w)))
         blocks = draw_blocks(ax, groups, label=(i == 0))
-        title(ax, f"ProSE vs {D.ENGINE_NAME[comp]}", above_blocks=blocks, letter=i)
-    step = tick_step([axs[0][0], axs[1][0]], ranges)
-    dataset_axis(axs[1][0], groups)
+        unit = LEVEL_UNIT[level]
+        title(ax, VOCAB["lead_heading"].format(unit[:1].upper() + unit[1:], D.ENGINE_NAME[comp]),
+              above_blocks=blocks, letter=i)
+    step = tick_step([row[0] for row in axs], ranges)
+    dataset_axis(axs[-1][0], groups)
     legend_rows(fig, lead_handles(True, fill=LEAD_GREY, edge=LEAD_GREY))
-    facts.update(level=level, tick_step=f"{step:g}", run_points=source)
+    facts.update({f"run_points_{level}": sources[level] for level in levels})
+    facts.update(levels=",".join(levels), tick_step=f"{step:g}")
     fig.facts = facts
-    return fig, f"2 panels, {len(groups)} x categories, run points from {source}"
+    used = ", ".join(f"{LEVEL_NAME[level]} from {sources[level]}" for level in levels)
+    return fig, f"{len(OVERTUNING_PANELS)} panels, {len(groups)} x categories, run points: {used}"
 
 
 def fig_pair_leads(plt, tabs, table, what):
@@ -1956,20 +2004,19 @@ def unit_labels(items):
 
 
 def fig_electron(plt, tabs):
-    """O8 figure (SPEC 3.1; S4): 2 x 2, rows PSM and peptide level, y shared per column, letters A-D. Left the lead of
-    ProSE over MSFragger per run in %, 100 x (ratio - 1) (G17), as bars from 0 in the comparator colour (as FigS11), on
-    a lead axis symmetric about 0 with the tick rule of G10; a missing ratio is labelled at the zero line, without an
-    x. Right the combined FDP mean +- SD per run and engine over the shared realizations on fdp_axis with a 1% line.
-    A decision run is drawn as any other run (no mark of its own). x: one category per unit, grouped by dataset; the
-    class blocks are named above the top row, and a dataset with several units is named once there while its ticks say
-    "fraction N" (unit_blocks). Legend: the engines, then the mean +- SD mark (as Fig 2 and FigS4) and "Sage: not run";
-    O08's reason goes to index.tsv. 7.0 x 4.6 in."""
-    rows = tabs.need("O08_electron_runs", ("group", "unit", "role", "level", "ratio", "sage_status", "note",
-                                           "fdp_prose_mean", "fdp_prose_sd", "fdp_msfragger_mean",
-                                           "fdp_msfragger_sd"))
-    o11 = tabs.optional("O11_fdp_runs", ("engine", "unit", "role", "level", "design", "mean_own", "mean_shared",
-                                         "sd_shared"))
-    fdp = fdp_index(o11)
+    """O8 figure (SPEC 3.1; S4), FigS5: two stacked panels with one shared x and one y range, letters A and B: the
+    lead of ProSE over MSFragger per run in %, 100 x (ratio - 1) (G17), A in PSMs, B in peptides, as bars from 0,
+    white with a LEAD_GREY edge and hatch (owner, 2026-11-28: as FigS2's held-out bars, for every dataset here is
+    held-out; not MSFragger's orange), on a lead axis
+    symmetric about 0 with the tick rule of G10; a missing ratio is labelled at the zero line, without an x. Headings
+    "<PSMs or Peptides>: ProSE vs MSFragger" (VOCAB lead_heading, as FigS2), the level in the y label. Since
+    2026-11-28 (owner) the entrapment FDP panels are dropped (they repeated the electron-based block of FigS4, where the
+    FDP of these runs is drawn) and there is no grade row (every dataset is grade A; the caption says so). A decision
+    run is drawn as any other run (no mark of its own). x: one category per unit, grouped by dataset; the class blocks
+    are named above A, and a dataset with several units (PXD065289, one bar per fraction) is named once there while
+    its ticks say "fraction N" (unit_blocks). Legend: "Sage: not run" as a text entry; O08's reason goes to index.tsv
+    (sage_not_run_reason). 7.0 x ELECTRON_HEIGHT in."""
+    rows = tabs.need("O08_electron_runs", ("group", "unit", "role", "level", "ratio", "sage_status", "note"))
     items = []
     for r in rows:
         if (r["group"], r["unit"]) not in items:
@@ -1981,14 +2028,11 @@ def fig_electron(plt, tabs):
         count[g] = count.get(g, 0) + 1
     labels = [D.display(g) if count[g] == 1 else unit_suffix(u, g) for g, u in items]
     levels = [lv for lv in D.LEVELS if any(r["level"] == lv for r in rows)]
-    fig, axs = new_figure(plt, 4.6, len(levels), 2, sharex=True, sharey="col")
-    engines = ("prose", "msfragger")
-    off = dodge(engines, FDP_DODGE)
-    leads, fdp_values = [0.0], []
+    fig, axs = new_figure(plt, ELECTRON_HEIGHT, len(levels), 1, sharex=True, sharey=True)
+    leads = [0.0]
     for i, level in enumerate(levels):
         by_unit = {r["unit"]: r for r in rows if r["level"] == level}
-        ax, bx = axs[i][0], axs[i][1]
-        fmarks = Marks(bx)
+        ax = axs[i][0]
         for x, (g, u) in zip(xs, items):
             r = by_unit.get(u)
             ratio = num(r["ratio"]) if r else None
@@ -1996,50 +2040,27 @@ def fig_electron(plt, tabs):
                 ax.annotate(reason_label(r["note"] if r else "", "empty"), xy=(x, 0), xytext=(0, 2),
                             textcoords="offset points", ha="center", va="bottom", color="0.25")
             else:
-                colour = D.COLOUR["msfragger"]
-                ax.bar(x, 100 * (ratio - 1), width=0.7, color=colour, edgecolor=colour, lw=0.6, zorder=2)
+                ax.bar(x, 100 * (ratio - 1), width=0.7, color="white", edgecolor=LEAD_GREY, hatch=HATCH, lw=0.6,
+                       zorder=2)
                 leads.append(100 * (ratio - 1))
-            for e in engines:
-                rec = fdp.get((e, u, level))
-                if o11:
-                    mean, sd = rec["shuffled"] if rec else (None, None)
-                    own = rec["own"] if rec else None
-                    notes = rec["notes"] if rec else []
-                else:  # O11_fdp_runs absent: O08's own values (index.tsv says so)
-                    mean, sd = (num(r[f"fdp_{e}_mean"]), num(r[f"fdp_{e}_sd"])) if r else (None, None)
-                    own, notes = mean, ([r["note"]] if r else [])
-                xe = x + off[e]
-                if mean is not None:
-                    bx.errorbar([xe], [100 * mean], yerr=None if sd is None else [100 * sd], color=D.COLOUR[e],
-                                zorder=3, **FDP_DOT)
-                    fdp_values.append(100 * (mean + (sd or 0.0)))
-                elif own is not None:  # counted, but the run is not in F (no realization shared by both engines)
-                    fmarks.add(xe, VOCAB["not_shared"], D.COLOUR[e])
-                elif r is not None:
-                    fmarks.add(xe, reason_label(*notes, r["note"], engine=e), D.COLOUR[e])
         ax.axhline(0, zorder=2.5, **ZERO_LINE)
-        one_percent_line(bx)
-        fmarks.draw()
-        ax.set_ylabel(VOCAB["lead_over"].format("ProSE", D.ENGINE_NAME["msfragger"]))
-        for a, k, what in ((ax, 2 * i, "identifications"), (bx, 2 * i + 1, "entrapment FDP")):
-            pad = unit_blocks(a, items, xs, label=(i == 0))
-            title(a, f"{LEVEL_NAME[level]} level, {what}", letter=k, pad=pad)
+        words = ("ProSE", LEVEL_UNIT[level], D.ENGINE_NAME["msfragger"])
+        ax.set_ylabel(VOCAB["lead_level_over"].format(*words))
+        later(fig, lambda ax=ax, w=words: fit_ylabel(ax, VOCAB["lead_level_over_long"].format(*w)))
+        pad = unit_blocks(ax, items, xs, label=(i == 0))
+        unit = LEVEL_UNIT[level]
+        title(ax, VOCAB["lead_heading"].format(unit[:1].upper() + unit[1:], D.ENGINE_NAME["msfragger"]),
+              letter=i, pad=pad)
     top = max(abs(v) for v in leads)
     step = tick_step([axs[i][0] for i in range(len(levels))], [(-top, top)] * len(levels))  # symmetric about 0
-    for i in range(len(levels)):
-        fdp_axis(axs[i][1], fdp_values)
-    for a in axs[-1]:
-        category_axis(a, xs, labels, [g for g, _ in items])
-        a.set_xlim(xs[0] - 0.7, xs[-1] + 0.7)
+    category_axis(axs[-1][0], xs, labels)  # no grade row: every dataset is grade A (owner, 2026-11-28)
+    axs[-1][0].set_xlim(xs[0] - 0.7, xs[-1] + 0.7)
     reasons = sorted({not_run_reason(r["sage_status"]) for r in rows
                       if state_word(r["sage_status"]) == "not_run_by_design"} - {""})
-    not_run = any(state_word(r["sage_status"]) == "not_run_by_design" for r in rows)
-    legend_rows(fig, engine_handles(engines), [errorbar_handle(VOCAB["shuffled"])]
-                + ([text_handle(VOCAB["sage_not_run"])] if not_run else []))
-    fig.facts = {"tick_step": f"{step:g}",
-                 "fdp": "shared realizations" if o11 else "own realizations (no O11_fdp_runs)",
-                 "sage_not_run_reason": "; ".join(reasons) or "NA"}
-    return fig, f"{2 * len(levels)} panels, {len(items)} x categories"
+    if any(state_word(r["sage_status"]) == "not_run_by_design" for r in rows):
+        legend_rows(fig, [text_handle(VOCAB["sage_not_run"])])
+    fig.facts = {"tick_step": f"{step:g}", "sage_not_run_reason": "; ".join(reasons) or "NA"}
+    return fig, f"{len(levels)} panels, {len(items)} x categories"
 
 
 # ---------------------------------------------------------------- O9: immunopeptidomics
@@ -2624,7 +2645,10 @@ def fig_batch(plt, tabs):
     as fastest) and nothing in B; a missing ratio of a timed batch is an x with its label at B's base. "Sage: not
     run" (from O14) under the electron block, below A. Groups outside B3 are not marked (every dot is filled, as in
     Fig 3; the caption names them); index.tsv names them, and the design groups without a batch (left_out: one file,
-    or pooled samples, SPEC 2.1 "Batch groups"). 7.0 x 4.4 in."""
+    or pooled samples, SPEC 2.1 "Batch groups"). Since 2026-11-28 (owner): no grade row (as Fig 3; an exception to the
+    grade rule); A spans BATCH_TIME_RANGE, the range of Fig 3 A (a value outside it widens A to whole decades, as in
+    Fig 3); the last block is "electron-based", on two lines where one line is wider than the block
+    (BATCH_BLOCK_NARROW). 7.0 x 4.4 in."""
     rows = tabs.need("O16_batch", ("engine", "group", "batch_wall_per_file_s", "ratio_wall", "note"))
     groups = ordered_groups(r["group"] for r in rows)
     engines = engines_in(rows)
@@ -2658,7 +2682,11 @@ def fig_batch(plt, tabs):
                     rmarks.add(xe, label, D.COLOUR[e])
     not_run_labels(tmarks, groups, range(len(groups)), not_run)
     ta.set_yscale("log")
-    decade_limits(ta, times)
+    lo, hi = BATCH_TIME_RANGE
+    if all(lo <= t <= hi for t in times):
+        ta.set_ylim(lo, hi)  # Fig 3 A's range (owner, 2026-11-28), no decade added at an end
+    else:
+        decade_limits(ta, times + [lo, hi])  # Fig 3's rule: whole decades around every value
     log_ticks(ta)
     ra.set_yscale("log", base=2)
     log2_ticks(ra, ratios)
@@ -2667,11 +2695,11 @@ def fig_batch(plt, tabs):
     rmarks.draw()
     ta.set_ylabel(VOCAB["batch_time"])
     ra.set_ylabel(VOCAB["batch_ratio"])
-    blocks = draw_blocks(ta, groups, label=True)
+    blocks = draw_blocks(ta, groups, label=True, narrow=BATCH_BLOCK_NARROW)
     draw_blocks(ra, groups, label=False)
     title(ta, "", above_blocks=blocks, letter=0)
     title(ra, "", letter=1)
-    dataset_axis(ra, groups)
+    dataset_axis(ra, groups, grades=False)  # no grade row (owner, 2026-11-28)
     legend_rows(fig, engine_handles(engines))
     threads = sorted({r["threads"] for r in rows if "threads" in r and r["threads"] not in NA_TEXT})
     outside = sorted({r["group"] for r in rows if "in_B3" in r and not yes(r["in_B3"])}, key=D.order_key)
@@ -2687,20 +2715,22 @@ def fig_batch(plt, tabs):
 
 # ---------------------------------------------------------------- O17: thread scaling
 def fig_scaling(plt, tabs):
-    """O17 figure (SPEC 3.3; S6, D11): 2 x 2 over the thread count n (log2), letters A-D without headings: A wall
-    time (min, log, whole decades), B speedup, C efficiency, D peak RSS. Every ideal line is grey (IDEAL) and dashed
-    (4, 2): T_1 / n per engine in A, y = n in B, 1 in C; without T_1 the relative columns (speedup_rel,
-    efficiency_rel) are drawn and the ideal from the smallest completed n is dotted. A grey band marks 16 threads, the
+    """O17 figure (SPEC 3.3; S6, D11): one row of three panels over the thread count n (log2), letters A-C without
+    headings: A wall time (min, log, whole decades), B speedup, C peak RSS. The efficiency panel (speedup / threads,
+    read from B) was dropped on 2026-11-28 (owner). Every ideal line is grey (IDEAL) and dashed (4, 2): T_1 / n per
+    engine in A, y = n in B; without T_1 the relative column speedup_rel is drawn and the ideal from the smallest
+    completed n is dotted. A grey band marks 16 threads, the
     main benchmark setting, in every panel. The engine node's per_file run of the same unit (the rows of the other
     machine, DS:671) is a white square at its own thread count, MAIN_RUN_OFFSET_PT points right of it; a count
     outside the grid gets a tick of its own (a row without a count: 16, or the largest grid point below 16). x ticks
     at every grid point, labelled at the powers of 2 and the largest grid point (minor ticks elsewhere). over_limit
-    points are triangles at their lower bound, points without a value an x at the axis base. 7.0 x 4.6 in."""
+    points are triangles at their lower bound, points without a value an x at the axis base. "threads" under every
+    panel. 7.0 x SCALING_HEIGHT in."""
     from matplotlib import ticker
     from matplotlib.lines import Line2D
     from matplotlib.transforms import offset_copy
     rows = tabs.need("O17_scaling", ("engine", "machine", "threads", "state", "wall_med_s", "wall_lower_bound_s",
-                                     "rss_med_gib", "speedup", "efficiency", "speedup_rel", "efficiency_rel"))
+                                     "rss_med_gib", "speedup", "speedup_rel"))
     machines = {}
     for r in rows:
         machines[r["machine"]] = machines.get(r["machine"], 0) + 1
@@ -2716,9 +2746,9 @@ def fig_scaling(plt, tabs):
             return n
         return 16 if 16 in grid or not grid else max([g for g in grid if g <= 16] or grid[:1])
     dashed, dotted = (0, (4, 2)), (0, (1, 1.5))
-    fig, axs = new_figure(plt, 4.6, 2, 2, categorical=False, sharex=True)
-    wa, sa, ea, ma = axs[0][0], axs[0][1], axs[1][0], axs[1][1]
-    panels = (("wall", wa), ("speedup", sa), ("efficiency", ea), ("rss", ma))
+    fig, axs = new_figure(plt, SCALING_HEIGHT, 1, 3, categorical=False, sharex=True)
+    wa, sa, ma = axs[0]
+    panels = (("wall", wa), ("speedup", sa), ("rss", ma))
     marks = {key: Marks(a) for key, a in panels}
     relative_used = over_used = missing_used = False
     reference_threads, reference_ns = set(), set()
@@ -2728,14 +2758,14 @@ def fig_scaling(plt, tabs):
                       and num(r["threads"]) is not None), key=lambda r: num(r["threads"]))
         col = D.COLOUR[e]
         absolute = any(num(r["speedup"]) is not None for r in pts)
-        sp_col, ef_col = ("speedup", "efficiency") if absolute else ("speedup_rel", "efficiency_rel")
+        sp_col = "speedup" if absolute else "speedup_rel"
         relative_used = relative_used or (not absolute and any(num(r["speedup_rel"]) is not None for r in pts))
         series = {key: [] for key, _ in panels}
         for r in pts:
             n = num(r["threads"])
             wall = num(r["wall_med_s"])
             values = {"wall": None if wall is None else wall / 60.0, "speedup": num(r[sp_col]),
-                      "efficiency": num(r[ef_col]), "rss": num(r["rss_med_gib"])}
+                      "rss": num(r["rss_med_gib"])}
             lower = num(r["wall_lower_bound_s"])
             for key, a in panels:
                 v = values[key]
@@ -2777,7 +2807,6 @@ def fig_scaling(plt, tabs):
                         reference_ns.add(n_ref)
     if grid:
         sa.plot(grid, grid, ls=dashed, zorder=1, **IDEAL)
-    ea.axhline(1, ls=dashed, zorder=1, **IDEAL)
     counts = sorted(set(grid) | reference_ns) or [1]
     largest = grid[-1] if grid else counts[-1]
     majors = [n for n in counts if n > 0 and (math.log2(n).is_integer() or n == largest)]
@@ -2798,17 +2827,14 @@ def fig_scaling(plt, tabs):
     log_ticks(wa)
     sa.set_yscale("log", base=2)
     sa.yaxis.set_major_formatter(ticker.FuncFormatter(lambda v, _: minus(f"{v:g}")))
-    ea.set_ylim(bottom=0)
     ma.set_ylim(bottom=0)
     for key, _ in panels:
         marks[key].draw()
     wa.set_ylabel(VOCAB["time"])
     sa.set_ylabel(VOCAB["speedup"])
-    ea.set_ylabel(VOCAB["efficiency"])
     ma.set_ylabel(VOCAB["memory"])
-    for a in (ea, ma):
+    for k, a in enumerate((wa, sa, ma)):
         a.set_xlabel(VOCAB["threads"])
-    for k, a in enumerate((wa, sa, ea, ma)):
         title(a, "", letter=k)
     hs = [Line2D([], [], ls=dashed, label=VOCAB["ideal"], **IDEAL)]
     if relative_used:
@@ -2827,17 +2853,23 @@ def fig_scaling(plt, tabs):
             for m in [re.search(r"scaling run\(s\): ([^;]+)", note)] if m]
     fig.facts = {"scaling_run": ",".join(runs) or "NA", "main_run_threads": ",".join(sorted(reference_threads)) or "NA",
                  **machine_facts(tabs)}
-    return fig, f"4 panels, {len(grid)} grid points"
+    return fig, f"3 panels, {len(grid)} grid points"
 
 
 # ---------------------------------------------------------------- O10: low_memory
 def fig_low_memory(plt, tabs):
-    """O10 figure (SPEC 3.3; S7): A peak memory (GiB, with the 200 GiB line), B time per sample (min; O10's wall
-    time is per sample, D17); letters A, B without headings; x the samples (donor and tissue, as FigS13) in
-    design.IMMUNO_ORDER; paired bars, standard mode filled against low-memory mode open (G7); a decision sample is
-    drawn as any other sample (no mark of its own). The summary row (role not tuned/heldout/decision) is not a sample.
-    index.tsv facts: the samples with identical counts and the peak memory maxima, over the samples that are not
-    decision samples, as lowmem.identical_all (decision samples enter no summary). 7.0 x 3.0 in."""
+    """O10 figure (SPEC 3.3; S7), FigS8: two stacked panels with one shared x, letters A, B without headings: A peak
+    memory (GiB, linear from 0, with the 200 GiB line), B time per sample (min; O10's wall time is per sample, D17) on
+    a log axis of whole decades with Fig 3's ticks (log_ticks: 1, 2, 5 x 10^k over up to three decades; owner,
+    2026-11-28), its bars standing on the lower axis limit. x the samples in design.IMMUNO_ORDER, labelled horizontally
+    on two lines, donor over tissue ("DN05" / "Thyroid"), as FigS13 (owner, 2026-11-28; vertical text before). In
+    two panels side by side a sample has about 15 pt, too little for "Thyroid" on one line, so the panels are stacked
+    and share the full width (about 32 pt per sample). The dataset names under the samples of B, on one line,
+    without the grade (owner, 2026-11-28: an exception to the grade rule; the supplement's dataset table gives the
+    grades). Paired bars, standard mode filled against low-memory mode open (G7); a decision sample is drawn as any
+    other sample (no mark of its own). The summary row (role not tuned/heldout/decision) is not a sample. index.tsv
+    facts: the samples with identical counts and the peak memory maxima, over the samples that are not decision
+    samples, as lowmem.identical_all (decision samples enter no summary). 7.0 x LOW_MEMORY_HEIGHT in."""
     rows = tabs.need("O10_low_memory", ("group", "sample", "role", "wall_std", "wall_lm", "rss_std_gib", "rss_lm_gib",
                                         "note"))
     rows = [r for r in rows if r["role"] in ROLES]
@@ -2846,16 +2878,21 @@ def fig_low_memory(plt, tabs):
     rows.sort(key=lambda r: (D.order_key(r["group"]), donor_number(r["sample"])))
     items = [(r["group"], r["sample"]) for r in rows]
     xs = unit_positions(items, gap=0.6)
-    fig, axs = new_figure(plt, 3.0, 1, 2)
+    fig, axs = new_figure(plt, LOW_MEMORY_HEIGHT, 2, 1, sharex=True)
     width = 0.38
     colour = D.COLOUR["prose"]
     ticks = []
-    for (_, s), r in zip(items, rows):
+    for _, s in items:
         donor, tissue = donor_of(s)
-        ticks.append(f"{donor} {tissue}".strip())
+        ticks.append(donor + (f"\n{tissue}" if tissue else ""))
+    times = [v / 60.0 for r in rows for v in (num(r["wall_std"]), num(r["wall_lm"])) if v is not None and v > 0]
+    base = 10.0 ** math.floor(math.log10(min(times))) if times else 0.0  # B's bars stand on its lower limit
     for k, (a, std, lm, scale, ylabel) in enumerate((
             (axs[0][0], "rss_std_gib", "rss_lm_gib", 1.0, VOCAB["memory"]),
-            (axs[0][1], "wall_std", "wall_lm", 1 / 60.0, VOCAB["time_per_sample"]))):
+            (axs[1][0], "wall_std", "wall_lm", 1 / 60.0, VOCAB["time_per_sample"]))):
+        bottom = base if k == 1 else 0.0
+        if k == 1:
+            a.set_yscale("log")
         marks = Marks(a)
         for x, r in zip(xs, rows):
             # standard mode filled, low-memory mode an open bar (G7)
@@ -2865,33 +2902,34 @@ def fig_low_memory(plt, tabs):
                 if v is None or v <= 0:
                     marks.add(x + o, reason_label(r["note"]), colour)
                     continue
-                a.bar(x + o, v * scale, width=width, color=face, edgecolor=colour, lw=lw, zorder=2)
+                a.bar(x + o, v * scale - bottom, bottom=bottom, width=width, color=face, edgecolor=colour, lw=lw,
+                      zorder=2)
         if k == 0:
             cap_line(a)
             a.set_ylim(0, max(a.get_ylim()[1], D.CAP_GIB * 1.12))  # room for the cap label inside the axes
         else:
-            a.set_ylim(bottom=0)
+            decade_limits(a, times)  # whole decades, as Fig 3 A
+            log_ticks(a)
         marks.draw(mode="slot")
         a.set_ylabel(ylabel)
         title(a, "", letter=k)
-        a.set_xticks(xs)
-        a.set_xticklabels(ticks, rotation=90)
         a.tick_params(axis="x", length=0)
-        a.set_xlim(xs[0] - 0.7, xs[-1] + 0.7)
-        start = 0
-        dataset_labels = []
-        for i in range(1, len(items) + 1):  # dataset labels under the donors, with grade
-            if i == len(items) or items[i][0] != items[start][0]:
-                g = items[start][0]
-                grade = D.grade(g)
-                label = D.display(g).replace(" class", "\nclass") + (f", grade {grade}" if grade != "-" else "")
-                dataset_labels.append(a.annotate(label, xy=((xs[start] + xs[i - 1]) / 2, 0),
-                                                 xycoords=("data", "axes fraction"), xytext=(0, -24),
-                                                 textcoords="offset points", ha="center", va="top"))
-                if i < len(items):
-                    a.axvline((xs[i - 1] + xs[i]) / 2, zorder=0, **SEPARATOR)
-                start = i
-        later(fig, lambda a=a, labels=dataset_labels: below_ticks(a, labels))
+        for i in range(1, len(items)):  # a thin line between the datasets
+            if items[i][0] != items[i - 1][0]:
+                a.axvline((xs[i - 1] + xs[i]) / 2, zorder=0, **SEPARATOR)
+    b = axs[1][0]
+    b.set_xticks(xs)
+    b.set_xticklabels(ticks, linespacing=NARROW_LINESPACING)
+    b.set_xlim(xs[0] - 0.7, xs[-1] + 0.7)
+    dataset_labels = []
+    start = 0
+    for i in range(1, len(items) + 1):  # the dataset names under the samples, without the grade (owner, 2026-11-28)
+        if i == len(items) or items[i][0] != items[start][0]:
+            dataset_labels.append(b.annotate(D.display(items[start][0]), xy=((xs[start] + xs[i - 1]) / 2, 0),
+                                             xycoords=("data", "axes fraction"), xytext=(0, -24),
+                                             textcoords="offset points", ha="center", va="top"))
+            start = i
+    later(fig, lambda: below_ticks(b, dataset_labels))
     legend_rows(fig, [patch_handle(VOCAB["low_memory_std"], colour),
                       patch_handle(VOCAB["low_memory_lm"], OPEN_BAR["color"], colour, lw=OPEN_BAR["lw"])])
     # the caption's facts over the samples that are not decision samples, as the key lowmem.identical_all: decision
@@ -2916,19 +2954,20 @@ def arm_name(text):
 
 
 def fig_calibration(plt, tabs):
-    """O19 figure (SPEC 3.4, optional; S8): four full-width rows over the calibration runs in design order (class
-    blocks named above A, the grade row under D), shared x, letters A-D: A and B the change of the target-decoy PSMs and
+    """O19 figure (SPEC 3.4, optional; S8), FigS9: four full-width rows over the calibration runs in design order
+    (class blocks named above A; no grade row, owner 2026-11-28), shared x, letters A-D: A and B the change of the
+    target-decoy PSMs and
     peptides against the same engine's default settings, 100 x (ratio_to_main - 1) in % (G17), on one y range with one
     tick step (G10; a change that looks equal in A and B is equal), a missing value labelled at the zero line; C and D
     the shuffled entrapment FDP mean +- SD of every engine
-    and arm at PSM and peptide level on one fdp_axis, natural entrapment (velos) as an open diamond. Colour by engine,
-    marker by arm (CAL_MARKER: a triangle is "no mass calibration", down for ProSE, up for MSFragger), each arm at the
-    same x in all four rows (A and B leave the default slots empty); the natural diamond stands NATURAL_BESIDE_PT
-    points right of its arm marker. Legend: the engines, then the arms, the mean +- SD mark and the diamond. index.tsv
-    facts: the run of each column (O19's units, in x order) and the runs per dataset. 7.0 x 6.4 in."""
-    from matplotlib.transforms import offset_copy
+    and arm at PSM and peptide level on one fdp_axis; no natural-entrapment value (owner, 2026-11-28: it existed for
+    one dataset only). Colour by engine, marker by arm (CAL_MARKER: a triangle is "no calibration", down for ProSE, up
+    for MSFragger; CAL_LABEL names the arms by what they switch off), each arm at the same x in all four rows (A and B
+    leave the default slots empty). Legend: the engines, then the arms and the mean +- SD mark. index.tsv facts: the
+    run of each column (O19's units, in x order), the runs per dataset, the arms and the tick step.
+    7.0 x CALIBRATION_HEIGHT in."""
     rows = tabs.need("O19_calibration_counts", ("unit", "group", "engine", "arm", "level", "ratio_to_main",
-                                                "fdp_shuffled_mean", "fdp_shuffled_sd", "fdp_natural", "status"))
+                                                "fdp_shuffled_mean", "fdp_shuffled_sd", "status"))
     units = []
     for r in rows:
         if (r["group"], r["unit"]) not in units:
@@ -2941,8 +2980,8 @@ def fig_calibration(plt, tabs):
     slots = [s for s in slots if any(r["engine"] == s[0] and arm_name(r["arm"]) == s[1] for r in rows)]
     index = {(r["unit"], r["engine"], arm_name(r["arm"]), r["level"]): r for r in rows}
     panels = [("change", lv) for lv in levels] + [("fdp", lv) for lv in levels]
-    fig, axs = new_figure(plt, 6.4, len(panels), 1, sharex=True)
-    ranges, fdp_values, natural_used, shuffled_used, zero_labels = [], [], False, False, []
+    fig, axs = new_figure(plt, CALIBRATION_HEIGHT, len(panels), 1, sharex=True)
+    ranges, fdp_values, shuffled_used, zero_labels = [], [], False, []
     off = dodge(slots, 0.8 / max(len(slots), 1))  # one x per arm in all four rows: a reader reads down a column
     for k, (what, level) in enumerate(panels):
         ax = axs[k][0]
@@ -2965,19 +3004,13 @@ def fig_calibration(plt, tabs):
                                 **CAL_MARK)
                         values.append(100 * (v - 1))
                     continue
-                mean, sd, nat = num(r["fdp_shuffled_mean"]), num(r["fdp_shuffled_sd"]), num(r["fdp_natural"])
+                mean, sd = num(r["fdp_shuffled_mean"]), num(r["fdp_shuffled_sd"])
                 if mean is not None:
                     ax.errorbar([xe], [100 * mean], yerr=None if sd is None else [100 * sd], fmt=marker, ms=3.2,
                                 mfc=col, mec=col, mew=0.5, ecolor=col, elinewidth=0.6, capsize=0, zorder=4)
                     fdp_values.append(100 * (mean + (sd or 0.0)))
                     shuffled_used = True
-                if nat is not None:  # beside its arm marker, not on the SD bar (under the marker if they meet)
-                    ax.plot([xe], [100 * nat], ls="none", mec=col, zorder=3,
-                            transform=offset_copy(ax.transData, fig=fig, x=NATURAL_BESIDE_PT, units="points"),
-                            **NATURAL)
-                    fdp_values.append(100 * nat)
-                    natural_used = True
-                if mean is None and nat is None:
+                else:
                     marks.add(xe, reason_label(r["status"]), col)
         if what == "change":
             ax.axhline(0, zorder=2.5, **ZERO_LINE)
@@ -3002,17 +3035,15 @@ def fig_calibration(plt, tabs):
         else:
             fdp_axis(axs[k][0], fdp_values)
             axs[k][0].set_ylabel(VOCAB["fdp_level"].format(LEVEL_NAME[level]))
-    category_axis(axs[-1][0], range(len(units)), unit_labels(units), groups)
+    category_axis(axs[-1][0], range(len(units)), unit_labels(units))  # no grade row (owner, 2026-11-28)
     axs[-1][0].set_xlim(-0.6, len(units) - 0.4)
-    # legend order CAL_LEGEND: the two "no mass calibration" triangles side by side when the encodings wrap
+    # legend order CAL_LEGEND: the two "no calibration" triangles side by side when the encodings wrap
     arms = sorted(dict.fromkeys(arm for _, arm in slots),
                   key=lambda a: CAL_LEGEND.index(a) if a in CAL_LEGEND else len(CAL_LEGEND))
     # the arm shapes at the size of the change rows' markers, as the engine dots near their size
     row2 = [marker_handle(CAL_LABEL.get(arm, arm), CAL_MARKER.get(arm, "P"), "0.3", **CAL_MARK) for arm in arms]
-    if shuffled_used:  # the SD bars of C and D, as in Fig 2, FigS4 and FigS5
+    if shuffled_used:  # the SD bars of C and D, as in Fig 2 and FigS4
         row2.append(errorbar_handle(VOCAB["shuffled"]))
-    if natural_used:
-        row2.append(natural_handle())
     legend_rows(fig, engine_handles([e for e in D.ENGINES if any(s[0] == e for s in slots)]), row2)
     # the caption says that each column is one run of its dataset (the tick labels name the dataset)
     per = [groups.count(g) for g in dict.fromkeys(groups)]
@@ -3027,8 +3058,7 @@ def fig_calibration(plt, tabs):
 FIGURES = (
     ("fig_ids_panels_psm", fig_ids_panels, ("psm",)),
     ("fig_ids_panels_peptide", fig_ids_panels, ("peptide",)),
-    ("fig_overtuning_psm", fig_overtuning, ("psm",)),
-    ("fig_overtuning_peptide", fig_overtuning, ("peptide",)),
+    ("fig_overtuning", fig_overtuning, ()),
     ("fig_ids_counts_psm", fig_ids_counts, ("psm",)),
     ("fig_ids_counts_peptide", fig_ids_counts, ("peptide",)),
     ("fig_electron", fig_electron, ()),
@@ -3050,14 +3080,15 @@ FIGURE_NAMES = tuple(name for name, _, _ in FIGURES)
 # renumbered. Moving a figure between main and supplement is one line here. Since 2026-11-28 (owner) Fig 1 is the
 # panel figure of the identifications (fig_ids_panels_psm, its peptide version FigS1); the lead figures moved to FigS2
 # and FigS3. fig_ids_counts_psm and _peptide (the log count figures, FigS2 and FigS3 before) are still drawn as
-# fig_ids_counts_*.pdf/.png but have no paper number (index.tsv: number '-').
+# fig_ids_counts_*.pdf/.png but have no paper number (index.tsv: number '-'). Later that day the owner merged the two
+# lead figures into one, FigS2 (fig_overtuning, both levels); FigS3 is left free and nothing is renumbered (the final
+# supplement order is set later).
 PAPER_FIGURES = {
     "fig_ids_panels_psm": ("main", "Fig1_identifications"),
     "fig_fdp_main": ("main", "Fig2_entrapment_fdp"),
     "fig_time_per_file": ("main", "Fig3_time_memory"),
     "fig_ids_panels_peptide": ("supplement", "FigS1_identifications_peptide"),
-    "fig_overtuning_psm": ("supplement", "FigS2_overtuning_psm"),
-    "fig_overtuning_peptide": ("supplement", "FigS3_overtuning_peptide"),
+    "fig_overtuning": ("supplement", "FigS2_overtuning"),  # FigS3 free since 2026-11-28 (merged into FigS2)
     "fig_fdp": ("supplement", "FigS4_entrapment_fdp_full"),
     "fig_electron": ("supplement", "FigS5_electron"),
     "fig_batch": ("supplement", "FigS6_batch"),
@@ -3072,13 +3103,14 @@ PAPER_FIGURES = {
     "fig_immuno": ("supplement", "FigS13_immunopeptidomics"),
 }
 # the must-say caption items of FIGURES_CAMERA_READY.md section 2 and 3, for the caption writer (index.tsv). F1.3
-# and "S1,F1.3" moved with the lead figures to FigS2 and FigS3; F1new and S1new are the new Fig 1 and FigS1 (README
+# and "S1,F1.3" moved with the lead figures to FigS2 and FigS3; FigS2, merged from both, has their union "F1.3,S1"
+# (owner, 2026-11-28; README adds to the list); F1new and S1new are the new Fig 1 and FigS1 (README
 # "Figures" lists what they must say; the spec has no section for them yet). F4.3 and F4.5 moved with fig_immuno to
 # FigS13 (owner, 2026-11-28; README revises the list)
 CAPTION_KEYS = {
     "fig_ids_panels_psm": "F1new", "fig_ids_panels_peptide": "S1new",
-    "fig_overtuning_psm": "F1.3", "fig_fdp_main": "F2.2", "fig_time_per_file": "F3.4", "fig_immuno": "F4.3,F4.5",
-    "fig_overtuning_peptide": "S1,F1.3", "fig_ids_counts_psm": "S2c", "fig_ids_counts_peptide": "S2c",
+    "fig_overtuning": "F1.3,S1", "fig_fdp_main": "F2.2", "fig_time_per_file": "F3.4", "fig_immuno": "F4.3,F4.5",
+    "fig_ids_counts_psm": "S2c", "fig_ids_counts_peptide": "S2c",
     "fig_fdp": "S3,F2.2", "fig_electron": "S4", "fig_batch": "S5", "fig_scaling": "S6c", "fig_low_memory": "S7b",
     "fig_calibration": "S8b", "fig_matched_fdp": "S9", "fig_ext_percolator": "S10", "fig_prediction": "S10",
 }
