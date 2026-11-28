@@ -5,7 +5,8 @@ PDFs no transparency, no stroke below 0.5 pt and no text below 6 pt (C2); skips 
 stale files and copies removed; a contract mismatch as FAIL plus FigureError while the other figures are still
 drawn; missing values never drawn as 0; the panel figure of Fig 1 and FigS1 (one axes per dataset, no role words, the
 empty panel, its facts); the camera-ready rules of FigS2, FigS3 and Fig 2 (panel letters, words, one tick step, the
-grey lead bars, Fig 2's shuffled check only, without a grade row, and its natural-only label); on every figure the renderer checks of FIGURES_CAMERA_READY.md C3 to C5
+grey lead bars, Fig 2's shuffled check only, without a grade row and without a column for a natural-only dataset;
+Fig 3 without a grade row and with its immunopeptidomics block "per sample"); on every figure the renderer checks of FIGURES_CAMERA_READY.md C3 to C5
 (size, words, number format, page, overlaps, rotated spacing, y label height) and the panel letters; Fig 4's dropped
 empty slot, "Sage: not run" from O14 and the two fig_batch panels (C7); the spacing and open marks of FigS4, FigS9's
 diamond beside its marker and the caption facts in index.tsv; the font variable SUMMARIZE_FONT_DIR; the small
@@ -39,7 +40,7 @@ HEIGHT_IN = {
     "fig_ids_panels_psm": 2.82, "fig_ids_panels_peptide": 2.82,
     "fig_overtuning_psm": 4.5, "fig_overtuning_peptide": 4.5, "fig_ids_counts_psm": 3.3,
     "fig_ids_counts_peptide": 3.3, "fig_electron": 4.6, "fig_immuno": 4.4, "fig_fdp": 5.0, "fig_fdp_main": 3.85,
-    "fig_matched_fdp": 3.6, "fig_time_per_file": 4.6, "fig_batch": 4.4, "fig_scaling": 4.6, "fig_low_memory": 3.0,
+    "fig_matched_fdp": 3.6, "fig_time_per_file": 4.45, "fig_batch": 4.4, "fig_scaling": 4.6, "fig_low_memory": 3.0,
     "fig_calibration": 6.4, "fig_ext_percolator": 0.9 + 1.6 * 2, "fig_prediction": 0.9 + 1.6 * 3,
 }
 NATURAL_ONLY = ["ups1_control", "astral_s1", "ultra2_s2"]  # the fixture groups with natural entrapment only
@@ -747,13 +748,12 @@ class FiguresTest(unittest.TestCase):
                 plt.close(fig)
 
     @needs_matplotlib
-    def test_fdp_main_shuffled_only_no_grade_and_natural_only_label(self):
+    def test_fdp_main_shuffled_only_no_grade_natural_only_left_out(self):
         """Fig 2 (F2.1, made plain by the owner on 2026-11-28): the tryptic datasets only; only the shuffled check,
-        no natural diamond (velos with both designs included); a natural-only dataset keeps its category with one
-        label without an x per panel ("natural only: Fig. S4", G15 style), clear of the neighbours' dots, and
-        index.tsv names it (natural_only); no fact of the diamonds; no grade row and no "grade" text; no decision run,
-        no Arabidopsis value; letters A, B; one FDP axis; dots 2.6 pt without an edge, the engines' runs apart; the
-        legend the engines and the 1% line only."""
+        no natural diamond (velos with both designs included); a natural-only dataset has no column at all (no label,
+        no empty slot), and index.tsv names it (natural_only, and left_out with its reason); no fact of the diamonds;
+        no grade row and no "grade" text; no decision run, no Arabidopsis value; letters A, B; one FDP axis; dots
+        2.6 pt without an edge, the engines' runs apart; the legend the engines and the 1% line only."""
         plt = self.pyplot()
         tabs = figures.Tables(FX)
         added = []
@@ -762,31 +762,35 @@ class FiguresTest(unittest.TestCase):
         def record(marks, at, label, *args, **kwargs):
             added.append((round(at, 6), label, kwargs.get("mark", True)))
             return orig(marks, at, label, *args, **kwargs)
-        label, narrow = figures.natural_only_label()
         self.assertEqual(figures.paper_name("fig_fdp")[1], "FigS4")
-        self.assertEqual((label, narrow), ("natural only: Fig. S4", "natural\nonly:\nFig. S4"))
-        without = {k: v for k, v in figures.PAPER_FIGURES.items() if k != "fig_fdp"}
-        with mock.patch.object(figures, "PAPER_FIGURES", without):  # no number: no code name either
-            self.assertEqual(figures.natural_only_label(), (figures.VOCAB["natural_only"],
-                                                            figures.VOCAB["natural_only_narrow"]))
+        # the label of the natural-only datasets is gone, with its words
+        self.assertFalse(hasattr(figures, "natural_only_label"))
+        self.assertFalse([k for k in figures.VOCAB if k.startswith("natural_only")])
         with mock.patch.object(figures.Marks, "add", record), plt.rc_context(figures.rc_params()):
             fig, info = figures.fig_fdp_main(plt, tabs)
             try:
                 figures.finish(fig)
-                groups = [g for g in figures.D.FIGURE_ORDER]
-                self.assertEqual(info, f"2 panels, {len(groups)} x categories, 3 natural-only")
+                groups = [g for g in figures.D.FIGURE_ORDER if g not in NATURAL_ONLY]
+                self.assertEqual(info, f"2 panels, {len(groups)} x categories; left out (natural entrapment only): "
+                                 + ", ".join(NATURAL_ONLY))
                 self.assertEqual(fig.facts["natural_only"], ",".join(NATURAL_ONLY))
                 # no fact of the diamonds (natural_only_drawn, natural_with_shuffled, natural_on_dot, the natural
                 # counts above 1%)
                 self.assertEqual([k for k in fig.facts if k.startswith("natural")], ["natural_only"])
                 row = figures.index_row(fig, "fig_fdp_main", ["O11_fdp_runs"], "main/Fig2_entrapment_fdp")
                 self.assertIn("natural_only=" + ",".join(NATURAL_ONLY), row[-1])
-                # every design group not drawn, with the reason: the electron-based groups are in FigS4, and the
-                # fixture's O14_coverage has only td searches of the immunopeptidomics groups
+                # every design group not drawn, with the reason: the natural-only and the electron-based groups are
+                # in FigS4, and the fixture's O14_coverage has only td searches of the immunopeptidomics groups
                 full = figures.paper_name("fig_fdp")[1]
                 self.assertEqual(fig.facts["left_out"], ", ".join(
-                    [f"{g} (electron-based: in {full})" for g in figures.D.ELECTRON]
+                    [f"{g} (natural entrapment only: in {full})" for g in NATURAL_ONLY]
+                    + [f"{g} (electron-based: in {full})" for g in figures.D.ELECTRON]
                     + [f"{g} (no entrapment search)" for g in figures.D.IMMUNO]))
+                # the natural-only reason without fig_fdp's number has no code name either
+                without = {k: v for k, v in figures.PAPER_FIGURES.items() if k != "fig_fdp"}
+                with mock.patch.object(figures, "PAPER_FIGURES", without):
+                    self.assertIn("ups1_control (natural entrapment only)",
+                                  figures.fdp_left_out(tabs, {}, (), ("ups1_control",)))
                 # the electron reason takes fig_fdp's number from PAPER_FIGURES: a renumbering carries over
                 one = {("prose", "u", "psm"): {"group": "pxd011695_ETD"}}
                 with mock.patch.dict(figures.PAPER_FIGURES, {"fig_fdp": ("supplement", "FigS7_entrapment_fdp")}):
@@ -823,12 +827,12 @@ class FiguresTest(unittest.TestCase):
                                  [figures.D.ENGINE_NAME[e] for e in figures.D.ENGINES] + [figures.VOCAB["one_percent"]])
                 self.assertFalse([h for h in leg.legend_handles if isinstance(h, LineCollection)])
                 self.assertFalse([h for h in leg.legend_handles if getattr(h, "get_marker", lambda: "")() == "D"])
-                # the natural-only datasets: one label per panel, without an x
-                natural_x = sorted(i for i, g in enumerate(groups) if g in NATURAL_ONLY)
-                self.assertEqual(sorted(at for at, why, mark in added if why == label), sorted(natural_x * 2))
-                self.assertEqual({mark for at, why, mark in added if why == label}, {False})
-                self.assertFalse([at for at, why, mark in added if round(at) in natural_x and why != label])
-                renderer = fig.canvas.get_renderer()
+                # the natural-only datasets: no column, no label, no tick label; no "natural" word at all
+                ticks = [t.get_text() for t in fig.axes[-1].get_xticklabels()]
+                self.assertEqual(ticks, [figures.D.display(g) for g in groups])
+                self.assertFalse([g for g in NATURAL_ONLY if figures.D.display(g) in ticks])
+                self.assertFalse([t for t in texts if "natural" in t.lower()])
+                self.assertFalse([why for at, why, mark in added if "natural" in why.lower()])
                 k = 72.0 / fig.dpi
                 for ax in fig.axes:
                     self.assertEqual(len(ax.get_xticks()), len(groups))
@@ -836,17 +840,9 @@ class FiguresTest(unittest.TestCase):
                     self.assertEqual(ax.get_ylim()[0], 0.0)
                     self.assertEqual([ln for ln in ax.lines if ln.get_marker() == "D"], [])  # no diamond at all
                     self.assertEqual([ln for ln in ax.lines if ln.get_marker() in ("^", "v")], [])
-                    self.assertEqual([ln for ln in ax.lines if ln.get_marker() in ("o", "x")
-                                      and round(ln.get_xdata()[0]) in natural_x], [])
-                    shown = [t for t in ax.texts if t.get_text() in (label, narrow)]
-                    self.assertEqual(sorted(t.xy[0] for t in shown), natural_x)
-                    # each label stays in its column: its box does not reach a dot or SD bar of the neighbours
-                    dot_px = [ax.transData.transform((ln.get_xdata()[0], 0))[0] for ln in ax.lines
-                              if ln.get_marker() == "o"]
-                    for t in shown:
-                        box = t.get_window_extent(renderer)
-                        near = [x for x in dot_px if box.x0 - 2.0 / k < x < box.x1 + 2.0 / k]  # dot radius, box pad
-                        self.assertEqual(near, [], t.get_text())
+                    # no empty slot: every column has a dot or a missing mark
+                    self.assertEqual({round(ln.get_xdata()[0]) for ln in ax.lines if ln.get_marker() in ("o", "x")},
+                                     set(range(len(groups))))
                     opens = [ln for ln in ax.lines if ln.get_marker() == "o" and ln.get_markerfacecolor() == "white"]
                     self.assertEqual(opens, [])  # no open circle
                     # print size (F2.1): dots 2.6 pt without an edge; the runs of one engine do not touch, and the
@@ -882,10 +878,72 @@ class FiguresTest(unittest.TestCase):
                 plt.close(fig)
 
     @needs_matplotlib
+    def test_time_per_file_no_grade_and_per_sample_block(self):
+        """Fig 3 (owner, 2026-11-28): no grade row and no "grade" text; the immunopeptidomics block is named
+        "immunopeptidomics (per sample)" on two lines, inside its block and the axes, for Fig 3 only (Fig 2's and
+        FigS6's block names come from BLOCK_NAME); the panel letter A at the height of the name's first line; the rest
+        stays (two log panels, the cap x, the labels below A); TIME_HEIGHT."""
+        plt = self.pyplot()
+        name = figures.VOCAB["block_per_sample"].format(figures.BLOCK_NAME["immuno"])
+        self.assertEqual(name, "immunopeptidomics\n(per sample)")
+        self.assertEqual(figures.TIME_HEIGHT, HEIGHT_IN["fig_time_per_file"])
+        with plt.rc_context(figures.rc_params()):
+            fig, _ = figures.fig_time_per_file(plt, figures.Tables(FX))
+            try:
+                figures.finish(fig)
+                time_ax, rss_ax = fig.axes
+                self.assertEqual((time_ax.get_yscale(), rss_ax.get_yscale()), ("log", "log"))
+                self.assert_letters(fig, "AB")
+                texts = self.assert_camera_ready_texts(fig)
+                # no grade row: no "grade" text, no grade letter, the tick labels as close as without grades
+                self.assertFalse([t for t in texts if "grade" in t.lower()])
+                letters = [t.get_text() for ax in fig.axes for t in ax.texts if t.get_text() in ("A", "B", "C")]
+                self.assertEqual(letters, ["A", "B"])
+                self.assertFalse([ax for ax in fig.axes if getattr(ax, "grade_labelled", False)])
+                self.assertEqual(rss_ax.xaxis.get_major_ticks()[0].get_pad(), 3)
+                # the block names: the per-sample name once, on A, inside its block and the axes; no other
+                # immunopeptidomics name; the other blocks as in BLOCK_NAME
+                groups = figures.ordered_groups(r["group"] for r in figures.Tables(FX).read("O15_time_runs")[1])
+                immuno = [i for i, g in enumerate(groups) if figures.D.kind(g) == "immuno"]
+                heads = [t for t in time_ax.texts if t.get_text() == name]
+                self.assertEqual(len(heads), 1)
+                self.assertFalse([t for t in time_ax.texts if t.get_text() in (
+                    figures.BLOCK_NAME["immuno"], figures.BLOCK_SHORT["immuno"])])
+                self.assertIn(figures.BLOCK_NAME["electron"], [t.get_text() for t in time_ax.texts])
+                self.assertFalse([t for t in rss_ax.texts if t.get_text() == name])
+                renderer = fig.canvas.get_renderer()
+                box = heads[0].get_window_extent(renderer)
+                left = time_ax.transData.transform((immuno[0] - 0.5, 0))[0]
+                right = min(time_ax.transData.transform((immuno[-1] + 0.5, 0))[0], time_ax.bbox.x1)
+                self.assertGreaterEqual(box.x0, left - 0.5)
+                self.assertLessEqual(box.x1, right + 0.5)
+                # A stands at the height of the first line of the two-line name (its pad stays 12 pt)
+                letter = time_ax.panel_letter.get_window_extent(renderer)
+                self.assertGreater(letter.y1, box.y0 + box.height / 2)
+                self.assertLess(letter.y0, box.y1)
+                # the rest stays: the cap x in B, the out-of-memory and not-run labels below A
+                self.assertTrue([ln for ln in rss_ax.lines if ln.get_marker() == "x"])
+                below = [t.get_text() for t in time_ax.texts]
+                self.assertIn(figures.VOCAB["sage_not_run"], below)
+                self.assertIn(figures.VOCAB["engine_out_of_memory_narrow"].format("Sage"), below)
+            finally:
+                plt.close(fig)
+            # the per-sample name is Fig 3's only: FigS6 (no immunopeptidomics block) and Fig 2 keep BLOCK_NAME
+            for func in (figures.fig_batch, figures.fig_fdp_main):
+                fig, _ = func(plt, figures.Tables(FX))
+                try:
+                    figures.finish(fig)
+                    self.assertFalse([t for ax in fig.axes for t in ax.texts if "per sample" in t.get_text()],
+                                     func.__name__)
+                finally:
+                    plt.close(fig)
+
+    @needs_matplotlib
     def test_fdp_main_shuffled_design_without_shared_mean(self):
         """Fig 2: a dataset with a shuffled design whose shuffled means are all missing (here: counted, but no
-        realization shared by every engine) is not natural-only: it gets no natural-only label and no diamond, but
-        each engine gets the missing mark 'not shared' in both panels (review of 2026-11-26)."""
+        realization shared by every engine) is not natural-only: it keeps its column, with no diamond, and each
+        engine gets the missing mark 'not shared' in both panels (review of 2026-11-26). The other natural-only
+        datasets have no column."""
         plt = self.pyplot()
         for name in os.listdir(FX):
             shutil.copy(os.path.join(FX, name), self.tmp)
@@ -902,7 +960,7 @@ class FiguresTest(unittest.TestCase):
                 out.append("\t".join(r[c] for c in head))
         with open(path, "w", newline="") as f:
             f.write("\n".join(out) + "\n")
-        groups = list(figures.D.FIGURE_ORDER)
+        groups = [g for g in figures.D.FIGURE_ORDER if g not in ("astral_s1", "ultra2_s2")]
         xu = groups.index("ups1_control")
         added = []
         orig = figures.Marks.add
@@ -914,7 +972,10 @@ class FiguresTest(unittest.TestCase):
             fig, info = figures.fig_fdp_main(plt, figures.Tables(self.tmp))
             try:
                 self.assertEqual(fig.facts["natural_only"], "astral_s1,ultra2_s2")
-                self.assertIn(f"{len(groups)} x categories, 2 natural-only", info)
+                self.assertIn(f"{len(groups)} x categories; left out (natural entrapment only): astral_s1, ultra2_s2",
+                              info)
+                self.assertEqual([t.get_text() for t in fig.axes[-1].get_xticklabels()],
+                                 [figures.D.display(g) for g in groups])
                 here = {(at, label) for at, label in added if round(at) == xu}
                 self.assertEqual({label for _, label in here}, {figures.VOCAB["not_shared"]})
                 self.assertEqual(len(here), 3)  # one x per engine
@@ -936,10 +997,10 @@ class FiguresTest(unittest.TestCase):
         row in O11 (O11 leaves out a design only when its searches are not_run or not_run_by_design,
         fdp.search_ran). It gets one x per panel at its place labelled 'not run' (never 'n/a'), and its runs above 1%
         are not counted. A dataset without a shuffled design whose natural values are all missing (astral_s1 here,
-        its natural searches out of memory) is not natural-only, has no shuffled design either, and keeps the reason
-        of its notes, with an x and without the natural-only label (review of 2026-11-26)."""
+        its natural searches out of memory) is not natural-only, has no shuffled design either, and keeps its column
+        with the reason of its notes and an x (review of 2026-11-26); the natural-only datasets have no column."""
         plt = self.pyplot()
-        groups = list(figures.D.FIGURE_ORDER)
+        groups = [g for g in figures.D.FIGURE_ORDER if g not in NATURAL_ONLY]
 
         def draw(edit):
             """Fig 2 from a copy of FX whose O11 rows went through edit (None drops a row): (fig, the Marks.add
@@ -992,6 +1053,7 @@ class FiguresTest(unittest.TestCase):
                          note="natural failed_memory")
             return r
         fig, added, dropped = draw(out_of_memory)
+        groups = [g for g in figures.D.FIGURE_ORDER if g not in ("ups1_control", "ultra2_s2")]
         xa = groups.index("astral_s1")
         try:
             self.assertEqual(dropped, 0)
@@ -1845,7 +1907,7 @@ class FiguresTest(unittest.TestCase):
     @needs_matplotlib
     def test_fdp_left_out_names_every_group_not_drawn(self):
         """Fig 2 and FigS4 name in left_out every design group they do not draw, with the reason (fdp_left_out):
-        the electron-based groups of Fig 2 are in FigS4; an immunopeptidomics group without an O11 row has 'no
+        the natural-only and the electron-based groups of Fig 2 are in FigS4; an immunopeptidomics group without an O11 row has 'no
         entrapment search' when O14_coverage has no entrapment search of it, else (O14 has one, or is absent) 'no row
         in O11', as any other group without an O11 row; an immunopeptidomics group with an O11 row is 'not drawn'."""
         plt = self.pyplot()
@@ -1877,10 +1939,12 @@ class FiguresTest(unittest.TestCase):
                           f"{with_row} (immunopeptidomics: not drawn)", not_searched[3]]
         changed_electron = ["pxd011695_ETD (no row in O11)" if x.startswith("pxd011695_ETD ") else x
                             for x in electron]
+        # Fig 2 also leaves out the natural-only datasets (no column), FigS4 draws them
+        natural = [f"{g} (natural entrapment only: in {figures.paper_name('fig_fdp')[1]})" for g in NATURAL_ONLY]
         cases = (  # tables, Fig 2's left_out, FigS4's left_out
-            (FX, electron + not_searched, not_searched),
-            (no_o14, electron + no_row, no_row),
-            (changed, ["velos (no row in O11)"] + changed_electron + changed_immuno,
+            (FX, natural + electron + not_searched, not_searched),
+            (no_o14, natural + electron + no_row, no_row),
+            (changed, ["velos (no row in O11)"] + natural + changed_electron + changed_immuno,
              ["velos (no row in O11)", "pxd011695_ETD (no row in O11)"] + changed_immuno))
         with plt.rc_context(figures.rc_params()):
             for folder, main, full in cases:

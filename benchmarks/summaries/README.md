@@ -270,8 +270,8 @@ engine over the shuffled means; FigS4 writes no such count, as Fig 2's counts le
 draws), the datasets with natural entrapment only (Fig 2, `natural_only`), the run of each FigS9
 column, that the Fig 4 panels have independent y scales, the samples with identical counts and the peak-memory
 maxima of FigS8 (over the samples that are not decision samples, as `lowmem.identical_all`), and the design groups that
-Fig 1, FigS1, Fig 2, FigS4, FigS6 and `fig_ids_counts_*` leave out, with the reason (`left_out`). In Fig 2 an
-electron-based group with
+Fig 1, FigS1, Fig 2, FigS4, FigS6 and `fig_ids_counts_*` leave out, with the reason (`left_out`). In Fig 2 a
+dataset with natural entrapment only has "natural entrapment only: in FigS4", and an electron-based group with
 an O11 row has "electron-based: in FigS4" (the number of `fig_fdp` in `PAPER_FIGURES`; "in the full FDP figure"
 when it has none). In Fig 2 and FigS4 an immunopeptidomics group with an O11 row has "immunopeptidomics: not
 drawn". One without an O11 row has "no entrapment search" when `O14_coverage` lists no entrapment search of it. Any
@@ -314,26 +314,27 @@ Fig 1 and FigS1 (`fig_ids_panels`, owner, 2026-11-28):
   1% peptide-level FDR.
 
 Fig 2 (`fig_fdp_main`, made plain like Fig 1; owner, 2026-11-28):
-- The tryptic datasets of `design.FIGURE_ORDER` in analyzer blocks; A the PSM level, B the peptide level, on one y
-  axis with the dashed 1% line.
+- The tryptic datasets of `design.FIGURE_ORDER` with a shuffled design, in analyzer blocks; A the PSM level, B the
+  peptide level, on one y axis with the dashed 1% line.
 - Only the shuffled-entrapment check is drawn: one dot per run and engine, the mean over the shuffled entrapment
   databases, with an SD bar. No natural value is drawn, also not for velos. FigS4 (`fig_fdp`) has the natural values
   and stays as it is.
 - A dataset with natural entrapment only (found in the data: no shuffled row in O11 for any of its runs, but a
-  natural value) keeps its category. It has one label "natural only: Fig. S4" without an x in each panel, in the
-  style of "Sage: not run" (G15), on three lines when one line is wider than the category. The words are not
-  "natural entrapment only": "entrapment" is wider than the free room in the column, and the label's white box would
-  hide the SD bars of the neighbours. The y label says "entrapment". The number comes from `PAPER_FIGURES`; without
-  one the label is "natural only". In the trial build these are UPS1 control, Astral set S1 and timsTOF Ultra 2 set
-  S2. In the final build they have the shuffled design, and the label goes away.
+  natural value) has no column at all: no label and no empty slot (owner, 2026-11-28). The label "natural only:
+  Fig. S4" of the days before is gone. `index.tsv` names these datasets in `natural_only`, and in `left_out` with
+  the reason "natural entrapment only: in FigS4" (the number of `fig_fdp` in `PAPER_FIGURES`). In the trial build
+  these are UPS1 control, Astral set S1 and timsTOF Ultra 2 set S2. In the final build they have the shuffled
+  design and get their column back.
 - A dataset with a shuffled design is never natural-only, even when its shuffled means are all missing (e.g. no
-  realization shared by every engine): such a run gets the missing mark. Where an engine has no shuffled row of a run
+  realization shared by every engine): it keeps its column, and such a run gets the missing mark. A dataset with
+  neither design's value (e.g. its natural searches ran out of memory) is not natural-only either: it keeps its
+  column with the reason of its notes. Where an engine has no shuffled row of a run
   in a dataset with a shuffled design, its shuffled searches did not run (O11 leaves out a design only then), and the
   label is "not run".
 - No grade row and no "grade" label (an exception to the grade rule, below). The supplement's dataset table gives the
   grades.
 - Legend: the three engines and "1% FDR threshold". The error bar is not in the legend; the caption says what it is.
-- `index.tsv` facts: `natural_only` (the datasets with the label), `shuffled_runs_above_1pct_<level>_<engine>` (the
+- `index.tsv` facts: `natural_only` (the datasets left out for it), `shuffled_runs_above_1pct_<level>_<engine>` (the
   runs drawn above 1%), `sd_n_shared` and `sd_runs_n_shared_below_3` (the n of the SD bars), `left_out` (the design
   groups without a column, with the reason).
 - Size: 7.0 x 3.85 in (`FDP_MAIN_HEIGHT`). F2.1 says 4.0 in; without the grade row 0.15 in less is enough.
@@ -344,11 +345,37 @@ Fig 2 (`fig_fdp_main`, made plain like Fig 1; owner, 2026-11-28):
   3. A dot is one run. Its error bar is the mean ± SD over the shuffled entrapment databases of that run (sample SD,
      n = 3, `sd_n_shared`). It is not replicate variation (item 3).
   4. Only the shuffled check is drawn. The natural-entrapment values, velos's main value too, are in FigS4. The
-     datasets in `natural_only` have natural entrapment only and carry a label (new; replaces items 4 and 5, the
-     open diamonds and velos).
+     caption or the text names the datasets without a shuffled design, from `natural_only` (for example in
+     brackets): they have natural entrapment only, so Fig 2 has no column for them (new; replaces items 4 and 5,
+     the open diamonds and velos).
   5. Decision runs, the Arabidopsis reference and the electron-based datasets are in FigS4 (item 6).
   6. The text discusses the run means above 1% per level and engine (`shuffled_runs_above_1pct_*`; item 7).
   7. The grades of the held-out datasets are in the supplement's dataset table (new).
+
+Fig 3 (`fig_time_per_file`, owner, 2026-11-28):
+- Unchanged: A the time per file and B the peak memory, both on log axes; one dot per run and engine; "Sage: not
+  run" under the electron block; "Sage: out of memory" below A and an x on the 200 GiB cap line of B.
+- No grade row and no "grade" label (an exception to the grade rule, below). The supplement's dataset table gives the
+  grades.
+- The immunopeptidomics block is named "immunopeptidomics (per sample)", on two lines (`VOCAB` `block_per_sample`).
+  A point there is one search of a pooled sample, not one run. One line would be wider than the block. The name is
+  for Fig 3 only (`draw_blocks(..., names=...)`): FigS4 and FigS6 have no immunopeptidomics block, and FigS8 has no
+  blocks and says "time per sample" in its y label. The panel letter A stands on the baseline of the name's first
+  line.
+- Size: 7.0 x 4.45 in (`TIME_HEIGHT`). F3.1 says 4.6 in; without the grade row 0.15 in less is enough, and the
+  panels keep their height.
+- What the caption must say (`index.tsv` caption key F3.4). This revises the list of FIGURES_CAMERA_READY.md F3.4;
+  the spec item is in brackets:
+  1. The thread count, CPU model, core count and RAM (`threads`, `machine`, `cpus`, `cpu_model`, `ram_gib`; item 1).
+  2. One search at a time; the median of 3 repetitions, with repetition 0 dropped (item 2).
+  3. In the immunopeptidomics block a point is one search of a pooled sample of 3 replicate files
+     (`immuno_memory`). In A its time is divided by its number of files. In B it is the peak memory of the whole
+     search, not divided (item 3, extended; the block name says "per sample").
+  4. What each engine's time includes (item 4), and that MSFragger's peak memory includes its JVM heap (item 5).
+  5. The 200 GiB cap stopped Sage on class II (`out_of_memory`; item 6).
+  6. Decision runs are drawn as any other run and enter no summary (item 7, revised by default 9: no open circles).
+  7. Sage was not run on the electron-based data, with the reason (`sage_not_run_reason`; item 8).
+  8. The grades of the held-out datasets are in the supplement's dataset table (new).
 
 FigS2 and FigS3 (`fig_overtuning`, the lead figures, Fig 1 and FigS1 before 2026-11-28):
 - The y label gives the level: "ProSE lead in PSMs over MSFragger (%)", "ProSE lead in peptides over Sage (%)". Three
@@ -380,8 +407,8 @@ How the figures show special cases:
 - "Sage: not run" is one label under the electron block of Fig 3, FigS4 and FigS6, without an x, for the groups in
   which `O14_coverage` (or the figure's own table) has Sage as `not_run_by_design` and the figure's table has no other
   Sage row. It takes two lines when one line is wider than the block (FigS6). FigS5 has it as a legend entry. The
-  reason ("no z+1 ions in Sage 0.14.7") goes to `index.tsv`. Fig 2 labels a dataset with natural entrapment only in
-  the same way: "natural only: Fig. S4", without an x (above).
+  reason ("no z+1 ions in Sage 0.14.7") goes to `index.tsv`. Fig 2 has no such label: a dataset with natural
+  entrapment only has no column there (above).
 - `failed_memory` is one x per engine and category on the 200 GiB cap line of the memory panel (`index.tsv` counts
   the searches). In Fig 3 A it is a label without an x that names the engine ("Sage: out of memory"), under each
   category with such a run, on three lines when one line is wider than the category. A label in such a stacked form
@@ -423,7 +450,8 @@ How the figures show special cases:
   run dot is 2.2 pt, as its dots). The run dot of Fig 1 and FigS1 is 2.6 pt, as its dots (`RUN_DOT`). The engine dots have no edge and are 3.4 pt across, as the dot of the mean ± SD entry
   (`HANDLE_DOT_MS`). They are 2.6 pt in FigS4, whose dots are 1.8 pt, and 4.2 pt in FigS7, as its dots. The FigS9
   arm shapes have the size of the markers of A and B (`CAL_MARK`).
-- A thin gray line separates the class blocks, with the block names above them. FigS5 has one category per run;
+- A thin gray line separates the class blocks, with the block names above them. In Fig 3 the immunopeptidomics
+  block is "immunopeptidomics (per sample)" (above). FigS5 has one category per run;
   there the datasets of a block are set apart by a gap, not by a line.
 - Hatching marks the held-out datasets of the lead figures only. In FigS2 and FigS3 the bars are gray (D2
   alternative, above); in FigS11 and FigS12 they take the comparator color.
@@ -431,7 +459,7 @@ How the figures show special cases:
 - Every held-out category carries its grade letter, in a row labelled "grade". A panel that shares y with a labelled
   panel left of it (`fig_ids_counts_*` B) has no label of its own, although G8 gives every grade row one: in the gap
   between the panels it would seem to continue the row of A. Exceptions: Fig 1 and FigS1 have no grade word at all,
-  and Fig 2 has no grade row (owner, 2026-11-28; the supplement's dataset table gives the grades).
+  and Fig 2 and Fig 3 have no grade row (owner, 2026-11-28; the supplement's dataset table gives the grades).
 - Fig 2 draws no natural value (owner, 2026-11-28). From 2026-11-26 to 2026-11-28 it drew every natural value as an
   open diamond, also for the datasets with both designs. FigS4 still draws them.
 
@@ -443,9 +471,9 @@ Figure rules that differ from SPEC (FIGURES_CAMERA_READY.md section 8):
   section 5, decisions of 2026-11-28).
 - SPEC 3.7: the new `fig_fdp_main`, the `main`/`supplement` folders and `index.tsv`.
 - SPEC O11: defaults 16-18 hold for the full `fig_fdp` (FigS4) only. Fig 2 shows the shuffled mean ± SD only, with
-  no natural value, no decision run and no Arabidopsis value. A dataset with natural entrapment only has a label.
-- SPEC 3 "Grade everywhere" and O5 ("the grade letter under each held-out label"): Fig 1, FigS1 and Fig 2 have no
-  grade row (owner, 2026-11-28). The supplement's dataset table gives the grades.
+  no natural value, no decision run and no Arabidopsis value. A dataset with natural entrapment only has no column.
+- SPEC 3 "Grade everywhere" and O5 ("the grade letter under each held-out label"): Fig 1, FigS1, Fig 2 and Fig 3
+  have no grade row (owner, 2026-11-28). The supplement's dataset table gives the grades.
 - SPEC O3: `fig_ids_counts_*` has a geometric-mean line plus dots instead of grouped bars; the two panels share y.
   Fig 1 and FigS1 (`fig_ids_panels_*`) have grouped bars, as SPEC O3, but one panel per dataset with its own linear
   y from 0, and the dots of the runs.
@@ -457,8 +485,8 @@ Figure rules that differ from SPEC (FIGURES_CAMERA_READY.md section 8):
 - SPEC O9: rows in the order of `IMMUNO_ORDER` (PXD058436 on top); "(published)" labels; the slot of ProSE's other
   arrangement dropped when it is NA in every row (instead of "not run until it exists").
 - SPEC O10: labels, open bars, no alpha; the time is per sample.
-- SPEC O15: 7.0 x 4.6 in; every missing value of the time axis a label without an x (also "Sage: out of memory");
-  "Sage: not run".
+- SPEC O15: 7.0 x 4.45 in (no grade row); every missing value of the time axis a label without an x (also "Sage:
+  out of memory"); "Sage: not run"; the immunopeptidomics block named "immunopeptidomics (per sample)".
 - SPEC O16: two panels (the batch time per file, then the ratio), 7.0 x 4.4 in, all markers filled: no open markers
   for "not in B3" (`index.tsv` names those groups).
 - SPEC O17: a band instead of the ring, the square 7 pt right of its own thread count (not at 1.12 x n), x tick labels

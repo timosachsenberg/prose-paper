@@ -55,15 +55,19 @@ Common rules (SPEC 3 "Figures", "Grade everywhere"; the camera-ready rules G1-G1
   labels it below the time axis (SPEC O15). Where the runs of an engine are spread in a column, their missing values
   share one x at the engine's place (Marks). Where Sage was never run (O14 state not_run_by_design, and no Sage
   value in the figure's own table), one label "Sage: not run" without an x stands under the run of such categories
-  (G15), on two lines when one line is wider than the run. In the same way Fig 2 labels a dataset with natural
-  entrapment only, which has no shuffled value to draw: "natural only: Fig. S4", without an x.
+  (G15), on two lines when one line is wider than the run. Fig 2 gives a dataset with natural entrapment only, which
+  has no shuffled value to draw, no column at all; index.tsv names it (natural_only, left_out; owner, 2026-11-28).
 - Dodge: in Fig 3, FigS4 and FigS6 the engines side by side in a category are the engines with a row there (no empty
   slot where Sage has no run); the FDP columns of Fig 2 and FigS4 dodge less when an engine has fewer than 3 runs
   (fdp_dodge); FigS9 puts each arm at one x in all four rows.
 - Every held-out category label carries its grade letter: a row of grade letters directly under the axis, labelled
   "grade" at its left (SPEC O5: "the grade letter under each held-out label"); tuning datasets have none (grade '-').
   Exceptions: fig_ids_panels (Fig 1, FigS1) has no grade, development or held-out word at all, and fig_fdp_main
-  (Fig 2) has no grade row; the supplement's dataset table gives the grades (owner, 2026-11-28).
+  (Fig 2) and fig_time_per_file (Fig 3) have no grade row; the supplement's dataset table gives the grades (owner,
+  2026-11-28).
+- Block names come from BLOCK_NAME. Exception: Fig 3 names its immunopeptidomics block "immunopeptidomics (per
+  sample)", on two lines, as a point there is one search of a pooled sample (owner, 2026-11-28). FigS4 and FigS6
+  have no immunopeptidomics block, and FigS8's x axis names the samples and its y label says "per sample".
 - Decision runs have no mark of their own (owner, 2026-11-28; DS 4.6 "Datasets."): the figures of single runs
   (fig_time_per_file, fig_immuno, fig_fdp, fig_electron, fig_low_memory, fig_matched_fdp) draw them as any other run;
   fig_ids_panels_*, fig_overtuning_*, fig_fdp_main, fig_ids_counts_* and fig_pair_leads leave them out. index.tsv has
@@ -198,17 +202,16 @@ SCALING_DOT_MS, SCALING_DOT_MEW = 3.2, 1.0
 IMMUNO_BAR, PUBLISHED_FIRST_PT, PUBLISHED_STEP_PT = 0.16, 4.5, 6.0
 # fig_fdp_main (Fig 2): its height in inches. It has no grade row, so it is 0.15 in lower than the 4.0 in of F2.1
 FDP_MAIN_HEIGHT = 3.85
+# fig_time_per_file (Fig 3): its height in inches. It has no grade row, so it is 0.15 in lower than the 4.6 in of
+# F3.1, with panels as tall as before. The immunopeptidomics block name takes two lines (VOCAB block_per_sample); its
+# second line fits in the room the panel letter takes anyway, so A stands on the baseline of the name's first line
+TIME_HEIGHT = 4.45
 
 # every visible word of a legend, axis label or heading that is not a name of design.py (G3); American English
 VOCAB = {
     "run": "run",
     "shuffled": "shuffled entrapment, mean ± SD", "natural": "natural entrapment", "arath": "Arabidopsis entrapment",
     "one_percent": "1% FDR threshold", "sage_not_run": "Sage: not run", "sage_not_run_narrow": "Sage:\nnot run",
-    # Fig 2: a dataset without a shuffled design; {} is where its natural values are ("Fig. S4", natural_only_label).
-    # Not "natural entrapment only": "entrapment" (35 pt) is wider than the free room in the column (31 pt), so its
-    # white box would hide the neighbours' SD bars; the y label says "entrapment"
-    "natural_only_in": "natural only: {}", "natural_only_in_narrow": "natural\nonly:\n{}",
-    "natural_only": "natural only", "natural_only_narrow": "natural\nonly",
     "ids": "{} at 1% FDR",  # PSMs, peptides
     "ids_thousands": "{} at 1% FDR (thousands)",  # fig_ids_panels: PSMs, peptides
     "run_pooled": "run (class I: pooled sample)",  # fig_ids_panels: a class I dot is one sample of pooled runs
@@ -238,6 +241,9 @@ VOCAB = {
     "not_counted_all_narrow": "not counted by\nall three engines", "no_sample": "no sample in the table",
     "not_counted_all_panel": "not counted\nby all three\nengines",  # the empty panel of fig_ids_panels
     "engine_out_of_memory": "{}: out of memory", "engine_out_of_memory_narrow": "{}:\nout of\nmemory",
+    # Fig 3: the immunopeptidomics block name ({} = BLOCK_NAME). A point there is one search of a pooled sample;
+    # the caption says the rest. Two lines: one line (about 100 pt) is wider than the block (about 66 pt)
+    "block_per_sample": "{}\n(per sample)",
     "matched_x": "ProSE lead at q ≤ 0.01 (%), entrapment search",
     "matched_y": "ProSE lead at matched 1% FDP (%),\nentrapment search",
 }
@@ -924,9 +930,11 @@ def dataset_axis(ax, groups, positions=None, grades=True):
     ax.set_xlim(min(positions) - 0.6, max(positions) + 0.6)
 
 
-def draw_blocks(ax, groups, positions=None, label=True):
+def draw_blocks(ax, groups, positions=None, label=True, names=None):
     """Thin separators between the class blocks (IT, OT, Astral, timsTOF, then electron, immuno) and, on the top panel,
-    the block names above the axes (SPEC O5: "class names above the blocks"). True when names were drawn."""
+    the block names above the axes (SPEC O5: "class names above the blocks"). names: block names of this figure only,
+    in place of BLOCK_NAME, without a short form (Fig 3's immunopeptidomics block). True when names were drawn."""
+    names = names or {}
     positions = list(range(len(groups))) if positions is None else positions
     spans = []
     for g, x in zip(groups, positions):
@@ -938,12 +946,13 @@ def draw_blocks(ax, groups, positions=None, label=True):
     for i in range(1, len(spans)):
         ax.axvline((spans[i - 1][2] + spans[i][1]) / 2, zorder=0, **SEPARATOR)
     if label:
-        names = []
+        drawn = []
         for b, x0, x1 in spans:
-            t = ax.annotate(BLOCK_NAME.get(b, b), xy=((x0 + x1) / 2, 1), xycoords=("data", "axes fraction"),
-                            xytext=(0, 2), textcoords="offset points", ha="center", va="bottom", color="0.3")
-            names.append((t, BLOCK_SHORT.get(b), x0 - 0.5, x1 + 0.5))
-        later(ax.figure, lambda: fit_block_names(ax, names))
+            t = ax.annotate(names.get(b, BLOCK_NAME.get(b, b)), xy=((x0 + x1) / 2, 1),
+                            xycoords=("data", "axes fraction"), xytext=(0, 2), textcoords="offset points",
+                            ha="center", va="bottom", color="0.3")
+            drawn.append((t, None if b in names else BLOCK_SHORT.get(b), x0 - 0.5, x1 + 0.5))
+        later(ax.figure, lambda: fit_block_names(ax, drawn))
     return label and bool(spans)
 
 
@@ -2212,9 +2221,9 @@ def fdp_caption_facts(tabs, both, levels, engines, arath, arath_units, o12):
 
 def natural_only_groups(fdp, groups, levels):
     """The groups whose non-decision runs have no shuffled design in any level (no O11 row of that design, whatever
-    its value) but a natural value (found in the data, never a fixed list): the natural-only datasets of
-    fig_fdp_main, which draws no value of them, only natural_only_label. A group with a shuffled design whose shuffled
-    means are all missing (e.g. not shared by every engine) is not one: its runs get the missing marks."""
+    its value) but a natural value (found in the data, never a fixed list): the natural-only datasets, which
+    fig_fdp_main leaves out (no column). A group with a shuffled design whose shuffled means are all missing (e.g. not
+    shared by every engine) is not one: it keeps its column, and its runs get the missing marks."""
     out = []
     for g in groups:
         recs = [rec for (_, _, lv), rec in fdp.items() if rec["group"] == g and lv in levels
@@ -2228,13 +2237,14 @@ def natural_only_groups(fdp, groups, levels):
 ENTRAPMENT_DESIGNS = ("shuffled", "natural", "arath")  # O14_coverage db_design of an entrapment search
 
 
-def fdp_left_out(tabs, fdp, drawn):
+def fdp_left_out(tabs, fdp, drawn, natural_only=()):
     """index.tsv's left_out of Fig 2 and FigS4 (left_out_fact): every design group (D.ALL_GROUPS) not in drawn, with
-    the reason. A group with an O11 row is left out when it is electron-based (Fig 2: 'electron-based: in FigS4',
-    the number of fig_fdp in PAPER_FIGURES; 'in the full FDP figure' when fig_fdp has none) or immunopeptidomics
-    ('immunopeptidomics: not drawn'). An immunopeptidomics group without an O11 row: 'no entrapment search' when
-    O14_coverage (optional, read only then) has no entrapment search of it, 'no row in O11' when O14 has one or is
-    absent or empty. Any other group without an O11 row: 'no row in O11'."""
+    the reason. First a group of natural_only (Fig 2): 'natural entrapment only: in FigS4' (the number of fig_fdp in
+    PAPER_FIGURES; 'natural entrapment only' when fig_fdp has none). Else a group with an O11 row is left out when it
+    is electron-based (Fig 2: 'electron-based: in FigS4'; 'in the full FDP figure' when fig_fdp has no number) or
+    immunopeptidomics ('immunopeptidomics: not drawn'). An immunopeptidomics group without an O11 row: 'no
+    entrapment search' when O14_coverage (optional, read only then) has no entrapment search of it, 'no row in O11'
+    when O14 has one or is absent or empty. Any other group without an O11 row: 'no row in O11'."""
     in_o11 = {rec["group"] for rec in fdp.values()}
     gone = [g for g in D.ALL_GROUPS if g not in drawn]
     o14 = []
@@ -2243,8 +2253,11 @@ def fdp_left_out(tabs, fdp, drawn):
     entrapment = {r["group"] for r in o14 if r["db_design"] in ENTRAPMENT_DESIGNS}
     full = paper_name("fig_fdp")  # where the electron-based groups are drawn; no code name in a caption fact
     electron = f"electron-based: in {full[1]}" if full else "electron-based: in the full FDP figure"
+    natural = f"natural entrapment only: in {full[1]}" if full else "natural entrapment only"
 
     def why(g):
+        if g in natural_only:
+            return natural
         if g in in_o11:
             return electron if D.kind(g) == "electron" else "immunopeptidomics: not drawn"
         if D.kind(g) == "immuno" and o14 and g not in entrapment:
@@ -2259,16 +2272,17 @@ def fig_fdp_main(plt, tabs):
     (fdp_axis); per non-decision run the shuffled shared mean as a filled 2.6 pt dot (FDP_DOT, no edge) with its SD
     bar (0.6 pt), engines dodged fdp_dodge (FDP_DODGE for 3 runs per engine, less for fewer) and runs spread fdp_half.
     Only the shuffled check is drawn: no natural value at all (FigS4 has them). A dataset without a shuffled design
-    but with natural values (natural-only, natural_only_groups, found in the data) keeps its category with one label
-    without an x in each panel (natural_only_label, as the G15 labels). Not drawn: decision runs, Arabidopsis. No
-    grade row (an exception to the grade rule; the supplement's dataset table gives the grades). Missing shuffled
-    values (also in a dataset with a shuffled design whose means are all missing) as x plus label (one x per engine
-    and column; an engine without a shuffled row of a run in a dataset with a shuffled design gets 'not run', as O11
-    leaves out a design only when its searches did not run: has_shuffled). Legend: the engines and the 1% line; the
-    caption says what the error bar is. index.tsv facts: the natural-only datasets (natural_only); the design groups
-    not drawn, with the reason (left_out, fdp_left_out: an electron-based group with an O11 row is in fig_fdp's
-    figure, by its PAPER_FIGURES number); per level and engine the runs drawn above 1%
-    (shuffled_runs_above_1pct_*); the n of the SD bars (sd_n_shared). 7.0 x FDP_MAIN_HEIGHT in."""
+    but with natural values (natural-only, natural_only_groups, found in the data) has no column at all: no label,
+    no empty slot (owner, 2026-11-28); the caption or the text names it (natural_only). Not drawn: decision runs,
+    Arabidopsis. No grade row (an exception to the grade rule; the supplement's dataset table gives the grades).
+    Missing shuffled values (also in a dataset with a shuffled design whose means are all missing) as x plus label
+    (one x per engine and column; an engine without a shuffled row of a run in a dataset with a shuffled design gets
+    'not run', as O11 leaves out a design only when its searches did not run: has_shuffled). Legend: the engines and
+    the 1% line; the caption says what the error bar is. index.tsv facts: the natural-only datasets (natural_only);
+    the design groups not drawn, with the reason (left_out, fdp_left_out: a natural-only group and an
+    electron-based group with an O11 row are in fig_fdp's figure, by its PAPER_FIGURES number); per level and engine
+    the runs drawn above 1% (shuffled_runs_above_1pct_*); the n of the SD bars (sd_n_shared). 7.0 x FDP_MAIN_HEIGHT
+    in."""
     rows = tabs.need("O11_fdp_runs", ("engine", "group", "unit", "role", "level", "design", "mean_own", "mean_shared",
                                       "sd_shared", "natural", "arath", "note"))
     fdp = fdp_index(rows)
@@ -2278,6 +2292,9 @@ def fig_fdp_main(plt, tabs):
         raise Skip("O11_fdp_runs has no tryptic dataset")
     levels = [lv for lv in D.LEVELS if any(k[2] == lv and fdp[k]["group"] in groups for k in fdp)]
     natural_only = natural_only_groups(fdp, groups, levels)
+    groups = [g for g in groups if g not in natural_only]  # no shuffled value to draw: no column (owner, 2026-11-28)
+    if not groups:
+        raise Skip("O11_fdp_runs has no tryptic dataset with a shuffled design")
     engines = engines_in(rows)
     # per group over both levels (A and B put an engine at the same x): the most non-decision runs of one engine
     runs_of = {}
@@ -2293,15 +2310,11 @@ def fig_fdp_main(plt, tabs):
     has_shuffled = {g: any("shuffled" in rec["designs"] for (_, _, lv), rec in fdp.items()
                            if rec["group"] == g and lv in levels and rec["role"] != "decision") for g in groups}
     fig, axs = new_figure(plt, FDP_MAIN_HEIGHT, len(levels), 1, sharex=True, sharey=True)
-    label, narrow = natural_only_label()
     values, facts, n_shared = [], {}, []
     for i, level in enumerate(levels):
         ax = axs[i][0]
         marks = Marks(ax)
         for x, g in enumerate(groups):
-            if g in natural_only:  # no shuffled value to draw: one label for the column, without an x (G15)
-                marks.add(x, label, mark=False, narrow=narrow, span=(x, x))
-                continue
             off = offs_of[g]
             for e in engines:
                 recs = [(u, rec) for (en, u, lv), rec in fdp.items() if en == e and lv == level and rec["group"] == g
@@ -2346,21 +2359,12 @@ def fig_fdp_main(plt, tabs):
     # the n of the SD bars drawn (F2.2 item 3 says n = 3): their range and the runs with fewer shared realizations
     known = [int(n) for n in n_shared if n is not None]
     fig.facts = {"natural_only": ",".join(natural_only) or "none",
-                 "left_out": fdp_left_out(tabs, fdp, groups), **facts,
+                 "left_out": fdp_left_out(tabs, fdp, groups, natural_only), **facts,
                  "sd_n_shared": "NA" if not known else (f"{min(known)}" if min(known) == max(known)
                                                         else f"{min(known)} to {max(known)}"),
                  "sd_runs_n_shared_below_3": str(sum(n < 3 for n in known))}
-    return fig, f"{len(levels)} panels, {len(groups)} x categories, {len(natural_only)} natural-only"
-
-
-def natural_only_label():
-    """Fig 2's label of a natural-only dataset (G15 style, no x) and its narrow form: "natural only: Fig. S4", with
-    the number of fig_fdp in PAPER_FIGURES, where its natural values are drawn; without that number "natural only"."""
-    full = paper_name("fig_fdp")
-    if not full:
-        return VOCAB["natural_only"], VOCAB["natural_only_narrow"]
-    where = full[1].replace("Fig", "Fig. ", 1)  # FigS4 -> Fig. S4
-    return VOCAB["natural_only_in"].format(where), VOCAB["natural_only_in_narrow"].format(where)
+    return fig, (f"{len(levels)} panels, {len(groups)} x categories"
+                 + (f"; left out (natural entrapment only): {', '.join(natural_only)}" if natural_only else ""))
 
 
 # ---------------------------------------------------------------- O13: matched FDP
@@ -2427,9 +2431,13 @@ def fig_time_per_file(plt, tabs):
     three lines when one line is wider than the category); the RSS panel draws failed_memory as one x per engine and
     category on the 200 GiB cap line (DS:649, 653), a missing RSS of a timed search as an x with its label at the
     base, and nothing for an untimed search (its label stands between the panels). "Sage: not run" (from O14) under
-    the electron block, below the time axis. Letters A, B without headings. Threads and machine (with its hypervisor)
-    go to index.tsv, never into the figure, with the out-of-memory searches and, when an immunopeptidomics point is
-    drawn, the note that B is the peak memory of a pooled sample's whole search (F3.4). 7.0 x 4.6 in."""
+    the electron block, below the time axis. Letters A, B without headings. No grade row (owner, 2026-11-28; an
+    exception to the grade rule, as Fig 2). The immunopeptidomics block is named "immunopeptidomics (per sample)" on
+    two lines (VOCAB block_per_sample), for this figure only: a point there is one search of a pooled sample, A
+    divided by its n_files, B the whole search; the caption gives the details. Threads and machine (with its
+    hypervisor) go to index.tsv, never into the figure, with the out-of-memory searches and, when an
+    immunopeptidomics point is drawn, the note that B is the peak memory of a pooled sample's whole search (F3.4).
+    7.0 x TIME_HEIGHT in."""
     rows = tabs.need("O15_time_runs", ("engine", "group", "unit", "role", "n_files", "state", "wall_med_s",
                                        "rss_med_gib", "note"))
     groups = ordered_groups(r["group"] for r in rows)
@@ -2438,7 +2446,7 @@ def fig_time_per_file(plt, tabs):
     not_run, nr_facts = sage_not_run(
         tabs, groups, {r["group"] for r in sage if state_word(r["state"]) != "not_run_by_design"},
         {r["group"] for r in sage if state_word(r["state"]) == "not_run_by_design"})
-    fig, axs = new_figure(plt, 4.6, 2, 1, sharex=True)
+    fig, axs = new_figure(plt, TIME_HEIGHT, 2, 1, sharex=True)
     ta, ra = axs[0][0], axs[1][0]
     times = []
     # the reasons are written once, below the time axis (outside the data); the RSS panel repeats only the marks
@@ -2494,11 +2502,14 @@ def fig_time_per_file(plt, tabs):
     rmarks.draw()
     ta.set_ylabel(VOCAB["time_per_file"])
     ra.set_ylabel(VOCAB["memory"])
-    blocks = draw_blocks(ta, groups, label=True)
+    # the immunopeptidomics block says that its points are pooled samples (owner, 2026-11-28; the caption explains).
+    # For Fig 3 only: FigS4 and FigS6 have no such block, FigS8 has no blocks and says "per sample" in its y label
+    per_sample = {"immuno": VOCAB["block_per_sample"].format(BLOCK_NAME["immuno"])}
+    blocks = draw_blocks(ta, groups, label=True, names=per_sample)
     draw_blocks(ra, groups, label=False)
     title(ta, "", above_blocks=blocks, letter=0)
     title(ra, "", letter=1)
-    dataset_axis(ra, groups)
+    dataset_axis(ra, groups, grades=False)  # no grade row (owner, 2026-11-28)
     extra = []
     if "failed_memory" in seen:
         extra.append(marker_handle(VOCAB["out_of_memory_cap"].format(D.CAP_GIB), "x", "0.2"))
