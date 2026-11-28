@@ -243,10 +243,9 @@ O22, the required statements, is text only. The package supplies the inputs for 
 
 | Figure | Paper | From | Panels |
 |---|---|---|---|
-| `fig_ids_panels_psm`, `fig_ids_panels_peptide` | Fig 1, FigS1 | O3 (`O03_three_runs`; `O03_three_datasets` and O14 optional) | one per dataset (19) |
+| `fig_ids_panels_psm`, `fig_ids_panels_peptide` | Fig 1, FigS1 | O3 (`O03_three_runs`; `O03_three_datasets` and O14 optional), O9 (optional: HLA class II) | one per dataset (21) |
 | `fig_fdp_main` | Fig 2 | O11 (tryptic datasets only), O14 (optional) | 2 (PSM, peptide) |
 | `fig_time_per_file` | Fig 3 | O15, O14 (optional) | 2 (time, peak memory) |
-| `fig_immuno` | Fig 4 | O9, O24 | 2×2 |
 | `fig_overtuning_psm`, `fig_overtuning_peptide` | FigS2, FigS3 | O4/O7 (O5, the over-tuning figure) | 2 |
 | `fig_fdp` | FigS4 | O11, O12, O14 (optional) | 2 (PSM, peptide) |
 | `fig_electron` | FigS5 | O8, O11 | 2×2 |
@@ -256,19 +255,23 @@ O22, the required statements, is text only. The package supplies the inputs for 
 | `fig_calibration` | FigS9 | O19 | 4 (change in PSMs, peptides; PSM, peptide FDP) |
 | `fig_matched_fdp` | FigS10 | O13 | 1-2 |
 | `fig_ext_percolator`, `fig_prediction` | FigS11, FigS12 | O20, O21 | as O5 |
+| `fig_immuno` | FigS13 (Fig 4 until 2026-11-28) | O9, O24 | 2×2 |
 | `fig_ids_counts_psm`, `fig_ids_counts_peptide` | none | O3, O14 (optional) | 2 (tryptic, immuno) |
 
 The numbering changed on 2026-11-28 (owner). The new Fig 1 shows the identifications of each engine per dataset.
 Its peptide version is FigS1. The lead figures moved from Fig 1 and FigS1 to FigS2 and FigS3. The log count figures
 (`fig_ids_counts_*`, FigS2 and FigS3 before) are still drawn as `fig_ids_counts_*.pdf/.png`. They have no paper
 number and no paper copy. Their `index.tsv` row has the number `-`, and the index line counts them as `other`.
+Later on 2026-11-28 the owner folded Fig 4 (`fig_immuno`) into Fig 1 and the supplement: Fig 1 and FigS1 draw the
+HLA class II datasets too (below), and `fig_immuno` is FigS13, appended after the last FigS so that no other figure
+is renumbered (the final supplement order is set later). The main text has Fig 1-3.
 
-Each drawn figure with a paper number is also copied under it: Fig 1-4 to `figures/main`, FigS1-S12 to
+Each drawn figure with a paper number is also copied under it: Fig 1-3 to `figures/main`, FigS1-S13 to
 `figures/supplement`. `figures/index.tsv` has one row per drawn figure, with the facts its caption needs: for
 example the machine and threads (Fig 3), the out-of-memory searches, the runs above 1% FDP (Fig 2, per level and
 engine over the shuffled means; FigS4 writes no such count, as Fig 2's counts leave out the decision runs that FigS4
 draws), the datasets with natural entrapment only (Fig 2, `natural_only`), the run of each FigS9
-column, that the Fig 4 panels have independent y scales, the samples with identical counts and the peak-memory
+column, that the FigS13 panels have independent y scales, the samples with identical counts and the peak-memory
 maxima of FigS8 (over the samples that are not decision samples, as `lowmem.identical_all`), and the design groups that
 Fig 1, FigS1, Fig 2, FigS4, FigS6 and `fig_ids_counts_*` leave out, with the reason (`left_out`). In Fig 2 a
 dataset with natural entrapment only has "natural entrapment only: in FigS4", and an electron-based group with
@@ -285,32 +288,52 @@ removed. A table that lacks a column the figure needs fails that figure only (FA
 other n, supplement n` (`other` only when a figure without a paper number was drawn).
 
 Fig 1 and FigS1 (`fig_ids_panels`, owner, 2026-11-28):
-- One small panel per dataset: the 17 tryptic datasets of `design.FIGURE_ORDER`, then the HLA class I groups of
-  `design.IMMUNO_ORDER`. The panels are grouped by the MS2 analyzer only. Ion trap and Orbitrap fill row 1;
-  Astral, timsTOF and immunopeptidomics fill row 2. Each block is named above a thin gray rule.
+- One small panel per dataset: the 17 tryptic datasets of `design.FIGURE_ORDER`, then the HLA class I and class II
+  groups of `design.IMMUNO_ORDER`, each class II panel next to its class I panel (21 panels; class II since
+  2026-11-28, when the owner folded Fig 4 into Fig 1). The panels are grouped by the MS2 analyzer only. Ion trap and
+  Orbitrap fill row 1; Astral, timsTOF and immunopeptidomics fill row 2. Each block is named above a thin gray rule.
 - Each panel has three bars, ProSE, Sage and MSFragger, in the engine colors. A bar is the geometric mean over the
   dataset's R3 units (`O03_three_runs`): the runs that all three engines counted, 1 to 3 per dataset. The dots are
-  these runs. In the class I panels a dot is one sample, whose replicate runs were pooled.
+  these runs. In the class I and class II panels a dot is one sample, whose replicate runs were pooled.
+- HLA class II, an exception to the R3 rule for this figure only (owner, 2026-11-28): Sage ran out of memory on every
+  class II sample, so no class II unit is in R3. A class II group without an R3 unit whose Sage searches all stopped
+  at the 200 GiB cap (`O09_immuno_samples`, read when present: no Sage value and the state `failed_memory` on every
+  sample that is not a decision sample) has the bars of ProSE and MSFragger, the geometric mean over its samples that
+  both counted (ProSE's count is `prose_main`, the count of O03), with their dots. Decision samples are left out, as
+  in R3. The Sage slot has the green x at its bottom, without a label, and the legend has one entry "Sage: out of
+  memory (200 GiB cap)" (the words of Fig 3 and FigS13). Without `O09_immuno_samples`, or with a Sage value in the
+  group, the panel is empty as any panel without an R3 unit. No computed number, lead or key changes (the `ids.*`
+  leads and the `decision.*` keys stay as they are): the figure draws its bars from the written counts, as for every
+  panel.
 - Each panel has its own linear y axis from 0, in thousands. The highest tick stays 5 pt under the top of the
   axes, so its label does not touch a title wider than the panel. The titles are the display names, broken into
-  lines (`PANEL_TITLES`); the class I titles say "HLA class I".
+  lines (`PANEL_TITLES`); the class I and class II titles say "HLA class I" and "HLA class II".
 - No text in the figure names a role. There is no development, held-out, tuning, grade or decision word.
-- Nothing drops out silently. A dataset without an R3 unit gets an empty panel with "not counted by all three
+- Nothing drops out silently. Any other dataset without an R3 unit gets an empty panel with "not counted by all three
   engines" and no x (G15). `index.tsv` names it in `empty_panels` and in `left_out`, with the engine reason of
-  `O03_three_datasets` when it gives one. A unit of a drawn dataset that is not in R3 goes to `dropped_runs`, with
-  its reason.
-- Other facts: `level`, `datasets` (panels with bars), `units`, `units_per_dataset` and `points_class_I` (the class I
-  dots are samples, not runs). `left_out` also names the electron-based groups (Sage not run) and class II (Sage out
-  of memory). There is no panel B, so the fact is `points_class_I`, not `points_B` as in `fig_ids_counts`.
-- Exceptions to FIGURES_CAMERA_READY.md: no panel letters (G4). The figure is faceted, with 19 like panels, and each
-  title names its dataset. The legend stands in the free room right of row 2, not on top (G9).
-- Size: 7.0 x 2.82 in (`PANELS_HEIGHT`). The panel width follows from the 11 panels of row 1.
+  `O03_three_datasets` when it gives one. A unit of a drawn dataset that is not in R3 and not drawn goes to
+  `dropped_runs`, with its reason (a class II sample drawn with the two engines is not a dropped run).
+- Other facts: `level`, `datasets` (panels with bars), `units` (the dots), `units_per_dataset`, `points_class_I` and
+  `points_class_II` (the dots are samples, not runs), `two_engine_panels` (the class II groups drawn with ProSE and
+  MSFragger only) and `out_of_memory` (per class II group the Sage samples stopped by the cap). `left_out` names the
+  electron-based groups (Sage not run); class II is no longer in it. There is no panel B, so the fact is
+  `points_class_I`, not `points_B` as in `fig_ids_counts`.
+- Exception to FIGURES_CAMERA_READY.md: no panel letters (G4). The figure is faceted, with 21 like panels, and each
+  title names its dataset.
+- Legend on top (G9), in two rows: the three engines, then "geometric mean over runs", "run (class I and II: pooled
+  sample)" and "Sage: out of memory (200 GiB cap)". Until 2026-11-28 it stood in the free room right of row 2; with
+  the class II panels row 2 has no room left for it.
+- Size: 7.0 x 3.18 in (`PANELS_HEIGHT`; 2.82 in before): the panels keep their size, and a band of 0.36 in on top
+  (`PANELS["legend"]`) holds the legend about 5 pt clear of the block names. The panel width follows from the 11
+  panels of row 1; row 2 has 9 panels.
 - What the captions must say (`index.tsv` caption keys F1new for Fig 1 and S1new for FigS1; FIGURES_CAMERA_READY.md
   has no section for them yet): a bar is the geometric mean over the runs that all three engines counted, 1 to 3 per
-  dataset; a dot is a run, and in the class I panels a sample of pooled replicate runs; each panel has its own linear
-  y axis from 0, so compare bars within a panel only; left out are the decision runs (held-out runs whose results
-  changed ProSE or the counting), the electron-based datasets (not searched with Sage, which has no z+1 ions) and
-  HLA class II (Sage ran out of memory at the 200 GiB cap). FigS1 adds what a peptide is and that it is accepted at
+  dataset; a dot is a run, and in the class I and class II panels a sample of pooled replicate runs; each panel has
+  its own linear y axis from 0, so compare bars within a panel only; in the HLA class II panels Sage ran out of
+  memory at the 200 GiB cap on every sample (`out_of_memory`; the x), so their bars are ProSE and MSFragger over the
+  samples both counted (`two_engine_panels`); left out are the decision runs (held-out runs whose results changed
+  ProSE or the counting) and the electron-based datasets (not searched with Sage, which has no z+1 ions). FigS1 adds
+  what a peptide is and that it is accepted at
   1% peptide-level FDR.
 
 Fig 2 (`fig_fdp_main`, made plain like Fig 1; owner, 2026-11-28):
@@ -377,6 +400,52 @@ Fig 3 (`fig_time_per_file`, owner, 2026-11-28):
   7. Sage was not run on the electron-based data, with the reason (`sage_not_run_reason`; item 8).
   8. The grades of the held-out datasets are in the supplement's dataset table (new).
 
+FigS13 (`fig_immuno`, Fig 4 until 2026-11-28; owner, 2026-11-28):
+- Moved from the main text to the supplement the same day: Fig 1 and FigS1 now have the class II panels (above).
+  FigS13 is appended after the last FigS, so no other figure is renumbered; the final supplement order is set later.
+  Its caption items keep the keys F4.3 and F4.5 (`CAPTION_KEYS`), revised below. The figure is drawn as decided for
+  Fig 4 on 2026-11-28 (the five changes below); the published markers stay as they are and are explained in the
+  caption (owner, 2026-11-28).
+- Unchanged: 2 x 2, rows in `IMMUNO_ORDER` (PXD058436 on top), columns class I and class II, letters A-D; bars
+  ProSE, Sage, MSFragger per sample; the published markers right of the bars (MHCquant2 diamond, FragPipe triangle,
+  PEAKS square, each "(published)"; MHCquant 1.5.1 at local FDR filled gray); each panel its own y scale; 7.0 x
+  4.4 in.
+- The panel headings are "<dataset> class <I or II>, <instrument>", without the grade (an exception to the grade
+  rule, below). The supplement's dataset table gives the grades.
+- A search stopped by the memory cap (Sage on class II) is the green x at the bottom of its empty slot, without the
+  vertical "out of memory" label of the days before. One legend entry per such engine names it: "Sage: out of memory
+  (200 GiB cap)" (`VOCAB` `engine_out_of_memory_cap`, Fig 3's `out_of_memory_cap` with the engine name). Any other
+  missing value keeps its vertical label in the slot. `index.tsv` keeps `out_of_memory`.
+- y label "peptides per sample at 1% FDR" (`VOCAB` `ids_per_sample`; on two lines only where one line is taller than
+  the panel): a bar is one search of a pooled sample of 3 replicate files, as Fig 3's "(per sample)".
+- Legend in two rows of four (`legend_rows`): the three engines and the out-of-memory x, then the four published
+  markers. The x stands in row 1, beside the engines, which G9 keeps for the engines: in row 2 it would make five
+  encodings, wider than the page, and so three rows. "local FDR" is written only on the MHCquant 1.5.1 marker; no
+  marker is cut.
+- ProSE's joint-rescoring arrangement is NA in every row, so its slot stays dropped (D7; `other_arrangement`). No new
+  runs.
+- What the caption must say (`index.tsv` caption keys F4.3, F4.5). This revises the lists of
+  FIGURES_CAMERA_READY.md F4.3 and F4.5; the spec item is in brackets:
+  1. The published results use rescoring with predicted spectra and retention times (MHCquant2: MS2PIP and DeepLC;
+     FragPipe: MSBooster; PEAKS: its deep-learning features). The engines compared here use none (ProSE and
+     MSFragger: Percolator; Sage: its LDA, with its own retention-time model fitted on the search's PSMs). The
+     published MHCquant 1.5.1 values of PXD019643 use none either and are at local FDR (new, owner 2026-11-28;
+     replaces F4.3 item 1, the published markers stay).
+  2. MHCquant2 counts peptidoforms, while we count unique unmodified sequences; the published pipelines used another
+     Swiss-Prot release (F4.3 items 2 and 3).
+  3. Peptides are unique unmodified sequences (I = L) at 1% peptide-level FDR. A bar is one search of a pooled sample
+     of 3 replicate files (the y label says "per sample"; F4.5 item 1).
+  4. Each engine's arrangement (F4.5 item 2). Only ProSE's per-file arrangement is shown: the joint-rescoring
+     arrangement is NA in every row, so it has no bar (`other_arrangement`; new).
+  5. The 200 GiB cap stopped Sage on class II (`out_of_memory`); the green x marks it (F4.5 item 3).
+  6. A decision sample is drawn as any other sample (F4.5 item 4, revised by default 9: no mark of its own).
+  7. Each panel has its own y scale (`y_scales`).
+  8. The grades of the datasets are in the supplement's dataset table (F4.5 item 5, revised: no grade in the
+     headings).
+- A fact for the text, not for the figure (owner, 2026-11-28): the cleanest same-engine comparison with a published
+  result is our MSFragger arm against the published FragPipe (MSFragger + MSBooster) on PXD058436. No number of it is
+  computed here.
+
 FigS2 and FigS3 (`fig_overtuning`, the lead figures, Fig 1 and FigS1 before 2026-11-28):
 - The y label gives the level: "ProSE lead in PSMs over MSFragger (%)", "ProSE lead in peptides over Sage (%)". Three
   lines are used where two would be taller than the panel. This revises F1.6, which left the level to the caption.
@@ -412,7 +481,9 @@ How the figures show special cases:
 - `failed_memory` is one x per engine and category on the 200 GiB cap line of the memory panel (`index.tsv` counts
   the searches). In Fig 3 A it is a label without an x that names the engine ("Sage: out of memory"), under each
   category with such a run, on three lines when one line is wider than the category. A label in such a stacked form
-  has its lines closer (line spacing 1.0) than one-line text.
+  has its lines closer (line spacing 1.0) than one-line text. In the bar figures FigS13 and Fig 1/FigS1 (class II)
+  it is the engine-colored x at the bottom of the empty bar slot, without a label, and one legend entry "Sage: out of
+  memory (200 GiB cap)" (owner, 2026-11-28).
 - Decision runs have no mark of their own (default 9): they are drawn as the other runs of their engine, with the
   same dots, bars and tick labels. In FigS4 and FigS5 their FDP is the shared mean ± SD, as for every run.
 - Engines side by side: a category dodges only the engines that have a row in it. So in an electron-based column
@@ -459,7 +530,8 @@ How the figures show special cases:
 - Every held-out category carries its grade letter, in a row labelled "grade". A panel that shares y with a labelled
   panel left of it (`fig_ids_counts_*` B) has no label of its own, although G8 gives every grade row one: in the gap
   between the panels it would seem to continue the row of A. Exceptions: Fig 1 and FigS1 have no grade word at all,
-  and Fig 2 and Fig 3 have no grade row (owner, 2026-11-28; the supplement's dataset table gives the grades).
+  Fig 2 and Fig 3 have no grade row, and the FigS13 headings (Fig 4 before) have no grade (owner, 2026-11-28; the
+  supplement's dataset table gives the grades).
 - Fig 2 draws no natural value (owner, 2026-11-28). From 2026-11-26 to 2026-11-28 it drew every natural value as an
   open diamond, also for the datasets with both designs. FigS4 still draws them.
 
@@ -469,21 +541,28 @@ Figure rules that differ from SPEC (FIGURES_CAMERA_READY.md section 8):
 - SPEC O8 (SPEC:438), O9 (SPEC:470), O11 (SPEC:540) and OPEN Q9 (SPEC:1016): decision runs are drawn as ordinary
   runs, not hatched (O8, O9) or as gray open markers (O11, Q9), and get no label (owner, 2026-11-28; DATASETS.md
   section 5, decisions of 2026-11-28).
-- SPEC 3.7: the new `fig_fdp_main`, the `main`/`supplement` folders and `index.tsv`.
+- SPEC 3.7: the new `fig_fdp_main`, the `main`/`supplement` folders and `index.tsv`. The SPEC's Fig 4
+  (`fig_immuno`, SPEC O9) is FigS13 since 2026-11-28 (owner): the main text has Fig 1-3, and Fig 1 and FigS1 draw
+  HLA class II.
 - SPEC O11: defaults 16-18 hold for the full `fig_fdp` (FigS4) only. Fig 2 shows the shuffled mean ± SD only, with
   no natural value, no decision run and no Arabidopsis value. A dataset with natural entrapment only has no column.
 - SPEC 3 "Grade everywhere" and O5 ("the grade letter under each held-out label"): Fig 1, FigS1, Fig 2 and Fig 3
-  have no grade row (owner, 2026-11-28). The supplement's dataset table gives the grades.
+  have no grade row, and FigS13 (Fig 4 before) has no grade in its headings (owner, 2026-11-28). The supplement's
+  dataset table gives the grades.
 - SPEC O3: `fig_ids_counts_*` has a geometric-mean line plus dots instead of grouped bars; the two panels share y.
   Fig 1 and FigS1 (`fig_ids_panels_*`) have grouped bars, as SPEC O3, but one panel per dataset with its own linear
-  y from 0, and the dots of the runs.
+  y from 0, and the dots of the runs. Their HLA class II panels draw ProSE and MSFragger over the samples both
+  counted, not R3 (Sage out of memory; owner, 2026-11-28, for this figure only), and the legend stands on top.
 - SPEC O5: the labels are words ("development +5.6%"; the figures call the tuning datasets development datasets,
   owner 2026-11-28), not L_T and L_H. The content is unchanged. FigS2 and FigS3 now have gray bars (D2
   alternative) and the level in the y label.
 - SPEC O8: the lead in % on an axis centered on 0, not the ratio; a two-level x (the class block, a dataset with
   several units named once, its ticks "fraction N").
 - SPEC O9: rows in the order of `IMMUNO_ORDER` (PXD058436 on top); "(published)" labels; the slot of ProSE's other
-  arrangement dropped when it is NA in every row (instead of "not run until it exists").
+  arrangement dropped when it is NA in every row (instead of "not run until it exists"). SPEC calls it Fig 4; it is
+  FigS13 since 2026-11-28 (owner). Headings without the grade; y label "peptides per sample at 1% FDR"; Sage's
+  out-of-memory searches as the green x without a label, with a legend entry (F4.2 said a vertical "out of memory"
+  label); the legend in two rows of four.
 - SPEC O10: labels, open bars, no alpha; the time is per sample.
 - SPEC O15: 7.0 x 4.45 in (no grade row); every missing value of the time axis a label without an x (also "Sage:
   out of memory"); "Sage: not run"; the immunopeptidomics block named "immunopeptidomics (per sample)".
@@ -567,7 +646,7 @@ Each line is the rule the code applies.
 6. The three-engine comparison gets a supplementary table plus Fig 1 and FigS1 (`fig_ids_panels`; owner, 2026-11-28), and no text number. `fig_ids_counts` is still drawn, without a paper number.
 7. Per-run and per-group tables are supplementary TSVs.
 8. Electron and immuno datasets get per-dataset values only, also listed in O3. A dataset with only decision runs gets no value.
-9. Decision runs appear in the per-run tables (`role` decision) and have no mark of their own in the figures (owner, 2026-11-28; DATASETS.md section 5): Fig 3, Fig 4, FigS4, FigS5, FigS8 and FigS10 draw them as any run; Fig 1, FigS1, FigS2, FigS3, Fig 2, FigS11, FigS12 and `fig_ids_counts` leave them out. They are excluded from every summary (FDP, timing and low_memory included, and FigS8's caption facts in `index.tsv`; `index.tsv` names no decision run), but kept inside batch groups. The one identification value that counts them is the sensitivity value `decision.lead_change_pp` with its direction (O27; DATASETS.md 4.6, amendment of 2026-11-28).
+9. Decision runs appear in the per-run tables (`role` decision) and have no mark of their own in the figures (owner, 2026-11-28; DATASETS.md section 5): Fig 3, FigS4, FigS5, FigS8, FigS10 and FigS13 (Fig 4 before) draw them as any run; Fig 1, FigS1, FigS2, FigS3, Fig 2, FigS11, FigS12 and `fig_ids_counts` leave them out. They are excluded from every summary (FDP, timing and low_memory included, and FigS8's caption facts in `index.tsv`; `index.tsv` names no decision run), but kept inside batch groups. The one identification value that counts them is the sensitivity value `decision.lead_change_pp` with its direction (O27; DATASETS.md 4.6, amendment of 2026-11-28).
 10. In the supplements, decision runs are listed per run and excluded from the summaries.
 11. Failures are never drawn as 0 or as "slow". Electron and immuno datasets get their own panels.
 12. Published references are read from `datasets/reference_ids.tsv` through `design.REFERENCE_MAP`: immuno and iPRG2015.

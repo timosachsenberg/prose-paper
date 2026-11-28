@@ -4,11 +4,14 @@
 PDFs no transparency, no stroke below 0.5 pt and no text below 6 pt (C2); skips for absent and header-only tables,
 stale files and copies removed; a contract mismatch as FAIL plus FigureError while the other figures are still
 drawn; missing values never drawn as 0; the panel figure of Fig 1 and FigS1 (one axes per dataset, no role words, the
-empty panel, its facts); the camera-ready rules of FigS2, FigS3 and Fig 2 (panel letters, words, one tick step, the
+empty panel, the class II panels with two engines and Sage's x, the legend on top, its facts); the camera-ready rules
+of FigS2, FigS3 and Fig 2 (panel letters, words, one tick step, the
 grey lead bars, Fig 2's shuffled check only, without a grade row and without a column for a natural-only dataset;
 Fig 3 without a grade row and with its immunopeptidomics block "per sample"); on every figure the renderer checks of FIGURES_CAMERA_READY.md C3 to C5
-(size, words, number format, page, overlaps, rotated spacing, y label height) and the panel letters; Fig 4's dropped
-empty slot, "Sage: not run" from O14 and the two fig_batch panels (C7); the spacing and open marks of FigS4, FigS9's
+(size, words, number format, page, overlaps, rotated spacing, y label height) and the panel letters; FigS13's (Fig 4
+until 2026-11-28) dropped empty slot, its headings without a grade, its out-of-memory x without a label and its
+legend entry, its "per sample" y label and its two-row legend; the paper numbers (Fig 1-3, FigS1-S13); "Sage: not
+run" from O14 and the two fig_batch panels (C7); the spacing and open marks of FigS4, FigS9's
 diamond beside its marker and the caption facts in index.tsv; the font variable SUMMARIZE_FONT_DIR; the small
 helpers. The fixture tables are written by fixtures/figures_make_tables.py (deterministic) over the unit layout
 of benchmarks/runs.tsv.
@@ -37,7 +40,7 @@ needs_matplotlib = unittest.skipUnless(HAVE_MATPLOTLIB, "matplotlib not installe
 
 # figure height in inches (width 7.0 in); PNG pixels at 300 dpi (FIGURES_CAMERA_READY.md section 2, C6)
 HEIGHT_IN = {
-    "fig_ids_panels_psm": 2.82, "fig_ids_panels_peptide": 2.82,
+    "fig_ids_panels_psm": 3.18, "fig_ids_panels_peptide": 3.18,
     "fig_overtuning_psm": 4.5, "fig_overtuning_peptide": 4.5, "fig_ids_counts_psm": 3.3,
     "fig_ids_counts_peptide": 3.3, "fig_electron": 4.6, "fig_immuno": 4.4, "fig_fdp": 5.0, "fig_fdp_main": 3.85,
     "fig_matched_fdp": 3.6, "fig_time_per_file": 4.45, "fig_batch": 4.4, "fig_scaling": 4.6, "fig_low_memory": 3.0,
@@ -391,11 +394,17 @@ class FiguresTest(unittest.TestCase):
         self.assertIn("points_B=samples", by_name["fig_ids_counts_psm"]["facts"])
         for name in ("fig_ids_panels_psm", "fig_ids_panels_peptide"):  # Fig 1 and FigS1: the facts of the caption
             facts = dict(f.split("=", 1) for f in by_name[name]["facts"].split("; "))
-            self.assertEqual(by_name[name]["tables"], "O03_three_runs,O14_coverage")
+            # O09_immuno_samples: the class II samples, drawn with ProSE and MSFragger (owner, 2026-11-28)
+            self.assertEqual(by_name[name]["tables"], "O03_three_runs,O09_immuno_samples,O14_coverage")
             self.assertEqual(sorted(facts), ["datasets", "dropped_runs", "empty_panels", "left_out", "level",
-                                             "points_class_I", "units", "units_per_dataset"])
+                                             "out_of_memory", "points_class_I", "points_class_II",
+                                             "two_engine_panels", "units", "units_per_dataset"])
             self.assertEqual(facts["empty_panels"], "pxd011695_HCD")  # the fixture has no R3 unit of it
             self.assertIn("pxd011695_HCD (not counted by all three engines)", facts["left_out"])
+            self.assertNotIn("classII", facts["left_out"])  # drawn now, with the two engines
+            self.assertEqual(facts["two_engine_panels"], "pxd058436_classII,pxd019643_classII")
+            self.assertEqual(facts["out_of_memory"],
+                             "Sage pxd058436_classII (3 samples), Sage pxd019643_classII (3 samples)")
         # no fact about the decision runs (owner, 2026-11-28): they have no mark of their own, the captions name none
         for r in rows:
             self.assertNotRegex(r["facts"], r"(^|; )(decision\w*|heldout_same_donor)=", r["code_name"])
@@ -404,14 +413,16 @@ class FiguresTest(unittest.TestCase):
         self.assertIn("arath_marks=open triangles", by_name["fig_fdp"]["facts"])
         self.assertIn("out_of_memory=Sage pxd058436_classII (3 samples), Sage pxd019643_classII (3 samples); ",
                       by_name["fig_immuno"]["facts"])
-        for name in ("fig_ids_panels_psm", "fig_ids_panels_peptide", "fig_ids_counts_psm", "fig_ids_counts_peptide",
-                     "fig_batch", "fig_fdp_main", "fig_fdp"):
+        for name in ("fig_ids_counts_psm", "fig_ids_counts_peptide", "fig_batch", "fig_fdp_main", "fig_fdp"):
             facts = dict(f.split("=", 1) for f in by_name[name]["facts"].split("; "))
             self.assertIn("pxd058436_classII (", facts["left_out"], name)
             if name != "fig_fdp":  # FigS4 draws the electron-based groups
                 self.assertIn("pxd011695_ETD (", facts["left_out"], name)
+        for name in ("fig_ids_panels_psm", "fig_ids_panels_peptide"):  # Fig 1, FigS1: no class II, the electron data
+            facts = dict(f.split("=", 1) for f in by_name[name]["facts"].split("; "))
+            self.assertIn("pxd011695_ETD (Sage not run)", facts["left_out"], name)
         infos = [m for lv, cid, m in report.lines if lv == "INFO" and m.startswith("index.tsv: ")]
-        self.assertEqual(infos, [f"index.tsv: {len(rows)} figure(s), main 4, other 2, supplement {len(rows) - 6}"])
+        self.assertEqual(infos, [f"index.tsv: {len(rows)} figure(s), main 3, other 2, supplement {len(rows) - 5}"])
         # the font line (D18): INFO with the file; a WARN only when the font is neither Arial nor Helvetica
         fonts = [FONT_LINE.match(m) for lv, cid, m in report.lines if lv == "INFO" and m.startswith("font: ")]
         self.assertEqual(len(fonts), 1)
@@ -554,8 +565,8 @@ class FiguresTest(unittest.TestCase):
                     self.assertEqual(len([p for p in ax.patches if isinstance(p, Rectangle)]), 6)
                     marks = [ln for ln in ax.lines if ln.get_marker() == "x"]
                     self.assertEqual(len(marks), 3)
-                    texts = [t.get_text() for t in ax.texts]
-                    self.assertEqual(texts.count("out of memory"), 3)
+                    # the x without a label: the legend names it (owner, 2026-11-28)
+                    self.assertFalse([t for t in ax.texts if "memory" in t.get_text()])
             finally:
                 plt.close(fig)
             # O15: failed_memory as x on the 200 GiB cap of the memory panel, never a point at the top of the time
@@ -657,19 +668,26 @@ class FiguresTest(unittest.TestCase):
     @needs_matplotlib
     def test_ids_panels_one_axes_per_dataset_without_role_words(self):
         """Fig 1 and FigS1 (fig_ids_panels, owner 2026-11-28): one axes per dataset of design.FIGURE_ORDER and per
-        class I group of IMMUNO_ORDER, titled in that order; no panel letters; no text names a role (tuning,
-        development, held-out, grade, decision); per panel three bars in the engine colours, each the geometric
-        mean of the R3 units in thousands, a dot per unit, a linear y from 0; C3-C5 clean. A dataset without an R3
-        unit (the fixture has none of pxd011695_HCD; the edited tables none of hfx) is an empty panel with "not
-        counted by all three engines" and no x, named in empty_panels and left_out (with the engine reason of
-        O03_three_datasets when it has one); a unit outside R3 is named in dropped_runs, with the reason."""
+        class I and class II group of IMMUNO_ORDER (class II next to its class I), titled in that order; no panel
+        letters; no text names a role (tuning, development, held-out, grade, decision); per panel three bars in the
+        engine colours, each the geometric mean of the R3 units in thousands, a dot per unit, a linear y from 0; C3-C5
+        clean. A class II panel (Sage out of memory on every sample: no R3 unit) has the bars of ProSE and MSFragger
+        over the non-decision samples of O09_immuno_samples, their dots, and Sage's x at the bottom of its empty slot
+        without a label; the legend, on top above every panel, names it "Sage: out of memory (200 GiB cap)". A
+        dataset without an R3 unit (the fixture has none of pxd011695_HCD; the edited tables none of hfx) is an empty
+        panel with "not counted by all three engines" and no x, named in empty_panels and left_out (with the engine
+        reason of O03_three_datasets when it has one); a unit outside R3 is named in dropped_runs, with the reason."""
         from matplotlib.colors import to_hex
         from matplotlib.patches import Rectangle
         plt = self.pyplot()
-        shown = list(figures.D.FIGURE_ORDER) + [g for g in figures.D.IMMUNO_ORDER if g.endswith("classI")]
+        shown = list(figures.D.FIGURE_ORDER) + list(figures.D.IMMUNO_ORDER)
+        class_ii = [g for g in shown if g.endswith("classII")]
         role = re.compile(r"tuning|tuned|development|held-out|heldout|grade|decision", re.I)
         colours = [to_hex(figures.D.COLOUR[e]) for e in figures.D.ENGINES]
         o03 = figures.Tables(FX).read("O03_three_runs")[1]
+        o09 = figures.Tables(FX).read("O09_immuno_samples")[1]
+        oom = figures.VOCAB["engine_out_of_memory_cap"].format("Sage", figures.D.CAP_GIB)
+        self.assertEqual(oom, "Sage: out of memory (200 GiB cap)")
         with plt.rc_context(figures.rc_params()):
             for level in ("psm", "peptide"):
                 fig, _ = figures.fig_ids_panels(plt, figures.Tables(FX), level)
@@ -686,11 +704,36 @@ class FiguresTest(unittest.TestCase):
                     self.assertIn(figures.VOCAB["ids_thousands"].format(figures.LEVEL_UNIT[level]), texts)
                     self.assertIn(figures.VOCAB["gmean_runs"], texts)
                     self.assertIn(figures.VOCAB["run_pooled"], texts)
+                    self.assertIn(oom, texts)
+                    # the legend on top: above every panel title and block name, inside the page
+                    renderer = fig.canvas.get_renderer()
+                    leg = fig.legends[0].get_window_extent(renderer)
+                    tops = [ax.title.get_window_extent(renderer).y1 for ax in fig.axes]
+                    tops += [t.get_window_extent(renderer).y1 for t in fig.texts if t.get_rotation() == 0]
+                    self.assertGreater(leg.y0, max(tops))
+                    self.assertLessEqual(leg.y1, fig.bbox.y1)
+                    self.assertEqual(len({round(t.get_window_extent(renderer).y0)
+                                          for t in fig.legends[0].get_texts()}), 2)  # two rows
                     for g, ax in zip(shown, fig.axes):
-                        vals = [[float(r[e]) for e in figures.D.ENGINES] for r in o03
-                                if r["group"] == g and r["level"] == level]
                         bars = [p for p in ax.patches if isinstance(p, Rectangle)]
                         dots = [ln for ln in ax.lines if ln.get_marker() == "o"]
+                        if g in class_ii:  # ProSE and MSFragger over the samples both counted; Sage's x, no label
+                            vals = [[float(r["prose_main"]), float(r["msfragger"])] for r in o09
+                                    if r["group"] == g and r["level"] == level and r["role"] != "decision"]
+                            self.assertTrue(vals, g)
+                            self.assertEqual([to_hex(p.get_facecolor()) for p in bars], [colours[0], colours[2]], g)
+                            for j, p in enumerate(bars):
+                                gm = math.exp(sum(math.log(v[j]) for v in vals) / len(vals)) / 1000
+                                self.assertAlmostEqual(p.get_height(), gm, places=9)
+                            self.assertEqual([len(ln.get_xdata()) for ln in dots], [len(vals)] * 2, g)
+                            xs = [ln for ln in ax.lines if ln.get_marker() == "x"]
+                            self.assertEqual([(list(ln.get_xdata()), list(ln.get_ydata()), to_hex(ln.get_color()))
+                                              for ln in xs], [([1], [0.0], colours[1])], g)
+                            self.assertEqual(list(ax.texts), [], g)
+                            self.assertEqual(ax.get_title(loc="center").split("\n")[-1], "HLA class II")
+                            continue
+                        vals = [[float(r[e]) for e in figures.D.ENGINES] for r in o03
+                                if r["group"] == g and r["level"] == level]
                         self.assertEqual([ln for ln in ax.lines if ln.get_marker() == "x"], [], g)
                         if g == "pxd011695_HCD":
                             self.assertEqual((vals, bars, dots), ([], [], []))
@@ -706,9 +749,12 @@ class FiguresTest(unittest.TestCase):
                     facts = fig.facts
                     self.assertEqual((facts["level"], facts["datasets"], facts["empty_panels"], facts["dropped_runs"]),
                                      (level, len(shown) - 1, "pxd011695_HCD", "none"))
-                    self.assertEqual(facts["units"], sum(1 for r in o03 if r["level"] == level and r["group"] in shown))
+                    self.assertEqual(facts["units"], sum(1 for r in o03 if r["level"] == level and r["group"] in shown)
+                                     + sum(1 for r in o09 if r["level"] == level and r["group"] in class_ii
+                                           and r["role"] != "decision"))
                     self.assertEqual(facts["units_per_dataset"], "2 to 3")
                     self.assertTrue(facts["points_class_I"].startswith("samples"))
+                    self.assertEqual(facts["points_class_II"], facts["points_class_I"])
                 finally:
                     plt.close(fig)
             # no R3 unit of hfx, one UPS1 control unit without a Sage count (O03_three_runs has only R3 units: such a
@@ -746,6 +792,46 @@ class FiguresTest(unittest.TestCase):
                                                         "memory)")
             finally:
                 plt.close(fig)
+            # class II: a decision sample is left out (as in R3) and a sample drawn with the two engines is not a
+            # dropped run, although O03_three_datasets names it; without O09_immuno_samples, or with a Sage value in
+            # the group, class II is an empty panel as any dataset without an R3 unit, with no x and no legend entry
+            two = os.path.join(self.tmp, "two")
+            copy_tables(two, edit=lambda name, text: edit_columns(
+                text, lambda r: {"role": "decision"} if r["sample"] == "pxd019643_DN13_Tongue_classII" else {})
+                if name == "O09_immuno_samples" else text)
+            with open(os.path.join(two, "O03_three_datasets.tsv"), "w", encoding="utf-8", newline="") as f:
+                f.write("level\tgroup\tn_used\tnote\n"
+                        "psm\tpxd058436_classII\t0\tdropped: no run in the set (DS:897); "
+                        "pxd058436_DN05_Thyroid_classII sage:failed_memory\n")
+            fig, _ = figures.fig_ids_panels(plt, figures.Tables(two), "psm")
+            try:
+                ax = fig.axes[shown.index("pxd019643_classII")]
+                self.assertEqual([len(ln.get_xdata()) for ln in ax.lines if ln.get_marker() == "o"], [2] * 2)
+                self.assertEqual(fig.facts["dropped_runs"], "none")
+                self.assertIn("Sage pxd019643_classII (2 samples)", fig.facts["out_of_memory"])
+            finally:
+                plt.close(fig)
+            no_o09 = os.path.join(self.tmp, "no_o09")
+            copy_tables(no_o09, drop=("O09_immuno_samples",))
+            with_sage = os.path.join(self.tmp, "with_sage")
+            copy_tables(with_sage, edit=lambda name, text: edit_columns(
+                text, lambda r: {"sage": "100", "sage_status": "ok"} if r["sample"] == "pxd058436_DN05_Thyroid_classII"
+                else {}) if name == "O09_immuno_samples" else text)
+            for folder, empty in ((no_o09, class_ii), (with_sage, ["pxd058436_classII"])):
+                fig, _ = figures.fig_ids_panels(plt, figures.Tables(folder), "psm")
+                try:
+                    figures.finish(fig)
+                    self.assertEqual(len(fig.axes), len(shown))
+                    for g in empty:
+                        ax = fig.axes[shown.index(g)]
+                        self.assertEqual([t.get_text() for t in ax.texts], [figures.VOCAB["not_counted_all_panel"]])
+                        self.assertEqual([ln for ln in ax.lines if ln.get_marker() == "x"], [])
+                        self.assertIn(f"{g} (not counted by all three engines)", fig.facts["left_out"])
+                    self.assertEqual(fig.facts["empty_panels"], ",".join(["pxd011695_HCD"] + empty))
+                    words = [t.get_text() for t in fig.legends[0].get_texts()]
+                    self.assertEqual(oom in words, len(empty) < len(class_ii))
+                finally:
+                    plt.close(fig)
 
     @needs_matplotlib
     def test_fdp_main_shuffled_only_no_grade_natural_only_left_out(self):
@@ -1263,8 +1349,8 @@ class FiguresTest(unittest.TestCase):
     def test_marks_beside_bars_legends_and_caption_facts(self):
         """FigS9: the natural diamond NATURAL_BESIDE_PT right of its arm marker (off its SD bar) and under it; the
         legend handles of the diamond and the arm shapes near the drawn size (G9); FigS5's legend names the mean +- SD
-        mark; the caption facts of Fig 3, Fig 4 and FigS8: the out-of-memory searches, the immuno memory note (only
-        when an immunopeptidomics point is drawn), the y scales of Fig 4, FigS8's identical counts and memory maxima
+        mark; the caption facts of Fig 3, FigS13 and FigS8: the out-of-memory searches, the immuno memory note (only
+        when an immunopeptidomics point is drawn), the y scales of FigS13, FigS8's identical counts and memory maxima
         over the samples that are not decision samples (as lowmem.identical_all), and no decision fact; the narrow
         out-of-memory label of Fig 3 with lines closer than matplotlib's default."""
         from matplotlib.collections import LineCollection
@@ -1387,10 +1473,10 @@ class FiguresTest(unittest.TestCase):
 
     @needs_matplotlib
     def test_decision_runs_have_no_mark(self):
-        """Decision runs have no mark of their own (owner, 2026-11-28): Fig 3, Fig 4, FigS4, FigS5, FigS8 and FigS10
+        """Decision runs have no mark of their own (owner, 2026-11-28): Fig 3, FigS13, FigS4, FigS5, FigS8 and FigS10
         draw the fixture's decision rows exactly as the same rows with role 'heldout' (the same lines and markers,
         bars, error bars, texts, tick labels and legend); FigS4 and FigS5 draw the shared mean +- SD of every run with
-        one, decision runs included (O11 has it for them: fdp.shared_stems has no decision rule); the bars of Fig 4
+        one, decision runs included (O11 has it for them: fdp.shared_stems has no decision rule); the bars of FigS13
         and FigS8 are in an engine colour or white."""
         from matplotlib.colors import to_hex
         from matplotlib.patches import Rectangle
@@ -1544,8 +1630,9 @@ class FiguresTest(unittest.TestCase):
 
     @needs_matplotlib
     def test_immuno_drops_the_empty_slot(self):
-        """Fig 4 (F4.2, D7): with prose_other NA in every row three bars per sample (offsets -0.16, 0, 0.16) and the
-        legend entry "ProSE"; with values four bars, the main arrangement filled and the other one open (G7)."""
+        """FigS13, Fig 4 until 2026-11-28 (F4.2, D7): with prose_other NA in every row three bars per sample (offsets
+        -0.16, 0, 0.16) and the legend entry "ProSE"; with values four bars, the main arrangement filled and the other
+        one open (G7)."""
         plt = self.pyplot()
         from matplotlib.patches import Rectangle
         tables_dir = os.path.join(self.tmp, "tables")
@@ -1573,6 +1660,78 @@ class FiguresTest(unittest.TestCase):
                     self.assertEqual("slot dropped" in info, n_bars == 3)
                 finally:
                     plt.close(fig)
+
+    @needs_matplotlib
+    def test_immuno_plain_headings_oom_marks_and_legend(self):
+        """FigS13 (owner, 2026-11-28; Fig 4 before): headings "<dataset>, <instrument>" without a grade; the y label
+        "peptides per sample at 1% FDR" (column 1 only); a search stopped by the memory cap is the engine-coloured x at the bottom
+        of its empty slot, without a label, named by one legend entry "Sage: out of memory (200 GiB cap)" (Fig 3's
+        words) whose x is drawn as the panels' x; the legend in two rows of four, "local FDR" only on the MHCquant
+        1.5.1 marker, every published marker kept; the out_of_memory fact stays. Without such a search there is no
+        such entry."""
+        plt = self.pyplot()
+        sage = figures.D.COLOUR["sage"]
+        entry = figures.VOCAB["engine_out_of_memory_cap"].format("Sage", figures.D.CAP_GIB)
+        self.assertEqual(entry, "Sage: " + figures.VOCAB["out_of_memory_cap"].format(figures.D.CAP_GIB))
+        self.assertEqual(entry, "Sage: out of memory (200 GiB cap)")
+        published = ["MHCquant2 (published)", "FragPipe (published)", "PEAKS (published)",
+                     "MHCquant 1.5.1 (published, local FDR)"]
+        with plt.rc_context(figures.rc_params()):
+            fig, _ = figures.fig_immuno(plt, figures.Tables(FX))
+            try:
+                figures.finish(fig)
+                texts = self.assert_camera_ready_texts(fig)
+                self.assertFalse([t for t in texts if "grade" in t.lower()])
+                groups = ("pxd058436_classI", "pxd058436_classII", "pxd019643_classI", "pxd019643_classII")
+                self.assertEqual([ax.get_title(loc="left") for ax in fig.axes],
+                                 [f"{figures.D.display(g)}, {figures.D.instrument(g)}" for g in groups])
+                ylabels = [ax.get_ylabel().replace("\n", " ") for ax in fig.axes]
+                self.assertEqual(ylabels, ["peptides per sample at 1% FDR", "", "peptides per sample at 1% FDR", ""])
+                renderer = fig.canvas.get_renderer()
+                for ax in fig.axes:
+                    self.assertFalse([t for t in ax.texts if "memory" in t.get_text()])  # no label in a slot
+                    if "class II" not in ax.get_title(loc="left"):
+                        self.assertEqual([ln for ln in ax.lines if ln.get_marker() == "x"], [])
+                        continue
+                    xs = [ln for ln in ax.lines if ln.get_marker() == "x"]
+                    self.assertEqual(len(xs), 3)
+                    for ln in xs:  # at the bottom of Sage's slot (offset 0 of three bars), in Sage's colour
+                        self.assertEqual(list(ln.get_ydata()), [0.0])
+                        self.assertAlmostEqual(ln.get_xdata()[0] - round(ln.get_xdata()[0]), 0.0)
+                        self.assertEqual(ln.get_color(), sage)
+                leg = fig.legends[0]
+                words = [t.get_text() for t in leg.get_texts()]
+                self.assertEqual(sorted(words), sorted(["ProSE", "Sage", "MSFragger", entry] + published))
+                self.assertEqual([w for w in words if "local FDR" in w], [published[-1]])
+                rows = {round(t.get_window_extent(renderer).y0) for t in leg.get_texts()}
+                self.assertEqual(len(rows), 2)  # two rows of four: the bars and the x, the published markers
+                first = [t.get_text() for t in leg.get_texts()
+                         if round(t.get_window_extent(renderer).y0) == max(rows)]
+                self.assertEqual(sorted(first), sorted(["ProSE", "Sage", "MSFragger", entry]))
+                handle = dict(zip(words, leg.legend_handles))[entry]
+                drawn = next(ln for ln in fig.axes[1].lines if ln.get_marker() == "x")
+                self.assertEqual((handle.get_marker(), handle.get_color()), ("x", sage))
+                self.assertEqual((handle.get_markersize(), handle.get_markeredgewidth()),
+                                 (drawn.get_markersize(), drawn.get_markeredgewidth()))
+                self.assertLessEqual(leg.get_window_extent(renderer).width, fig.bbox.width)
+                self.assertEqual(fig.facts["out_of_memory"],
+                                 "Sage pxd058436_classII (3 samples), Sage pxd019643_classII (3 samples)")
+            finally:
+                plt.close(fig)
+            # no search stopped by the cap: no x, no entry, no fact
+            tables_dir = os.path.join(self.tmp, "tables")
+            copy_tables(tables_dir, edit=lambda name, text: edit_columns(
+                text, lambda r: {"sage": r["msfragger"], "sage_status": "ok"} if r["group"].endswith("classII")
+                else {}) if name == "O09_immuno_samples" else text)
+            fig, _ = figures.fig_immuno(plt, figures.Tables(tables_dir))
+            try:
+                figures.finish(fig)
+                words = [t.get_text() for t in fig.legends[0].get_texts() if t.get_text()]
+                self.assertEqual(sorted(words), sorted(["ProSE", "Sage", "MSFragger"] + published))
+                self.assertEqual([ln for ax in fig.axes for ln in ax.lines if ln.get_marker() == "x"], [])
+                self.assertEqual(fig.facts["out_of_memory"], "none")
+            finally:
+                plt.close(fig)
 
     @needs_matplotlib
     def test_sage_not_run_and_batch_panels(self):
@@ -1845,8 +2004,8 @@ class FiguresTest(unittest.TestCase):
 
     @needs_matplotlib
     def test_left_out_groups_shared_rows_and_one_grade_label(self):
-        """index.tsv names what Fig 4, fig_ids_counts and FigS6 leave out or mark missing, with the reason (the
-        caption must say it): Fig 4's out-of-memory samples, fig_ids_counts's class II groups (the engine reason of
+        """index.tsv names what FigS13, fig_ids_counts and FigS6 leave out or mark missing, with the reason (the
+        caption must say it): FigS13's out-of-memory samples, fig_ids_counts's class II groups (the engine reason of
         O03_three_datasets, else 'not counted by all three engines') and electron-based datasets ('Sage not run' from
         O14), FigS6's one-file datasets and pooled samples. fig_ids_counts B shares y with A and has no "grade" label
         of its own. FigS9 A and B share one y range. FigS4 asks the caption to say what the triangles are."""
@@ -2051,10 +2210,10 @@ class FiguresTest(unittest.TestCase):
         for folder, stem in figures.PAPER_FIGURES.values():
             self.assertRegex(f"{stem}.pdf", figures.PAPER_COPY)
         main = sorted(stem for folder, stem in figures.PAPER_FIGURES.values() if folder == "main")
-        self.assertEqual([s.split("_")[0] for s in main], ["Fig1", "Fig2", "Fig3", "Fig4"])
+        self.assertEqual([s.split("_")[0] for s in main], ["Fig1", "Fig2", "Fig3"])  # Fig 4 folded (2026-11-28)
         supplement = sorted((int(stem.split("_")[0][4:]), stem) for folder, stem in figures.PAPER_FIGURES.values()
                             if folder == "supplement")
-        self.assertEqual([n for n, _ in supplement], list(range(1, 13)))  # FigS1-S12, no gap
+        self.assertEqual([n for n, _ in supplement], list(range(1, 14)))  # FigS1-S13, no gap
         # the numbering of 2026-11-28: Fig 1 and FigS1 the panel figure, FigS2 and FigS3 the lead figures
         self.assertEqual({k: figures.paper_name(k)[2] for k in ("fig_ids_panels_psm", "fig_ids_panels_peptide",
                                                                 "fig_overtuning_psm", "fig_overtuning_peptide")},
@@ -2064,7 +2223,12 @@ class FiguresTest(unittest.TestCase):
                           "fig_overtuning_peptide": "FigS3_overtuning_peptide"})
         self.assertEqual((figures.CAPTION_KEYS["fig_overtuning_psm"], figures.CAPTION_KEYS["fig_overtuning_peptide"]),
                          ("F1.3", "S1,F1.3"))
-        # the panel titles have the words of the display names (the class I panels add "HLA")
+        # Fig 4 folded into Fig 1 and the supplement (owner, 2026-11-28): fig_immuno is FigS13, appended after the
+        # last FigS (no other figure renumbered), with the caption items of F4.3 and F4.5
+        self.assertEqual(figures.paper_name("fig_immuno"), ("supplement", "FigS13", "FigS13_immunopeptidomics"))
+        self.assertEqual(list(figures.PAPER_FIGURES)[-1], "fig_immuno")  # index.tsv: after FigS12
+        self.assertEqual(figures.CAPTION_KEYS["fig_immuno"], "F4.3,F4.5")
+        # the panel titles have the words of the display names (the class I and II panels add "HLA")
         for g, text in figures.PANEL_TITLES.items():
             self.assertEqual(text.replace("\n", " ").replace("HLA ", ""), figures.D.display(g), g)
         self.assertEqual(figures.note_units("dropped: no run in the set (DS:897); u_1 sage:failed_memory; u_2 zero"),

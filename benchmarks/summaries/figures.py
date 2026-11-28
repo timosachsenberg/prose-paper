@@ -7,7 +7,8 @@ tables.read_table, never the raw inputs, so `summarize.py --figures-only` can ru
 Figure index (SPEC 3.7) and the tables each figure reads
   fig_ids_panels_psm / _peptide  O3       O03_three_runs (R3 units), O03_three_datasets (optional: the excluded
                                           units and the reasons), O14_coverage (optional): Fig 1 / FigS1, one small
-                                          panel per dataset (owner, 2026-11-28)
+                                          panel per dataset (owner, 2026-11-28); O09_immuno_samples (optional): the
+                                          HLA class II samples, drawn with ProSE and MSFragger (Sage out of memory)
   fig_overtuning_psm / _peptide  O5 / O7  O04_overtuning_<level>_datasets and _sides; run points from
                                           O04_overtuning_<level>_runs (OT's rows: engine side dataset run ratio
                                           dataset_value) when written, else the used runs of O02_pairs_runs (C6b checks
@@ -15,7 +16,7 @@ Figure index (SPEC 3.7) and the tables each figure reads
   fig_ids_counts_psm / _peptide  O3       O03_three_runs (R3 units); drawn, but no paper number since 2026-11-28
   fig_electron                   O8       O08_electron_runs; FDP of the shared realizations from O11_fdp_runs (the own
                                           values of O08 only when O11_fdp_runs is absent, labelled)
-  fig_immuno                     O9       O09_immuno_samples (level peptide, DS:625)
+  fig_immuno                     O9       O09_immuno_samples (level peptide, DS:625); FigS13 (Fig 4 until 2026-11-28)
   fig_fdp                        O11+O12  O11_fdp_runs; arath from O12_fdp_arath where O11_fdp_runs has none
   fig_fdp_main                   O11      O11_fdp_runs: the slim main-text version of fig_fdp (tryptic datasets,
                                           shuffled mean +- SD per run only; natural values in fig_fdp)
@@ -57,14 +58,17 @@ Common rules (SPEC 3 "Figures", "Grade everywhere"; the camera-ready rules G1-G1
   value in the figure's own table), one label "Sage: not run" without an x stands under the run of such categories
   (G15), on two lines when one line is wider than the run. Fig 2 gives a dataset with natural entrapment only, which
   has no shuffled value to draw, no column at all; index.tsv names it (natural_only, left_out; owner, 2026-11-28).
+  FigS13 (fig_immuno) and the class II panels of Fig 1 and FigS1 mark a search stopped by the memory cap by the
+  engine-coloured x at the bottom of its empty bar slot, without a label; one legend entry names it ("Sage: out of
+  memory (200 GiB cap)"; owner, 2026-11-28).
 - Dodge: in Fig 3, FigS4 and FigS6 the engines side by side in a category are the engines with a row there (no empty
   slot where Sage has no run); the FDP columns of Fig 2 and FigS4 dodge less when an engine has fewer than 3 runs
   (fdp_dodge); FigS9 puts each arm at one x in all four rows.
 - Every held-out category label carries its grade letter: a row of grade letters directly under the axis, labelled
   "grade" at its left (SPEC O5: "the grade letter under each held-out label"); tuning datasets have none (grade '-').
   Exceptions: fig_ids_panels (Fig 1, FigS1) has no grade, development or held-out word at all, and fig_fdp_main
-  (Fig 2) and fig_time_per_file (Fig 3) have no grade row; the supplement's dataset table gives the grades (owner,
-  2026-11-28).
+  (Fig 2) and fig_time_per_file (Fig 3) have no grade row, and fig_immuno (FigS13) has no grade in its panel
+  headings; the supplement's dataset table gives the grades (owner, 2026-11-28).
 - Block names come from BLOCK_NAME. Exception: Fig 3 names its immunopeptidomics block "immunopeptidomics (per
   sample)", on two lines, as a point there is one search of a pooled sample (owner, 2026-11-28). FigS4 and FigS6
   have no immunopeptidomics block, and FigS8's x axis names the samples and its y label says "per sample".
@@ -214,7 +218,11 @@ VOCAB = {
     "one_percent": "1% FDR threshold", "sage_not_run": "Sage: not run", "sage_not_run_narrow": "Sage:\nnot run",
     "ids": "{} at 1% FDR",  # PSMs, peptides
     "ids_thousands": "{} at 1% FDR (thousands)",  # fig_ids_panels: PSMs, peptides
-    "run_pooled": "run (class I: pooled sample)",  # fig_ids_panels: a class I dot is one sample of pooled runs
+    # fig_immuno (FigS13): a bar is one search of a pooled sample (owner, 2026-11-28; as Fig 3's "(per sample)"); the
+    # long form on two lines where one line is taller than the panel (fit_ylabel)
+    "ids_per_sample": "{} per sample at 1% FDR", "ids_per_sample_long": "{} per sample\nat 1% FDR",
+    # fig_ids_panels: a class I or class II dot is one sample of pooled runs (class II drawn since 2026-11-28)
+    "run_pooled": "run (class I and II: pooled sample)",
     "lead_over": "{} lead over\n{} (%)",  # 100 x (ratio - 1); always a lead, never a raw ratio
     "lead_over_long": "{}\nlead over\n{} (%)",  # the same where two lines are taller than the panel (fit_ylabel)
     "lead_level_over": "{} lead in {} over\n{} (%)",  # fig_overtuning: ProSE, PSMs or peptides, comparator
@@ -241,6 +249,9 @@ VOCAB = {
     "not_counted_all_narrow": "not counted by\nall three engines", "no_sample": "no sample in the table",
     "not_counted_all_panel": "not counted\nby all three\nengines",  # the empty panel of fig_ids_panels
     "engine_out_of_memory": "{}: out of memory", "engine_out_of_memory_narrow": "{}:\nout of\nmemory",
+    # the legend entry (FigS13, Fig 1, FigS1) of the engine-coloured x in an empty slot: Fig 3's out_of_memory_cap
+    # with the engine name ({} = engine, cap in GiB)
+    "engine_out_of_memory_cap": "{}: out of memory ({} GiB cap)",
     # Fig 3: the immunopeptidomics block name ({} = BLOCK_NAME). A point there is one search of a pooled sample;
     # the caption says the rest. Two lines: one line (about 100 pt) is wider than the block (about 66 pt)
     "block_per_sample": "{}\n(per sample)",
@@ -1669,26 +1680,29 @@ def fig_ids_counts(plt, tabs, level):
 # fig_ids_panels, in inches: page margins (left: room for the y label), room for a panel's tick labels left of its axes,
 # the space between one panel's axes and the next panel's tick labels, the extra space between blocks; from the top of
 # a row: the block name, its rule (rule_in from the row top), the panel titles (up to three lines), the axes, the room
-# under them; the space between the rows and under row 2. Row 1 (IDS_ROW1_BLOCKS) sets the panel width.
-PANELS = dict(left=0.30, right=0.08, ticks=0.18, pad=0.04, gap=0.13, top=0.04, block=0.14, rule=0.12, title=0.34,
-              axes=0.80, below=0.05, row_gap=0.10, bottom=0.02, ylabel_x=0.03)
-PANELS_HEIGHT = round(PANELS["top"] + 2 * (PANELS["block"] + PANELS["title"] + PANELS["axes"] + PANELS["below"])
-                      + PANELS["row_gap"] + PANELS["bottom"], 6)  # 2.82 in
-IDS_ROW1_BLOCKS = ("IT", "OT")  # row 1: ion trap and Orbitrap; row 2: Astral, timsTOF, immunopeptidomics, the legend
+# under them; the space between the rows and under row 2. Row 1 (IDS_ROW1_BLOCKS) sets the panel width. legend: the
+# band above row 1 for the two-row legend on top (owner, 2026-11-28: with the class II panels row 2 has no room left
+# for the side legend; about 5 pt clear of the block names), so the figure is 0.36 in taller than the 2.82 in before
+PANELS = dict(left=0.30, right=0.08, ticks=0.18, pad=0.04, gap=0.13, top=0.04, legend=0.36, block=0.14, rule=0.12,
+              title=0.34, axes=0.80, below=0.05, row_gap=0.10, bottom=0.02, ylabel_x=0.03)
+PANELS_HEIGHT = round(PANELS["top"] + PANELS["legend"] + PANELS["row_gap"] + PANELS["bottom"]
+                      + 2 * (PANELS["block"] + PANELS["title"] + PANELS["axes"] + PANELS["below"]), 6)  # 3.18 in
+IDS_ROW1_BLOCKS = ("IT", "OT")  # row 1: ion trap and Orbitrap; row 2: Astral, timsTOF, immunopeptidomics
 # bar width (category), half spread of the run dots (category; 2.3 pt apart at 3 runs, as the 2.6 pt RUN_DOT nearly
-# touch), headroom over the highest bar or dot, legend handle length (font sizes: 8.4 pt, so the side legend fits)
-PANELS_BAR, PANELS_SPREAD, PANELS_HEADROOM, PANELS_HANDLE_LENGTH = 0.72, 0.27, 1.12, 1.2
+# touch), headroom over the highest bar or dot
+PANELS_BAR, PANELS_SPREAD, PANELS_HEADROOM = 0.72, 0.27, 1.12
 PANELS_TICK_CLEAR_PT = 5.0  # the highest y tick at least this far under the top of its axes (ids_panel)
 # panel titles: the display name (design.DISPLAY_NAME) broken into lines of at most about 12 characters, so that the
-# titles of neighbouring panels do not touch; the class I panels name the HLA class (a test checks that the words are
-# the display name's)
+# titles of neighbouring panels do not touch; the class I and class II panels name the HLA class (a test checks that
+# the words are the display name's)
 PANEL_TITLES = {
     "lumos_tmt": "Lumos CID\nTMT6", "ups1_control": "UPS1\ncontrol", "pxd042233_lumos_cid": "PXD042233\nLumos CID",
     "pxd011695_HCD": "PXD011695\nHCD", "lumos_lfq": "Lumos\nHCD LFQ", "eclipse_tmtpro": "Exploris 480\nTMTpro",
     "hela_qe_hf": "HeLa Q\nExactive HF", "hela_exploris480": "HeLa\nExploris 480", "astral_s1": "Astral\nset S1",
     "astral_250pg": "Astral\n250 pg", "tims_plasma": "timsTOF HT\nplasma", "ultra2_s2": "timsTOF\nUltra 2\nset S2",
     "ultra2_hye": "timsTOF\nUltra 2\nHYE", "pxd058436_classI": "PXD058436\nHLA class I",
-    "pxd019643_classI": "PXD019643\nHLA class I",
+    "pxd019643_classI": "PXD019643\nHLA class I", "pxd058436_classII": "PXD058436\nHLA class II",
+    "pxd019643_classII": "PXD019643\nHLA class II",
 }
 
 
@@ -1711,18 +1725,24 @@ def note_units(note):
     return out
 
 
-def ids_panel(ax, vals):
+def ids_panel(ax, vals, stopped=()):
     """One dataset's panel of fig_ids_panels: per engine a bar (geometric mean over the units, in thousands) in the
     engine colour and the units as RUN_DOT dots spread +-PANELS_SPREAD; its own linear y from 0 (G10: about 4 ticks of
-    1, 2, 2.5 or 5 x 10^k)."""
+    1, 2, 2.5 or 5 x 10^k). An engine of stopped (stopped by the memory cap: HLA class II, Sage) has no bar and no
+    dot, only its engine-coloured x at the bottom of its empty slot, without a label (as FigS13's)."""
     from matplotlib import ticker
     top = 0.0
+    marks = Marks(ax)
     for j, e in enumerate(D.ENGINES):
+        if e in stopped:
+            marks.add(j, "", D.COLOUR[e])
+            continue
         col = [v[j] / 1000.0 for v in vals]
         gm = math.exp(math.fsum(math.log(v) for v in col) / len(col))
         ax.bar(j, gm, width=PANELS_BAR, color=D.COLOUR[e], lw=0, zorder=2)
         ax.plot([j + o for o in spread(len(col), PANELS_SPREAD)], col, ls="none", zorder=3, **RUN_DOT)
         top = max([top, gm] + col)
+    marks.draw(mode="slot")
     hi = top * PANELS_HEADROOM
     ticks = [v for v in ticker.MaxNLocator(nbins=4, steps=[1, 2, 2.5, 5, 10], min_n_ticks=3).tick_values(0.0, hi)
              if 0.0 <= v <= hi * (1 + 1e-9)]
@@ -1735,20 +1755,53 @@ def ids_panel(ax, vals):
     ax.yaxis.set_major_formatter(ticker.FuncFormatter(lambda v, _: minus(f"{v:,g}")))
 
 
+def stopped_units(tabs, level, groups, engine="sage"):
+    """HLA class II in fig_ids_panels (owner, 2026-11-28; an exception to the R3 rule for this figure only): per group
+    of groups (without an R3 unit) whose engine searches all stopped at the memory cap (O09_immuno_samples, optional:
+    every non-decision sample of the level has no engine value and the state failed_memory), the samples that the
+    other engines all counted (accepted > 0; ProSE's count is prose_main, its main arrangement, as in O03). Decision
+    samples are left out, as in R3. Returns ({group: [[count or None per D.ENGINES], ...]}, {group: [samples drawn]},
+    {group: n samples stopped}); a group with a value of the engine, or without the table, is none of them."""
+    if not groups:
+        return {}, {}, {}
+    rows = tabs.optional("O09_immuno_samples", ("group", "sample", "role", "level", "prose_main", "sage",
+                                                "sage_status", "msfragger"))
+    units, samples, stopped = {}, {}, {}
+    for g in groups:
+        sub = [r for r in rows if r["group"] == g and r["level"] == level and r["role"] != "decision"]
+        if not sub or any(num(r[engine]) is not None or state_word(r[f"{engine}_status"]) != "failed_memory"
+                          for r in sub):
+            continue
+        for r in sub:
+            vals = [None if e == engine else num(r["prose_main" if e == "prose" else e]) for e in D.ENGINES]
+            if all(v is not None and v > 0 for e, v in zip(D.ENGINES, vals) if e != engine):
+                units.setdefault(g, []).append(vals)
+                samples.setdefault(g, []).append(r["sample"])
+        if g in units:
+            stopped[g] = len(sub)
+    return units, samples, stopped
+
+
 def fig_ids_panels(plt, tabs, level):
     """Fig 1 (psm) and FigS1 (peptide), owner 2026-11-28: the accepted identifications of the three engines as grouped
-    bars, one small panel per dataset. Panels: the 17 tryptic datasets of design.FIGURE_ORDER and the class I groups
-    of design.IMMUNO_ORDER, in analyzer blocks (ion trap and Orbitrap in row 1; Astral, timsTOF and
-    immunopeptidomics in row 2), each block named over a thin rule. A bar is the geometric mean over the dataset's R3
-    units (O03_three_runs: the runs all three engines counted, decision runs not among them), in thousands, in the
-    engine colour; the dots are the units (runs; class I: samples of pooled replicate runs). Each panel has its own
-    linear y from 0. The figure names no role: no development, held-out, grade or decision word anywhere.
-    A dataset without an R3 unit is an empty panel with "not counted by all three engines" (G15, no x) and is named in
-    left_out; nothing drops out silently. Exceptions, recorded in README: no panel letters (G4: a faceted figure of
-    19 like panels; the titles name them), and the legend stands in the free room right of row 2, not on top (G9).
-    7.0 x PANELS_HEIGHT in. index.tsv facts: level, datasets (with bars), units, units_per_dataset, points_class_I,
-    empty_panels, dropped_runs (units of a drawn dataset outside R3, with the reason) and left_out (the design groups
-    without bars: the electron-based groups, class II, an empty panel; the reason as fig_ids_counts)."""
+    bars, one small panel per dataset. Panels: the 17 tryptic datasets of design.FIGURE_ORDER and the HLA class I and
+    class II groups of design.IMMUNO_ORDER (class II next to its class I; owner, 2026-11-28), in analyzer blocks (ion
+    trap and Orbitrap in row 1; Astral, timsTOF and immunopeptidomics in row 2), each block named over a thin rule. A
+    bar is the geometric mean over the dataset's R3 units (O03_three_runs: the runs all three engines counted,
+    decision runs not among them), in thousands, in the engine colour; the dots are the units (runs; class I and II:
+    samples of pooled replicate runs). Each panel has its own linear y from 0. The figure names no role: no
+    development, held-out, grade or decision word anywhere. A class II group without an R3 unit whose Sage searches
+    all ran out of memory (stopped_units, O09_immuno_samples) is drawn with ProSE and MSFragger over the samples both
+    counted and Sage's x at the bottom of its empty slot, named by the legend entry "Sage: out of memory (200 GiB
+    cap)": an exception to the R3 rule for this figure only (owner, 2026-11-28; README). Any other dataset without an
+    R3 unit is an empty panel with "not counted by all three engines" (G15, no x) and is named in left_out; nothing
+    drops out silently. Exception to G4, recorded in README: no panel letters (a faceted figure of 21 like panels; the
+    titles name them). The legend stands on top in two rows (legend_rows: the engines, then the encodings), in the
+    band PANELS["legend"]. 7.0 x PANELS_HEIGHT in. index.tsv facts: level, datasets (with bars), units,
+    units_per_dataset, points_class_I, with class II drawn points_class_II, two_engine_panels and out_of_memory (the
+    Sage samples stopped by the cap per group), empty_panels, dropped_runs (units of a drawn dataset outside R3 and
+    not drawn, with the reason) and left_out (the design groups without bars: the electron-based groups, an empty
+    panel; the reason as fig_ids_counts)."""
     from matplotlib.lines import Line2D
     rows = tabs.need("O03_three_runs", ("group", "unit", "level") + D.ENGINES)
     rows = [r for r in rows if r["level"] == level]
@@ -1764,12 +1817,19 @@ def fig_ids_panels(plt, tabs, level):
         else:
             lacking = " and ".join(D.ENGINE_NAME[e] for e, v in zip(D.ENGINES, vals) if v is None or v <= 0)
             dropped[r["unit"]] = (r["group"], f"no count of {lacking}")
-    shown = list(D.FIGURE_ORDER) + [g for g in D.IMMUNO_ORDER if g.endswith("classI")]
+    # HLA class II next to class I (owner, 2026-11-28): Sage ran out of memory on every class II sample, so a class
+    # II group without an R3 unit is drawn with ProSE and MSFragger over the samples both counted and Sage's x
+    # (stopped_units; an exception to the R3 rule for this figure only, README)
+    shown = list(D.FIGURE_ORDER) + list(D.IMMUNO_ORDER)
+    two, two_samples, stopped = stopped_units(
+        tabs, level, [g for g in shown if g.endswith("classII") and not units.get(g)])
+    units.update(two)
     notes = {r["group"]: r["note"] for r in tabs.optional("O03_three_datasets", ("level", "group", "note"))
              if r["level"] == level}
     for g in shown:
         for unit, why in note_units(notes.get(g)):
-            dropped.setdefault(unit, (g, why))
+            if unit not in two_samples.get(g, ()):  # a class II sample drawn with the two engines is not dropped
+                dropped.setdefault(unit, (g, why))
     blocks = []  # [block, [groups]] in design order
     for g in shown:
         b = block_of(g)
@@ -1792,7 +1852,7 @@ def fig_ids_panels(plt, tabs, level):
         return 1.0 - inch_from_top / height
     empty, x, ax_top = [], 0.0, 0.0
     for r, row in enumerate((row1, row2)):
-        y_top = P["top"] + r * (row_h + P["row_gap"])
+        y_top = P["top"] + P["legend"] + r * (row_h + P["row_gap"])
         ax_top = y_top + P["block"] + P["title"]
         x = P["left"]
         for b, groups in row:
@@ -1803,7 +1863,7 @@ def fig_ids_panels(plt, tabs, level):
                 ax.set_xlim(-0.6, len(D.ENGINES) - 0.4)
                 ax.set_xticks([])
                 if units.get(g):
-                    ids_panel(ax, units[g])
+                    ids_panel(ax, units[g], ("sage",) if g in stopped else ())
                 else:  # no scale without counts; the label stands at the base, without an x (G15)
                     empty.append(g)
                     ax.set_yticks([])
@@ -1816,24 +1876,32 @@ def fig_ids_panels(plt, tabs, level):
             fig.text(fx((x_first + x_last) / 2), fy(y_top), BLOCK_NAME.get(b, b), ha="center", va="top", color="0.3")
             fig.add_artist(Line2D([fx(x_first), fx(x_last)], [fy(y_top + P["rule"])] * 2, **SEPARATOR))
             x += P["gap"]
-    handles = [patch_handle(D.ENGINE_NAME[e], D.COLOUR[e], lw=0) for e in D.ENGINES]
-    handles += [patch_handle(VOCAB["gmean_runs"], "white", "0.2"),
-                marker_handle(VOCAB["run_pooled"], "o", RUN_DOT["mfc"], ms=RUN_DOT["ms"], mew=0)]
-    fig.legend(handles=handles, loc="center left", bbox_to_anchor=(fx(x), fy(ax_top + P["axes"] / 2)),
-               handlelength=PANELS_HANDLE_LENGTH, borderaxespad=0)
-    fig.text(fx(P["ylabel_x"]), 0.5, VOCAB["ids_thousands"].format(LEVEL_UNIT[level]), rotation=90, ha="left",
-             va="center")
+    # the legend on top (G9; owner, 2026-11-28: row 2 has no room left for it once class II is drawn): row 1 the
+    # engines, row 2 the encodings (legend_rows), in the band PANELS["legend"] above the block names
+    encodings = [patch_handle(VOCAB["gmean_runs"], "white", "0.2"),
+                 marker_handle(VOCAB["run_pooled"], "o", RUN_DOT["mfc"], ms=RUN_DOT["ms"], mew=0)]
+    if stopped:  # the x of the class II panels, as drawn (Marks: ms 4, mew 0.9); FigS13's words
+        encodings.append(marker_handle(VOCAB["engine_out_of_memory_cap"].format(D.ENGINE_NAME["sage"], D.CAP_GIB),
+                                       "x", D.COLOUR["sage"], mew=0.9))
+    legend_rows(fig, [patch_handle(D.ENGINE_NAME[e], D.COLOUR[e], lw=0) for e in D.ENGINES], encodings)
+    fig.text(fx(P["ylabel_x"]), fy((P["top"] + P["legend"] + height) / 2), VOCAB["ids_thousands"].format(
+        LEVEL_UNIT[level]), rotation=90, ha="left", va="center")  # centred on the two rows of panels
     drawn = [g for g in shown if units.get(g)]
     per = [len(units[g]) for g in drawn]
     gone = [g for g in D.ALL_GROUPS if g not in shown] + empty
     not_run, _ = sage_not_run(tabs, gone, set(units))
     sage = f"{D.ENGINE_NAME['sage']} {REASON_LABEL['not_run_by_design']}"
     others = ordered_groups(g for g in units if g not in shown)  # groups outside the design: not drawn
+    pooled = "samples (pooled files of one sample), not runs"
     fig.facts = {
         "level": level, "datasets": len(drawn), "units": sum(per),
         "units_per_dataset": "NA" if not per else (f"{min(per)}" if min(per) == max(per) else
                                                      f"{min(per)} to {max(per)}"),
-        "points_class_I": "samples (pooled files of one sample), not runs",
+        "points_class_I": pooled,
+        **({"points_class_II": pooled,
+            "two_engine_panels": ",".join(stopped),  # bars of ProSE and MSFragger only: the R3 exception
+            "out_of_memory": ", ".join(f"{D.ENGINE_NAME['sage']} {g} ({n} samples)" for g, n in stopped.items())}
+           if stopped else {}),
         "empty_panels": ",".join(empty) or "none",
         "dropped_runs": ", ".join(f"{u} ({why})" for u, (g, why) in sorted(
             dropped.items(), key=lambda kv: (D.order_key(kv[1][0]), kv[0])) if g in shown) or "none",
@@ -1976,18 +2044,24 @@ def fig_electron(plt, tabs):
 
 # ---------------------------------------------------------------- O9: immunopeptidomics
 def fig_immuno(plt, tabs):
-    """O9 figure (SPEC 3.1; F4.1-F4.5): 2 x 2, rows in design.IMMUNO_ORDER (PXD058436, then PXD019643; G13), columns
-    class I and class II, letters A-D row by row; x the samples (donor and tissue); peptides at 1% peptide-level FDR
+    """O9 figure (SPEC 3.1; F4.1-F4.5), FigS13 (Fig 4 until 2026-11-28, when the owner folded it into Fig 1, which
+    now has the class II panels, and the supplement): 2 x 2, rows in design.IMMUNO_ORDER (PXD058436, then PXD019643;
+    G13), columns class I and class II, letters A-D row by row; x the samples (donor and tissue); peptides at 1% peptide-level FDR
     (DS:625). Bars ProSE, Sage, MSFragger (width IMMUNO_BAR, edge 0.5 pt). ProSE's other arrangement is a fourth,
     open bar (G7) only when the table has a value for it: with prose_other NA in every row its slot and legend entry
-    are dropped (D7), else the bars say "ProSE, <arrangement> (main)" and "ProSE, <other arrangement>". A missing
-    value is an x with a vertical label in its slot ("out of memory" for Sage on class II). Published values are
-    markers right of the bars (MHCquant2 diamond, FragPipe triangle, PEAKS square, each "(published)"; filled grey for
-    a local FDR), PUBLISHED_FIRST_PT points right of the last bar, then PUBLISHED_STEP_PT apart (points, so that they
-    touch neither the bar nor each other at any panel width). A decision sample is drawn as any other sample (no mark
-    of its own). Headings "<dataset>, <instrument>, grade <g>". Legend: the bars, then the published markers.
-    index.tsv facts for the caption (F4.5): the samples drawn as "out of memory" per engine and group (the 200 GiB
-    cap), and that each panel has its own y scale. 7.0 x 4.4 in."""
+    are dropped (D7), else the bars say "ProSE, <arrangement> (main)" and "ProSE, <other arrangement>". A search
+    stopped by the memory cap (Sage on class II) is the engine-coloured x at the bottom of its empty slot, without a
+    label, and one legend entry per such engine "<engine>: out of memory (200 GiB cap)" (owner, 2026-11-28; Fig 3's
+    words). Any other missing value is an x with a vertical label in its slot. Published values are markers right of
+    the bars (MHCquant2 diamond, FragPipe triangle, PEAKS square, each "(published)"; filled grey for a local FDR),
+    PUBLISHED_FIRST_PT points right of the last bar, then PUBLISHED_STEP_PT apart (points, so that they touch neither
+    the bar nor each other at any panel width). A decision sample is drawn as any other sample (no mark of its own).
+    Headings "<dataset>, <instrument>", without the grade (owner, 2026-11-28; an exception to the grade rule, the
+    supplement's dataset table gives the grades). y label "peptides per sample at 1% FDR" (a bar is one search of a
+    pooled sample; two lines where one is taller than the panel). Legend in two rows (legend_rows): the bars and the
+    out-of-memory x, then the published markers; "local FDR" only on the MHCquant 1.5.1 marker. index.tsv facts for
+    the caption (F4.5): the samples drawn as out of memory per engine and group (the 200 GiB cap), whether ProSE's
+    other arrangement is drawn, and that each panel has its own y scale. 7.0 x 4.4 in."""
     from matplotlib import ticker
     from matplotlib.transforms import offset_copy
     rows = tabs.need("O09_immuno_samples", ("group", "grade", "sample", "donor_tissue", "role", "level",
@@ -2015,7 +2089,8 @@ def fig_immuno(plt, tabs):
     fig, axs = new_figure(plt, 4.4, 2, 2)
     local_used = False
     n_x = 0
-    oom = {}  # (engine name, group) -> samples drawn as "out of memory"
+    oom = {}  # (engine name, group) -> samples drawn as out of memory
+    oom_colour = {}  # engine name -> the colour of its x (the legend entry shows the x as drawn)
     # rows in the design order (G13: as fig_time_per_file and fig_low_memory), columns class I and class II
     projects = list(dict.fromkeys(g.split("_", 1)[0] for g in D.IMMUNO_ORDER))[:2]
     for i, project in enumerate(projects):
@@ -2023,9 +2098,8 @@ def fig_immuno(plt, tabs):
             ax = axs[i][j]
             group = f"{project}_{cls_name}"
             sub = sorted((r for r in rows if r["group"] == group), key=lambda r: donor_number(r["sample"]))
-            grade = D.grade(group) if D.grade(group) != "-" else (sub[0]["grade"] if sub else "-")
-            title(ax, f"{D.display(group)}, {D.instrument(group)}" + (f", grade {grade}" if grade != "-" else ""),
-                  letter=2 * i + j)
+            # no grade in the heading (owner, 2026-11-28): the supplement's dataset table gives the grades
+            title(ax, f"{D.display(group)}, {D.instrument(group)}", letter=2 * i + j)
             if not sub:
                 ax.text(0.5, 0.5, VOCAB["no_sample"], transform=ax.transAxes, ha="center", va="center", color="0.3")
                 ax.set_xticks([])
@@ -2044,10 +2118,13 @@ def fig_immuno(plt, tabs):
                             why = reason_label(r["sage_status"], r["note"])
                         else:
                             why = reason_label(r["note"])
-                        marks.add(x + o, why, face if face != "white" else edge)
+                        colour = face if face != "white" else edge
                         if why == REASON_LABEL["failed_memory"]:  # the caption says the memory cap stopped it (F4.5)
                             name = D.ENGINE_NAME["prose" if col.startswith("prose") else col]
                             oom[(name, group)] = oom.get((name, group), 0) + 1
+                            oom_colour.setdefault(name, colour)
+                            why = ""  # the x only, without a label: the legend names it (owner, 2026-11-28)
+                        marks.add(x + o, why, colour)
                         continue
                     ax.bar(x + o, v, width=width, color=face, edgecolor=edge, lw=lw, zorder=2)
                 local = r["fdr_note"].strip().lower() == "local"
@@ -2068,13 +2145,18 @@ def fig_immuno(plt, tabs):
             ax.set_ylim(bottom=0)
             ax.yaxis.set_major_formatter(ticker.FuncFormatter(lambda v, _: minus(f"{v:,.0f}")))  # as fig_ids_counts
             marks.draw(mode="slot")
-            if j == 0:
-                ax.set_ylabel(VOCAB["ids"].format("peptides"))
+            if j == 0:  # a bar is one search of a pooled sample (owner, 2026-11-28; the caption gives the files)
+                ax.set_ylabel(VOCAB["ids_per_sample"].format("peptides"))
+                later(fig, lambda ax=ax: fit_ylabel(ax, VOCAB["ids_per_sample_long"].format("peptides")))
     hs = [marker_handle(VOCAB["published"].format(label), marker, "black", face="white")
           for _, marker, label in published]
     if local_used:
         hs.append(marker_handle("MHCquant 1.5.1 (published, local FDR)", "D", "black", face="0.6"))
-    legend_rows(fig, [patch_handle(label, face, edge, lw=lw) for _, face, edge, lw, label in bars], hs)
+    # row 1: the bars, then the x of an empty slot, as drawn (Marks: ms 4, mew 0.9), which names its engine; so the
+    # legend keeps two rows of four (owner, 2026-11-28: compact, no marker cut)
+    stopped = [marker_handle(VOCAB["engine_out_of_memory_cap"].format(name, D.CAP_GIB), "x", colour, mew=0.9)
+               for name, colour in oom_colour.items()]
+    legend_rows(fig, [patch_handle(label, face, edge, lw=lw) for _, face, edge, lw, label in bars] + stopped, hs)
     fig.facts = {"main_arrangement": main,
                  "other_arrangement": "drawn" if other_drawn else "slot dropped (NA in every row)",
                  "published_local_fdr": "yes" if local_used else "no",
@@ -2751,7 +2833,7 @@ def fig_scaling(plt, tabs):
 # ---------------------------------------------------------------- O10: low_memory
 def fig_low_memory(plt, tabs):
     """O10 figure (SPEC 3.3; S7): A peak memory (GiB, with the 200 GiB line), B time per sample (min; O10's wall
-    time is per sample, D17); letters A, B without headings; x the samples (donor and tissue, as Fig 4) in
+    time is per sample, D17); letters A, B without headings; x the samples (donor and tissue, as FigS13) in
     design.IMMUNO_ORDER; paired bars, standard mode filled against low-memory mode open (G7); a decision sample is
     drawn as any other sample (no mark of its own). The summary row (role not tuned/heldout/decision) is not a sample.
     index.tsv facts: the samples with identical counts and the peak memory maxima, over the samples that are not
@@ -2973,7 +3055,6 @@ PAPER_FIGURES = {
     "fig_ids_panels_psm": ("main", "Fig1_identifications"),
     "fig_fdp_main": ("main", "Fig2_entrapment_fdp"),
     "fig_time_per_file": ("main", "Fig3_time_memory"),
-    "fig_immuno": ("main", "Fig4_immunopeptidomics"),
     "fig_ids_panels_peptide": ("supplement", "FigS1_identifications_peptide"),
     "fig_overtuning_psm": ("supplement", "FigS2_overtuning_psm"),
     "fig_overtuning_peptide": ("supplement", "FigS3_overtuning_peptide"),
@@ -2986,10 +3067,14 @@ PAPER_FIGURES = {
     "fig_matched_fdp": ("supplement", "FigS10_matched_fdp"),
     "fig_ext_percolator": ("supplement", "FigS11_external_percolator"),
     "fig_prediction": ("supplement", "FigS12_prediction"),
+    # Fig 4 until 2026-11-28; folded into Fig 1 (its class II panels) and the supplement by the owner, appended after
+    # the last FigS so that no other figure is renumbered (the final supplement order is set later)
+    "fig_immuno": ("supplement", "FigS13_immunopeptidomics"),
 }
 # the must-say caption items of FIGURES_CAMERA_READY.md section 2 and 3, for the caption writer (index.tsv). F1.3
 # and "S1,F1.3" moved with the lead figures to FigS2 and FigS3; F1new and S1new are the new Fig 1 and FigS1 (README
-# "Figures" lists what they must say; the spec has no section for them yet)
+# "Figures" lists what they must say; the spec has no section for them yet). F4.3 and F4.5 moved with fig_immuno to
+# FigS13 (owner, 2026-11-28; README revises the list)
 CAPTION_KEYS = {
     "fig_ids_panels_psm": "F1new", "fig_ids_panels_peptide": "S1new",
     "fig_overtuning_psm": "F1.3", "fig_fdp_main": "F2.2", "fig_time_per_file": "F3.4", "fig_immuno": "F4.3,F4.5",
