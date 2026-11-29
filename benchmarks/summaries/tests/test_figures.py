@@ -1326,6 +1326,41 @@ class FiguresTest(unittest.TestCase):
                 plt.close(fig)
 
     @needs_matplotlib
+    def test_scaling_squares_only_on_the_same_machine(self):
+        """FigS7: the main benchmark's square is drawn only when the scaling ran on the machine of Fig 3 (O18: the
+        role-scaling node, else the only node, has the engine node's CPUs, CPU model, RAM and hypervisor;
+        2026-11-29). index.tsv gives the scaling machine's facts and main_run_squares."""
+        plt = self.pyplot()
+        head = "# machines\nnode\tsection\titem\tvalue\n"
+
+        def node(label, role, cpus, model):
+            return "".join(f"{label}\tsummary\t{k}\t{v}\n" for k, v in (
+                ("role", role), ("cpus", cpus), ("cpu_model", model), ("ram_gib", "251.705"), ("hypervisor", "KVM")))
+
+        def squares(fig):
+            return [ln for ax in fig.axes for ln in ax.lines if ln.get_marker() == "s"]
+        cases = (("one", node("W", "engine", "16", "AMD EPYC 7502"), True, "W"),
+                 ("two", node("W", "engine", "16", "AMD EPYC 7502") + node("S", "scaling", "192", "AMD EPYC 9654"),
+                  False, "S"))
+        for name, o18, drawn, label in cases:
+            folder = os.path.join(self.tmp, f"scaling_{name}")
+            copy_tables(folder)
+            with open(os.path.join(folder, "O18_machines.tsv"), "w", encoding="utf-8", newline="") as f:
+                f.write(head + o18)
+            fig, _ = figures.fig_scaling(plt, figures.Tables(folder))
+            try:
+                with self.subTest(name):
+                    self.assertEqual(bool(squares(fig)), drawn)
+                    self.assertEqual(fig.facts["machine"], label)
+                    self.assertEqual(fig.facts["main_run_squares"].startswith("drawn"), drawn)
+                    texts = [t.get_text() for t in fig.legends[0].get_texts()]
+                    self.assertEqual(figures.VOCAB["main_run"] in texts, drawn)
+                    if not drawn:
+                        self.assertEqual(fig.facts["main_run_threads"], "NA")
+            finally:
+                plt.close(fig)
+
+    @needs_matplotlib
     def test_fdp_full_spacing_and_open_marks(self):
         """FigS4 (S3) at its narrow categories: the 1.8 pt dot (FDP_FULL_DOT) keeps the runs of one engine apart; the
         gap between two engines' runs is wider than the step between runs, and the gap to the next column wider still

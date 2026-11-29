@@ -599,10 +599,18 @@ FigS7 (`fig_scaling`, owner, 2026-11-28):
   memory, each with "threads" under it. The main-benchmark squares and the 16-thread band stay as they were; the
   squares stay at their own thread count (64 now; the 16-thread rerun will move them).
 - Size: 7.0 x 2.9 in (`SCALING_HEIGHT`; 4.6 in as a 2 x 2 before). The legend stays in one row on top.
+- Squares only on the same machine (decided 2026-11-29, owner: "do as you think"): the main-benchmark square is
+  drawn only when the scaling ran on the machine of Fig 3, that is, when the O18 summary of the role-scaling node
+  (else the only node) has the engine node's `cpus`, `cpu_model`, `ram_gib` and `hypervisor`. On another CPU the
+  square is no check of the curve. DATASETS.md 4.3 puts the scaling on another node, so the paper build draws no
+  squares and no "main benchmark" legend entry; the trial (one node) still draws them. The 16-thread band stays.
+  `index.tsv` gives the scaling machine's facts (`machine`, `cpus`, `cpu_model`, `ram_gib`, `hypervisor`; the engine
+  node's before) and `main_run_squares` ("drawn (same machine as Fig 3)" or "not drawn (scaling machine differs from
+  Fig 3's)"); `main_run_threads` is NA when no square is drawn.
 - What the caption must say (`index.tsv` caption key S6c, revised):
   1. One run (hfx_A2, `scaling_run`) on the scaling machine, named from the machine facts of `index.tsv` (S6c). In
      the protocol this is a two-socket AMD EPYC 9654 node with threads pinned to whole cores (DATASETS.md 4.3), not
-     the 16-vCPU machine of the trial; the open squares stay on the machine of Fig 3.
+     the 16-vCPU machine of the trial. The open squares are described only if `main_run_squares` says "drawn".
   2. What the times include (S6c).
   3. Efficiency = speedup / threads can be read from the speedup panel (new; the efficiency panel is dropped).
 

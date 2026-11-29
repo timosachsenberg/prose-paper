@@ -2725,7 +2725,12 @@ def fig_scaling(plt, tabs):
     engine in A, y = n in B; without T_1 the relative column speedup_rel is drawn and the ideal from the smallest
     completed n is dotted. A grey band marks 16 threads, the
     main benchmark setting, in every panel. The engine node's per_file run of the same unit (the rows of the other
-    machine, DS:671) is a white square at its own thread count, MAIN_RUN_OFFSET_PT points right of it; a count
+    machine, DS:671) is a white square at its own thread count, MAIN_RUN_OFFSET_PT points right of it, but only when
+    the scaling ran on the same machine as Fig 3 (same_machine: the O18 facts of the role-scaling node, else the
+    only node, equal those of the engine node; decided 2026-11-29, owner: "do as you think": on another CPU the
+    square is no check of the curve). DS 4.3 puts the scaling on another node than the engine comparison, so the
+    paper build draws no squares; the trial (one node) does. index.tsv: the facts of the scaling machine and
+    main_run_squares. A count
     outside the grid gets a tick of its own (a row without a count: 16, or the largest grid point below 16). x ticks
     at every grid point, labelled at the powers of 2 and the largest grid point (minor ticks elsewhere). over_limit
     points are triangles at their lower bound, points without a value an x at the axis base. "threads" under every
@@ -2739,6 +2744,8 @@ def fig_scaling(plt, tabs):
     for r in rows:
         machines[r["machine"]] = machines.get(r["machine"], 0) + 1
     scaling_machine = max(machines, key=lambda m: (machines[m], "engine" not in m.lower()))
+    scale_facts, engine_facts = machine_facts(tabs, role="scaling"), machine_facts(tabs)
+    same_machine = all(scale_facts[k] == engine_facts[k] for k in ("cpus", "cpu_model", "ram_gib", "hypervisor"))
     engines = engines_in(rows)
     grid = sorted({int(num(r["threads"])) for r in rows if num(r["threads"]) is not None
                    and r["machine"] == scaling_machine})
@@ -2795,7 +2802,7 @@ def fig_scaling(plt, tabs):
                 sa.plot(ns, [n / n0 for n in ns], ls=dotted, zorder=2, **IDEAL)
         times += [v for _, v in series["wall"]]
         for r in rows:  # the engine node's per_file run at its own thread count (O17 reference row, DS:671; Q25)
-            if r["engine"] == e and r["machine"] != scaling_machine:
+            if r["engine"] == e and r["machine"] != scaling_machine and same_machine:
                 n_ref = reference_n(r)
                 for key, a in (("wall_med_s", wa), ("rss_med_gib", ma)):
                     v = num(r[key])
@@ -2856,7 +2863,9 @@ def fig_scaling(plt, tabs):
     runs = [m.group(1).strip() for note in tabs.notes("O17_scaling")
             for m in [re.search(r"scaling run\(s\): ([^;]+)", note)] if m]
     fig.facts = {"scaling_run": ",".join(runs) or "NA", "main_run_threads": ",".join(sorted(reference_threads)) or "NA",
-                 **machine_facts(tabs)}
+                 **scale_facts,
+                 "main_run_squares": "drawn (same machine as Fig 3)" if same_machine
+                 else "not drawn (scaling machine differs from Fig 3's)"}
     return fig, f"3 panels, {len(grid)} grid points"
 
 
