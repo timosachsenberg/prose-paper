@@ -1070,6 +1070,18 @@ class FiguresTest(unittest.TestCase):
                 below = [t.get_text() for t in time_ax.texts]
                 self.assertIn(figures.VOCAB["sage_not_run"], below)
                 self.assertIn(figures.VOCAB["engine_out_of_memory_narrow"].format("Sage"), below)
+                # the legend x names its engine and has the colour of the drawn x (2026-11-29: it was black)
+                oom = figures.VOCAB["engine_out_of_memory_cap"].format("Sage", figures.D.CAP_GIB)
+                legend = {t.get_text(): h for leg in fig.legends
+                          for t, h in zip(leg.get_texts(), getattr(leg, "legend_handles", None) or leg.legendHandles)}
+                self.assertIn(oom, legend)
+                self.assertNotIn(figures.VOCAB["out_of_memory_cap"].format(figures.D.CAP_GIB), legend)
+                drawn = [ln for ln in rss_ax.lines if ln.get_marker() == "x"]
+                self.assertEqual(legend[oom].get_marker(), "x")
+                self.assertEqual(plt.matplotlib.colors.to_hex(legend[oom].get_color()),
+                                 plt.matplotlib.colors.to_hex(drawn[0].get_color()))
+                self.assertEqual(plt.matplotlib.colors.to_hex(drawn[0].get_color()),
+                                 plt.matplotlib.colors.to_hex(figures.D.COLOUR["sage"]))
             finally:
                 plt.close(fig)
             # the per-sample name is Fig 3's only: FigS6 (no immunopeptidomics block) and Fig 2 keep BLOCK_NAME

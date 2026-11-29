@@ -332,12 +332,13 @@ Fig 1 and FigS1 (`fig_ids_panels`, owner, 2026-11-28):
 - What the captions must say (`index.tsv` caption keys F1new for Fig 1 and S1new for FigS1; FIGURES_CAMERA_READY.md
   has no section for them yet): a bar is the geometric mean over the runs that all three engines counted, 1 to 3 per
   dataset; a dot is a run, and in the class I and class II panels a sample of pooled replicate runs; each panel has
-  its own linear y axis from 0, so compare bars within a panel only; in the HLA class II panels Sage ran out of
-  memory at the 200 GiB cap on every sample (`out_of_memory`; the x), so their bars are ProSE and MSFragger over the
-  samples both counted (`two_engine_panels`); left out are the decision runs (held-out runs whose results changed
-  ProSE or the counting) and the electron-based datasets (not searched with Sage, which has no z+1 ions). FigS1 adds
-  what a peptide is and that it is accepted at
-  1% peptide-level FDR.
+  its own linear y axis from 0, so compare bars within a panel only; the green x marks Sage searches stopped by the
+  200 GiB cap (`out_of_memory`, named from the fact), and those panels show ProSE and MSFragger over the samples both
+  counted (`two_engine_panels`); left out are the decision runs (runs that led before the main searches to a change
+  in ProSE, in the search settings or in the counting: the Methods sentence of DATASETS.md 4.6) and the
+  electron-based datasets (not searched with Sage, which has no z+1 ions). FigS1 adds what a peptide is and that it
+  is accepted at 1% peptide-level FDR. Like every main-text caption, Fig 1 has no "development", "held-out" or grade
+  wording (owner, 2026-11-28); the supplement's dataset table gives the grades.
 
 Fig 2 (`fig_fdp_main`, made plain like Fig 1; owner, 2026-11-28):
 - The tryptic datasets of `design.FIGURE_ORDER` with a shuffled design, in analyzer blocks; A the PSM level, B the
@@ -376,13 +377,17 @@ Fig 2 (`fig_fdp_main`, made plain like Fig 1; owner, 2026-11-28):
      the open diamonds and velos).
   5. Decision runs, the Arabidopsis reference and the electron-based datasets are in FigS4 (item 6).
   6. The text discusses the run means above 1% per level and engine (`shuffled_runs_above_1pct_*`; item 7).
-  7. The grades of the held-out datasets are in the supplement's dataset table (new).
+  7. No "development", "held-out" or grade wording, as in every main-text caption (owner, 2026-11-28); the
+     supplement's dataset table gives the grades (new).
 
 Fig 3 (`fig_time_per_file`, owner, 2026-11-28):
 - Unchanged: A the time per file and B the peak memory, both on log axes; one dot per run and engine; "Sage: not
   run" under the electron block; "Sage: out of memory" below A and an x on the 200 GiB cap line of B.
 - No grade row and no "grade" label (an exception to the grade rule, below). The supplement's dataset table gives the
   grades.
+- The legend x is drawn as on the cap line, in the colour of the engine the cap stopped, one entry per such engine:
+  "Sage: out of memory (200 GiB cap)" (`VOCAB` `engine_out_of_memory_cap`, as in Fig 1, FigS1 and FigS13). Until
+  2026-11-29 it was one black x, "out of memory (200 GiB cap)", while the drawn x is green.
 - The immunopeptidomics block is named "immunopeptidomics (per sample)", on two lines (`VOCAB` `block_per_sample`).
   A point there is one search of a pooled sample, not one run. One line would be wider than the block. The name is
   for Fig 3 only (`draw_blocks(..., names=...)`): FigS4 and FigS6 have no immunopeptidomics block, and FigS8 has no
@@ -398,10 +403,11 @@ Fig 3 (`fig_time_per_file`, owner, 2026-11-28):
      (`immuno_memory`). In A its time is divided by its number of files. In B it is the peak memory of the whole
      search, not divided (item 3, extended; the block name says "per sample").
   4. What each engine's time includes (item 4), and that MSFragger's peak memory includes its JVM heap (item 5).
-  5. The 200 GiB cap stopped Sage on class II (`out_of_memory`; item 6).
+  5. The searches the 200 GiB cap stopped, named from `out_of_memory` (item 6).
   6. Decision runs are drawn as any other run and enter no summary (item 7, revised by default 9: no open circles).
   7. Sage was not run on the electron-based data, with the reason (`sage_not_run_reason`; item 8).
-  8. The grades of the held-out datasets are in the supplement's dataset table (new).
+  8. No "development", "held-out" or grade wording, as in every main-text caption (owner, 2026-11-28); the
+     supplement's dataset table gives the grades (new).
 
 FigS13 (`fig_immuno`, Fig 4 until 2026-11-28; owner, 2026-11-28):
 - Moved from the main text to the supplement the same day: Fig 1 and FigS1 now have the class II panels (above).
@@ -434,13 +440,16 @@ FigS13 (`fig_immuno`, Fig 4 until 2026-11-28; owner, 2026-11-28):
      MSFragger: Percolator; Sage: its LDA, with its own retention-time model fitted on the search's PSMs). The
      published MHCquant 1.5.1 values of PXD019643 use none either and are at local FDR (new, owner 2026-11-28;
      replaces F4.3 item 1, the published markers stay).
-  2. MHCquant2 counts peptidoforms, while we count unique unmodified sequences; the published pipelines used another
-     Swiss-Prot release (F4.3 items 2 and 3).
+  2. The published markers are counted as we count (unique unmodified sequences, I = L, per sample); the difference
+     is the unit the FDR was set on (MHCquant's Percolator: the peptidoform). PXD058436: the authors searched
+     Swiss-Prot human downloaded 2020-10-14 (release 2020_05), we search release 2026_01. PXD019643: we search the
+     authors' own targets (`sp_21_04_2020`); its published counts include 0-4 decoy-only sequences
+     (datasets/reference_ids.md; F4.3 items 2 and 3, corrected 2026-11-29).
   3. Peptides are unique unmodified sequences (I = L) at 1% peptide-level FDR. A bar is one search of a pooled sample
      of 3 replicate files (the y label says "per sample"; F4.5 item 1).
   4. Each engine's arrangement (F4.5 item 2). Only ProSE's per-file arrangement is shown: the joint-rescoring
      arrangement is NA in every row, so it has no bar (`other_arrangement`; new).
-  5. The 200 GiB cap stopped Sage on class II (`out_of_memory`); the green x marks it (F4.5 item 3).
+  5. The searches the 200 GiB cap stopped, named from `out_of_memory`; the green x marks them (F4.5 item 3).
   6. A decision sample is drawn as any other sample (F4.5 item 4, revised by default 9: no mark of its own).
   7. Each panel has its own y scale (`y_scales`).
   8. The grades of the datasets are in the supplement's dataset table (F4.5 item 5, revised: no grade in the
@@ -481,7 +490,7 @@ FigS2 by the owner on 2026-11-28):
   2. A bar is the geometric mean over a dataset's runs; the dots are the runs (F1.3 item 2).
   3. Only the 17 tryptic datasets are shown; the immunopeptidomics datasets are not included (nor the electron-based
      datasets, which have no development counterpart either; DATASETS.md 4.6). "Development" = the 7 datasets used to
-     develop ProSE (filled gray bars; `n_tuning_<level>_<comparator>`); "held-out" = the 10 that were not (hatched
+     develop ProSE (filled gray bars; `n_tuning_<level>_<comparator>`); "held-out" = the 10 that contain none of the 20 runs used to develop ProSE (hatched
      bars; `n_heldout_<level>_<comparator>`). The bars are gray, not in the comparator color (F1.3 item 3, revised;
      owner, 2026-11-28).
   4. The solid and dashed lines and the right-hand labels are the mean lead over the development and the held-out
@@ -489,7 +498,8 @@ FigS2 by the owner on 2026-11-28):
      (DATASETS.md 4.6, "Per side"). Name them L_T and L_H only if the text uses the symbols (F1.3 item 4).
   5. A fact for the text (owner, 2026-11-28; no number is computed here): the development mean is pulled up by
      Astral, and the held-out mean is pulled down by Astral 250 pg.
-  6. Decision runs (held-out runs whose results changed ProSE or the counting) are left out; no caption names them,
+  6. Decision runs (runs that led before the main searches to a change in ProSE, in the search settings or in the
+     counting; DATASETS.md 4.6) are left out; no caption names them,
      the Methods sentence does (F1.3 item 5, revised by default 9).
   7. The grade key, in the words of the grade table of DATASETS.md section 2 (section 4.6 lists each dataset's grade;
      the caption says "development set" for the document's "tuned set"): A = other project and laboratory; instrument

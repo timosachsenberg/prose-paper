@@ -2556,6 +2556,7 @@ def fig_time_per_file(plt, tabs):
     tmarks, rmarks = Marks(ta), Marks(ra)
     seen = set()  # legend keys only for what is drawn
     pooled = set()  # n_files of the immunopeptidomics points drawn
+    oom_engines = []  # engines the cap stopped, in engine order: one legend x each, in its colour
     for x, g in enumerate(groups):
         by_engine = {e: [r for r in rows if r["group"] == g and r["engine"] == e]
                      for e in engines if not (e == "sage" and g in not_run)}  # one label for the block (G15)
@@ -2577,6 +2578,8 @@ def fig_time_per_file(plt, tabs):
                         tmarks.add(x + off[e], VOCAB["engine_out_of_memory"].format(name), D.COLOUR[e], mark=False,
                                    narrow=VOCAB["engine_out_of_memory_narrow"].format(name), span=(x, x))
                     seen.add("failed_memory")
+                    if e not in oom_engines:
+                        oom_engines.append(e)
                     continue
                 label = reason_label(r["state"], r["note"])
                 timed = wall is not None and wall > 0
@@ -2613,9 +2616,10 @@ def fig_time_per_file(plt, tabs):
     title(ta, "", above_blocks=blocks, letter=0)
     title(ra, "", letter=1)
     dataset_axis(ra, groups, grades=False)  # no grade row (owner, 2026-11-28)
-    extra = []
-    if "failed_memory" in seen:
-        extra.append(marker_handle(VOCAB["out_of_memory_cap"].format(D.CAP_GIB), "x", "0.2"))
+    # the legend x as drawn on the cap line (engine colour, mew 0.9), naming its engine as in Fig 1, FigS1 and FigS13
+    # (2026-11-29: it was a black x while the drawn marks are in the engine colour)
+    extra = [marker_handle(VOCAB["engine_out_of_memory_cap"].format(D.ENGINE_NAME[e], D.CAP_GIB), "x", D.COLOUR[e],
+                           mew=0.9) for e in oom_engines]
     legend_rows(fig, engine_handles(engines), extra)
     threads = sorted({r["threads"] for r in rows if "threads" in r and r["threads"] not in NA_TEXT})
     # the caption (F3.4 items 1, 3, 6): the searches stopped by the memory cap, per engine and group; that B is the
