@@ -503,7 +503,7 @@ FigS2 by the owner on 2026-11-28):
      the Methods sentence does (F1.3 item 5, revised by default 9).
   7. The grade key, in the words of the grade table of DATASETS.md section 2 (section 4.6 lists each dataset's grade;
      the caption says "development set" for the document's "tuned set"): A = other project and laboratory; instrument
-     model or activation not in the development set. B = other project and laboratory; same or sibling instrument
+     model, or activation with this MS2 analyzer, not in the development set (widened 2026-11-29, Q43). B = other project and laboratory; same or sibling instrument
      model with the same activation and MS2 analyzer in the development set. C = same project or sample as a
      development dataset. Development datasets have no grade (F1.3 item 6; owner, 2026-11-28).
   8. The blocks are the MS2 analyzer class (F1.3 item 6).
@@ -877,7 +877,7 @@ Each line is the rule the code applies.
 40. Immuno FDP gives no output until its design exists.
 41. Strict mode expects 16 threads for per_file, its arms and batch.
 42. In O23, instrument names come from `design.py` and MS2 counts from `datasets/mzml_counts.tsv`.
-43. PXD011695's instrument follows DATASETS.md (Orbitrap Elite).
+43. PXD011695's instrument is the Orbitrap Fusion Lumos of its raw files (DATASETS.md section 2.1; closed 2026-11-29).
 44. Sage's class II wall time before the memory kill is not reported.
 45. Task 11b runs in its own work folder with its own run table and is reported as O9b, a decision-sample supplement table. Its "1 Poisson SE" is `sqrt(N_E)·(1+T/E)/N` of per_file's estimate.
 46. PXD019643's MHCquant 1.5.1 values (1% *local* peptide-level FDR) are shown with a "local FDR" flag, without claiming the same FDR level.

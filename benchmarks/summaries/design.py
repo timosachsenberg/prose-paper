@@ -161,18 +161,18 @@ CAL_RUNS = ("hfx_A2", "astral_A2", "velos_125_R1", "lumos_lfq_5192", "lumos_tmt_
 PRED_GROUPS = ("hfx", "astral", "lumos_lfq", "eclipse_tmtpro", "tims_plasma", "iprg2015", "astral_s1",
                "astral_250pg")  # OPEN Q38 default (DS:749, 942)
 
-# ---------------------------------------------------------------- instruments (DS sections 1 and 2; OPEN Q42, Q43)
+# ---------------------------------------------------------------- instruments (DS sections 1 and 2; OPEN Q42)
 INSTRUMENT = {
     "velos": "LTQ Orbitrap Velos", "lumos_tmt": "Orbitrap Fusion Lumos", "hfx": "Q Exactive HF-X",
     "lumos_lfq": "Orbitrap Fusion Lumos", "eclipse_tmtpro": "Orbitrap Exploris 480", "astral": "Orbitrap Astral",
     "tims_plasma": "timsTOF HT",
     "ups1_control": "LTQ Orbitrap Velos", "pxd042233_lumos_cid": "Orbitrap Fusion Lumos",
-    "pxd011695_HCD": "Orbitrap Elite",  # DS:120 (reference_ids.md says Fusion Lumos: OPEN Q43)
+    "pxd011695_HCD": "Orbitrap Fusion Lumos",  # DS:120 (raw files; Q43 closed 2026-11-29)
     "iprg2015": "Q Exactive", "hela_qe_hf": "Q Exactive HF", "hela_exploris480": "Orbitrap Exploris 480",
     "astral_s1": "Orbitrap Astral", "astral_250pg": "Orbitrap Astral", "ultra2_s2": "timsTOF Ultra 2",
     "ultra2_hye": "timsTOF Ultra 2",
-    "pxd011695_EThcD": "Orbitrap Elite", "pxd011695_ETciD": "Orbitrap Elite", "pxd011695_ETD": "Orbitrap Elite",
-    "pxd011695_AI-ETD": "Orbitrap Elite", "pxd065289_etcid": "Orbitrap Ascend",  # DS:135
+    "pxd011695_EThcD": "Orbitrap Fusion Lumos", "pxd011695_ETciD": "Orbitrap Fusion Lumos",
+    "pxd011695_ETD": "Orbitrap Fusion Lumos", "pxd011695_AI-ETD": "Orbitrap Fusion Lumos", "pxd065289_etcid": "Orbitrap Ascend",  # DS:135
     "pxd058436_classI": "timsTOF Pro 2", "pxd058436_classII": "timsTOF Pro 2",  # DS:201
     "pxd019643_classI": "Orbitrap Fusion Lumos", "pxd019643_classII": "Orbitrap Fusion Lumos",  # DS:210
 }
