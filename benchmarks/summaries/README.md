@@ -600,7 +600,9 @@ FigS7 (`fig_scaling`, owner, 2026-11-28):
   squares stay at their own thread count (64 now; the 16-thread rerun will move them).
 - Size: 7.0 x 2.9 in (`SCALING_HEIGHT`; 4.6 in as a 2 x 2 before). The legend stays in one row on top.
 - What the caption must say (`index.tsv` caption key S6c, revised):
-  1. One run (hfx_A2, `scaling_run`) on a 16-CPU machine (the machine facts of `index.tsv`; S6c).
+  1. One run (hfx_A2, `scaling_run`) on the scaling machine, named from the machine facts of `index.tsv` (S6c). In
+     the protocol this is a two-socket AMD EPYC 9654 node with threads pinned to whole cores (DATASETS.md 4.3), not
+     the 16-vCPU machine of the trial; the open squares stay on the machine of Fig 3.
   2. What the times include (S6c).
   3. Efficiency = speedup / threads can be read from the speedup panel (new; the efficiency panel is dropped).
 

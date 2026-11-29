@@ -255,7 +255,7 @@ One row per run (or per sample, or per union of runs), source, engine and level.
   - The MHCquant2 tables hold peptides at ≤ 1% peptide-level q. Its mzTab holds one row per peptidoform, with one spectrum each.
   - Engine versions (MHCquant2 v2.6.0, FragPipe v21.1, PEAKS 11.5) are from the PRIDE project description; the tables do not record them.
 - **Comparability:**
-  - Same files and the same level.
+  - Same files and the same level: the paper sets one 1% peptide-level FDR "among technical replicate sample groups" for all three pipelines (Scheid et al. 2025, Methods, "Benchmark of FragPipe, PEAKS, and MHCquant2 with benignMHCquant2 dataset"; read 2026-11-29). It gives no level of its own for FragPipe or PEAKS; Additional file 2, Table S2, was not read.
   - Another Swiss-Prot release (2020-10-14). In each result table, at most 0.14% of the peptides are not in our targets (checked 2026-11-12). DATASETS.md 3.3 says fewer than 0.1%.
   - All three use predicted spectra or retention times, so expect our counts at or below these.
   - PEAKS keeps I and L apart; its I=L count is a little lower.
