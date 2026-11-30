@@ -23,6 +23,11 @@ sections 4.2 to 4.5. Status: 2026-11-18.
   use Percolator's π0 and accept about 1% more PSMs.
 - Sage 0.14.7 (its binary reports `sage 0.14.6`: the release did not raise the version in its `Cargo.toml`).
 - MSFragger (the `.jar`) with Java, and Percolator 3.09 (the release of the external control; DATASETS.md, section 4.4).
+  MSFragger writes its `.pin` next to its input, so the driver puts a symbolic link to each mzML into the search
+  folder. Where the file system refuses links (e.g. a Windows drive under WSL, `Operation not permitted`), it copies
+  the mzML there instead, before the engine starts and outside any timed command, and removes the copy when the
+  search ends; `commands.log` records each copy (`cp …`). The copy has the same bytes, so the search is the same
+  (added 2026-11-30).
 
 ```bash
 export OPENMS_BIN=<OpenMS build>/bin SAGE=<path>/sage MSFRAGGER_JAR=<path>/MSFragger.jar PERCOLATOR=<path>/percolator

@@ -91,7 +91,7 @@ results (only ProSE on pxd011695_EThcD changes, by the target+decoy rule); READM
 DATASETS.md section 4.5. After the astral_A2 analysis of that day (SAGE_FLAGS, and --prose-fragment-tol removed): the
 64 dry runs and one Sage search of the smoke test with write_pin.
 """
-import argparse, csv, fcntl, glob, gzip, hashlib, json, os, re, shlex, shutil, signal, subprocess, sys, tarfile
+import argparse, csv, errno, fcntl, glob, gzip, hashlib, json, os, re, shlex, shutil, signal, subprocess, sys, tarfile
 import tempfile
 import urllib.request
 from xml.sax.saxutils import quoteattr
@@ -785,7 +785,7 @@ def invocations(args, engine, r, files, db, out, threads, pooled=False):
                 if os.path.islink(link) and os.path.realpath(link) != os.path.realpath(f):
                     os.remove(link)
                 if not os.path.exists(link):
-                    os.symlink(os.path.abspath(f), link)
+                    place_input(args, f, link)
         # -XX:+ExitOnOutOfMemoryError: a full Java heap ends the run at once (exit 3, 'Terminating due to
         # java.lang.OutOfMemoryError'), which out_of_memory records under --mem-gb as failed_memory, like a kill at
         # the cap of the other engines (without --mem-gb every failure is 'failed'). MSFragger 4.4.1 has no recovery
@@ -807,6 +807,33 @@ def invocations(args, engine, r, files, db, out, threads, pooled=False):
                                        "--decoy-results-peptides", p + ".decoy_peptides.tsv", p + ".pin"], {}))
         return cmds
     sys.exit(f"unknown engine {engine}")
+
+
+def place_input(args, src, dst):
+    """MSFragger's input in its search folder: a symbolic link to the mzML, or a copy where the file system refuses
+    links (e.g. a Windows drive under WSL: 'Operation not permitted'). The copy has the same bytes, so the search is
+    the same; it is made before the engine starts, outside any timed command, and removed when the search ends
+    (drop_input_copies)."""
+    try:
+        os.symlink(os.path.abspath(src), dst)
+    except OSError as err:
+        if err.errno not in (errno.EPERM, errno.EACCES, errno.ENOTSUP, errno.EOPNOTSUPP):
+            raise
+        log(args, f"cp {shlex.quote(src)} {shlex.quote(dst)}  # no symbolic link here ({err.strerror}): a copy, "
+                  "removed after the search")
+        shutil.copyfile(src, dst + ".part")
+        os.replace(dst + ".part", dst)
+
+
+def drop_input_copies(args, out, files):
+    """Removes the copies that place_input made in a search folder (links stay: they cost nothing)."""
+    if args.dry_run:
+        return
+    for f in files:
+        p = os.path.join(out, os.path.basename(f))
+        for x in (p, p + ".part"):
+            if os.path.isfile(x) and not os.path.islink(x):
+                os.remove(x)
 
 
 def joinpins(args):
@@ -934,6 +961,9 @@ def measure(args, engine, bench, name, r, files, db, threads, timed, pin=None, l
     except BaseException as err:  # Ctrl-C, a signal, an error of the driver: call() has stopped the engine
         set_status(args, out, f"interrupted stage {stage} repetition {rep} ({err.__class__.__name__})")
         raise
+    finally:
+        if engine == "msfragger":  # its input copies, where links were refused (place_input)
+            drop_input_copies(args, out, files)
     set_status(args, out, "ok")
     return False
 
