@@ -36,7 +36,9 @@ export OPENMS_BIN=<OpenMS build>/bin SAGE=<path>/sage MSFRAGGER_JAR=<path>/MSFra
 On a benchmark node, [`node/`](node/README.md) does this set-up:
 - `node/build_P.sh` builds P as the image does;
 - `node/prepare_node.sh` checks the copy, the machine, the memory cap, the tools and P;
-- `prepare_node.sh` also runs steps 1 and 2 below, and writes the environment (`node_env.sh`).
+- `prepare_node.sh` also runs steps 1 and 2 below, and writes the environment (`node_env.sh`);
+- `node/paper_run.sh` then runs the paper run on the engine node, the commands of "The benchmark" below in the run
+  order, unattended and resumable (added 2026-11-30).
 
 ## Before the first run
 

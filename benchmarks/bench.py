@@ -1454,8 +1454,8 @@ def stop(signum, frame):
         return
     try:
         print(f"stopped by signal {signum}", file=sys.stderr, flush=True)
-    except (OSError, ValueError):  # a closed terminal or pipe must not turn the stop into an ordinary error
-        pass
+    except (OSError, ValueError, RuntimeError):  # a closed terminal or pipe must not turn the stop into an ordinary
+        pass  # error, nor a signal that comes while the driver itself writes to stderr ('reentrant call')
     if signum == signal.SIGINT:
         raise KeyboardInterrupt
     raise SystemExit(128 + signum)

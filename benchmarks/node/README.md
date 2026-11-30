@@ -242,9 +242,87 @@ container, and the memory cap is that of DATASETS.md section 4.3: `bench.py` and
   image passed every check above except the last, which is due only before the first run that counts
   (`routeB_host_step5_2026-11-23.console`; records outside this repository).
 
+## `paper_run.sh`: the paper run (engine node)
+
+`paper_run.sh` runs the run order items 6 to 11 of DATASETS.md section 5, as far as the driver scripts them, without
+anyone watching (decided 2026-11-30, DATASETS.md section 5). It runs in the user's lingering systemd manager, so a
+closed terminal or a broken SSH connection does not end it, and it can be started again after a stop, a reboot or a
+crash and goes on where it ended.
+
+**Before it** (run order item 2 for P = `eaf9175bc7`; the node may still hold the build of `b2d252b442`):
+- `<copy>/prose-paper` a fresh clone at the commit that has this script (no changed files: the run checks it);
+- `tools/openms-eaf9175bc7-native.tar.gz` in `<copy>/tools/`, P built with `build_P.sh` (`curl` installed by root
+  first, section "In a systemd container"), and `prepare_node.sh --copy <copy> --mem-gb 200 --role engine
+  --openms-bin <prefix>/bin` passed, so that `node_env.sh` loads and sets `B` and `BW`;
+- `work/out` on a disk with room for about 250 GB of results (the trial's `work/out` held 100 GB after the main
+  searches; the run stops below `MINFREE_GB`, default 40, free on the disk of the copy or of `work/out`);
+- no other container and no other jobs on the node (section "In a systemd container", last check).
+
+**Start, watch, stop**, in the container's login shell (`su - ubuntu`):
+
+```bash
+cd <copy>/prose-paper/benchmarks/node
+DRY=1 bash paper_run.sh run       # every driver call with --dry-run (659 steps, 34 min on the PC); records in <copy>/paper_run_dry
+bash paper_run.sh start           # the unit prose-paper-run; it outlives this shell and the SSH session
+bash paper_run.sh status          # the unit's state, the step it is in, the last lines of progress.log
+bash paper_run.sh stop            # ends the run before its next step; `stop-now` also stops the running step
+```
+
+After a reboot of the host, start the container again (`docker start prose_bench_ct`, with vdb mounted), open the
+login shell and run `bash paper_run.sh start` again.
+
+**The steps**, each with its own log (`<copy>/paper_run/logs/<step>.log`):
+1. Every start: the clone has no changed files, and `ProSE`, `FileConverter` and `EntrapmentEvaluator` print
+   `Revision: eaf9175`.
+2. Item 6, task 5 in `W_node`: `astral250pg_A2` and `ultra2_A2` through `fetch`, `convert`, the timed td and the
+   entrapment searches of all three engines, their counts and `collect`.
+3. Items 7 and 8, in the main work folder: `versions`, `databases`; for each engine one timed td search per run or
+   immunopeptidomics sample, then its count; `collect`; the entrapment and reference searches in the same way, with
+   their counts; the batch arm of each engine; `collect`.
+4. Item 9: the `low_memory` arm of ProSE on the 12 immunopeptidomics samples (timed, one step per sample) with its
+   count; the calibration supplement (task 10); the fragment-index supplement (task 17); `collect`.
+5. Items 10 and 11: `overtuning.py` at both levels (output in `<copy>/paper_run/overtuning_*.txt`), then
+   `summarize.py --no-figures` into `<copy>/paper_run/summary/` and once more with `--strict` into
+   `summary_strict/`, whose FAILs name what the final build still lacks.
+
+A step is done when it ended with exit 0, or with exit 1 after engine failures that the driver recorded (for example
+Sage's `failed_memory` on the class II samples, DATASETS.md section 4.3): these are results, and the step is not run
+again. `done/<step>` marks it, and a new start skips it. A step stopped by a signal or the disk watchdog is not
+marked, and the run ends; the next start runs it again, and as a search empties its folder first, its result replaces
+the interrupted one (the summaries take the last attempt of a timed search). A step that ended with another error is
+not marked either: the run goes on with the next step, names it in `progress.log` (`ERROR`) and ends with exit 6, and
+the next start retries it. Steps 1 and 2 are checks the run depends on: if one does not pass, the run stops there.
+
+**Records** in `<copy>/paper_run/`: `progress.log` (one start and one end line per step), `logs/`, `done/`,
+`mem.tsv` (every 30 s the summed RSS of the user's processes and the largest one), `runner.out` (the runner's own
+output). The driver's records (`commands.log`, `timings.tsv`, `counts.tsv`, `coverage.tsv`, `versions.txt`) are in the
+work folders as always.
+
+**Duration:** the trial of 2026-11-17 to 2026-11-21 took about 1.3 h for task 5, 69 h for the main searches and
+14 h for the arms of then (without the fragment-index supplement, about 4 h more for ProSE's 236 searches): about
+four days in all.
+
+**Tested** (preparation PC, 2026-11-30, P's native copy, no memory cap): the dry run against `runs.tsv` (659 steps,
+all exit 0); and a real run on the smoke table (`PAPER_RUN_ENV`, `PAPER_RUN_RUNS` and `PAPER_RUN_CAL`, for tests only)
+started as the unit, stopped with `stop-now` during an MSFragger search (status `interrupted`, no engine left, the
+step not marked), and started again: the done steps were skipped, the stopped search ran again and ended `ok`, and
+every search and count of the smoke table ended. Only the over-tuning and summary steps stopped with errors, as the
+smoke table has no `role` column and no datasets; the gate stopped the run at a failing check.
+
+**Not in it:**
+- the external Percolator control and MSFragger + MSBooster (task 9; not scripted, so FigS11 and the MSFragger side
+  of FigS12 stay empty), and ProSE + PeptDeep (an arm with `--extra` and `--tag peptdeep`, not yet in the script);
+- task 11b: without the class I entrapment databases of task 12, ProSE's pooled arrangement stays `per_file`
+  (DATASETS.md section 5, run order item 5);
+- the thread scaling (FigS7), which runs on the scaling node;
+- the figures: the node has no matplotlib and no Arial. Copy `<copy>/paper_run/summary/` to a machine that has both
+  and draw them from its tables:
+  `SUMMARIZE_FONT_DIR=<fonts> python3 -B summarize.py --out <copy of summary> --figures-only`.
+
 ## Files
 
 - [`build_P.sh`](build_P.sh), [`prepare_node.sh`](prepare_node.sh).
+- [`paper_run.sh`](paper_run.sh): the paper run on the engine node (above).
 - [`systemd_container/Dockerfile`](systemd_container/Dockerfile): the image with systemd as PID 1 for the engine node
   (above).
 - [`image_configure.txt`](image_configure.txt): the image's configure output, normalized (made from
