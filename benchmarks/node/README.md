@@ -256,13 +256,19 @@ crash and goes on where it ended.
   --openms-bin <prefix>/bin` passed, so that `node_env.sh` loads and sets `B` and `BW`;
 - `work/out` on a disk with room for about 250 GB of results (the trial's `work/out` held 100 GB after the main
   searches; the run stops below `MINFREE_GB`, default 40, free on the disk of the copy or of `work/out`);
-- no other container and no other jobs on the node (section "In a systemd container", last check).
+- no other container and no other jobs on the node (section "In a systemd container", last check);
+- for the MSBooster arm (step 5): `MSBOOSTER_JAR` and `DIANN` set by `<copy>/tools/env.sh`, which `node_env.sh`
+  sources. They come from FragPipe 24.0 (`FragPipe-24.0-linux.zip`, GitHub release of Nesvilab/FragPipe): the folder
+  of `MSBOOSTER_JAR` holds `MSBooster-1.4.14.jar` and, in `lib/`, the jars FragPipe puts on its class path
+  (`batmass-io-1.36.5`, `slf4j-api-2.0.17`, `logback-classic-1.5.18`, `logback-core-1.5.18`); `DIANN` is
+  `diann/1.8.2_beta_8/linux/diann-1.8.1.8` with `unimod.obo` next to it. Without them the run names the arm in
+  `progress.log` (`ERROR pred_msbooster`) and goes on.
 
 **Start, watch, stop**, in the container's login shell (`su - ubuntu`):
 
 ```bash
 cd <copy>/prose-paper/benchmarks/node
-DRY=1 bash paper_run.sh run       # every driver call with --dry-run (659 steps, 34 min on the PC); records in <copy>/paper_run_dry
+DRY=1 bash paper_run.sh run       # every driver call with --dry-run (1,611 steps since the supplements of step 5); records in <copy>/paper_run_dry
 bash paper_run.sh start           # the unit prose-paper-run; it outlives this shell and the SSH session
 bash paper_run.sh status          # the unit's state, the step it is in, the last lines of progress.log
 bash paper_run.sh stop            # ends the run before its next step; `stop-now` also stops the running step
@@ -281,9 +287,22 @@ login shell and run `bash paper_run.sh start` again.
    their counts; the batch arm of each engine; `collect`.
 4. Item 9: the `low_memory` arm of ProSE on the 12 immunopeptidomics samples (timed, one step per sample) with its
    count; the calibration supplement (task 10); the fragment-index supplement (task 17); `collect`.
-5. Items 10 and 11: `overtuning.py` at both levels (output in `<copy>/paper_run/overtuning_*.txt`), then
+5. Item 9, the untimed supplements added on 2026-11-30 (DATASETS.md section 4.4), each with its counts:
+   - ProSE's other pooled arrangement (`-Search:rescore_reuse:mode joint`, tag `mode_joint`) on the 12 samples (O9);
+   - `bench.py qgrid` for each engine on the entrapment and reference databases: EntrapmentEvaluator over the
+     q-value grid 0.0005 to 0.05 for every counted main search (`count_qgrid.tsv`, `count_qgrid.sha256`; O13,
+     FigS10);
+   - the external Percolator control (`search --rescore-external 1|42|137`, O20, FigS11) on the 47 single tryptic
+     runs, td and entrapment: ProSE and Sage search once for their Percolator input (seed 1), the seeds 42 and 137
+     read it (`--pin-from per_file_percolator_s1`); MSFragger's input is the main arm's `.pin` (`--pin-from per_file`);
+   - the prediction supplement (O21, FigS12) on the 23 runs of the eight prediction datasets, td and entrapment:
+     ProSE + PeptDeep (tag `peptdeep`, one step per dataset with its `Search:peptdeep:instrument`), and MSFragger +
+     MSBooster (`search --msbooster --pin-from per_file`; `versions` first, so that `versions.txt` names MSBooster
+     and DIA-NN);
+6. Items 10 and 11: `collect`, `overtuning.py` at both levels (output in `<copy>/paper_run/overtuning_*.txt`), then
    `summarize.py --no-figures` into `<copy>/paper_run/summary/` and once more with `--strict` into
-   `summary_strict/`, whose FAILs name what the final build still lacks.
+   `summary_strict/`, whose FAILs name what the final build still lacks. These steps have new labels since step 5
+   was added (`collect_all`, `final_*`), so a run that ended before step 5 existed does them again after it.
 
 A step is done when it ended with exit 0, or with exit 1 after engine failures that the driver recorded (for example
 Sage's `failed_memory` on the class II samples, DATASETS.md section 4.3): these are results, and the step is not run
@@ -309,9 +328,14 @@ step not marked), and started again: the done steps were skipped, the stopped se
 every search and count of the smoke table ended. Only the over-tuning and summary steps stopped with errors, as the
 smoke table has no `role` column and no datasets; the gate stopped the run at a failing check.
 
+**The supplements of step 5** were tested on the smoke table on the preparation PC (2026-11-30): every arm ran and
+was counted, `collect` wrote `counts_qgrid.tsv`, MSBooster left the main arm's folder unchanged, and the driver
+refused the wrong combinations (`--pin-from` alone, `--msbooster` for another engine, a rescoring tag without its
+option, `--timed`). On the smoke files (one protein) Percolator 3.09 without `--no-terminate` stops on some runs for
+too few decoys (`median decoy score <= score at 1% FDR`); such a search is recorded as `failed` and not counted, and
+O20 uses a run only with all three seeds.
+
 **Not in it:**
-- the external Percolator control and MSFragger + MSBooster (task 9; not scripted, so FigS11 and the MSFragger side
-  of FigS12 stay empty), and ProSE + PeptDeep (an arm with `--extra` and `--tag peptdeep`, not yet in the script);
 - task 11b: without the class I entrapment databases of task 12, ProSE's pooled arrangement stays `per_file`
   (DATASETS.md section 5, run order item 5);
 - the thread scaling (FigS7), which runs on the scaling node;

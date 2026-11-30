@@ -223,14 +223,79 @@ for db in td entrap; do   # task 17, the fragment-index supplement (after the ti
 done
 step collect_final -- $B collect
 
+# ---- the untimed supplements added on 2026-11-30 (DATASETS.md section 4.4): the other arrangement (O9), the q-value
+# grid of the main arm (O13), the external Percolator control (O20), the prediction supplement (O21)
+for u in $SAMPLES; do   # ProSE's other rescoring arrangement on the immunopeptidomics samples
+  step arm_mode_joint_td_$u -- $B --only "$u" search --engine prose --db td --extra '-Search:rescore_reuse:mode joint' --tag mode_joint
+done
+[ -n "$SAMPLE_LIST" ] && step arm_mode_joint_count_td -- $B --only "$SAMPLE_LIST" count --engine prose --db td --tag mode_joint
+for db in entrap ref; do   # EntrapmentEvaluator over the q-value grid of every counted main search
+  for e in $E; do step qgrid_${e}_$db -- $B qgrid --engine $e --db $db; done
+done
+# external Percolator (-Y -U, seeds 1, 42, 137) on each engine's input, on the single tryptic runs: ProSE and Sage
+# search once (seed 1, their Percolator input), the seeds 42 and 137 read that input; MSFragger's is the main .pin
+BY=$(awk -F'\t' 'NR == 1 { for (i = 1; i <= NF; i++) c[$i] = i; next }
+                 $c["sample"] == "-" && $c["ions"] == "by" { print $c["id"] }' "$RUNS")
+for db in td entrap; do
+  for u in $BY; do
+    for e in prose sage; do
+      step perc_${e}_s1_${db}_$u -- $B --only "$u" search --engine $e --db $db --rescore-external 1
+      for s in 42 137; do
+        step perc_${e}_s${s}_${db}_$u -- $B --only "$u" search --engine $e --db $db --rescore-external $s --pin-from per_file_percolator_s1
+      done
+    done
+    for s in 1 42 137; do
+      step perc_msfragger_s${s}_${db}_$u -- $B --only "$u" search --engine msfragger --db $db --rescore-external $s --pin-from per_file
+    done
+  done
+  if [ -n "$BY" ]; then
+    for e in $E; do
+      for s in 1 42 137; do
+        step perc_count_${e}_s${s}_$db -- $B --only "$(echo $BY | tr ' ' ,)" count --engine $e --db $db --tag percolator_s$s
+      done
+    done
+  fi
+done
+# prediction: ProSE with PeptDeep (its instrument setting per dataset) and MSFragger with MSBooster (FragPipe 24.0:
+# MSBooster 1.4.14, DIA-NN 1.8.2 beta 8; MSBOOSTER_JAR and DIANN from node_env.sh) on the datasets of DATASETS.md 4.4
+PRED_RUNS=
+for gi in hfx:QE astral:ThermoTOF lumos_lfq:Lumos eclipse_tmtpro:QE tims_plasma:timsTOF iprg2015:QE \
+          astral_s1:ThermoTOF astral_250pg:ThermoTOF; do
+  g=${gi%%:*} inst=${gi#*:}
+  runs=$(awk -F'\t' -v g="$g" 'NR == 1 { for (i = 1; i <= NF; i++) c[$i] = i; next }
+                                $c["group"] == g && $c["sample"] == "-" { print $c["id"] }' "$RUNS" | paste -sd,)
+  [ -n "$runs" ] || continue
+  PRED_RUNS=${PRED_RUNS:+$PRED_RUNS,}$runs
+  for db in td entrap; do
+    step pred_peptdeep_${db}_$g -- $B --only "$runs" search --engine prose --db $db --extra "-Search:peptdeep:enable true -Search:peptdeep:instrument $inst" --tag peptdeep
+  done
+done
+if [ -n "$PRED_RUNS" ]; then
+  for db in td entrap; do step pred_peptdeep_count_$db -- $B --only "$PRED_RUNS" count --engine prose --db $db --tag peptdeep; done
+  if [ -n "${MSBOOSTER_JAR:-}" ] && [ -n "${DIANN:-}" ]; then
+    step versions_msbooster -- $B versions   # versions.txt again, now with MSBooster and DIA-NN
+    for db in td entrap; do
+      for u in ${PRED_RUNS//,/ }; do
+        step pred_msbooster_${db}_$u -- $B --only "$u" search --engine msfragger --db $db --msbooster --pin-from per_file
+      done
+      step pred_msbooster_count_$db -- $B --only "$PRED_RUNS" count --engine msfragger --db $db --tag msbooster
+    done
+  else
+    say "ERROR pred_msbooster: MSBOOSTER_JAR or DIANN not set (node_env.sh): the MSBooster arm is not run"
+    NOT_DONE=$((NOT_DONE + 1))
+  fi
+fi
+
 # ---- run order items 10 and 11: the over-tuning numbers and the summary tables (the figures are drawn from the
-# tables with summarize.py --figures-only on a machine with matplotlib and the fonts, README "The paper run")
+# tables with summarize.py --figures-only on a machine with matplotlib and the fonts, README "The paper run"). The
+# labels are new since the supplements above were added: a run that ended before them does these steps again
+step collect_all -- $B collect
 if [ -z "${DRY:-}" ]; then
-  step overtuning_psm -- sh -c "python3 -B overtuning.py --work '$W' > '$L/overtuning_psm.txt'"
-  step overtuning_peptide -- sh -c "python3 -B overtuning.py --work '$W' --level peptide > '$L/overtuning_peptide.txt'"
+  step final_overtuning_psm -- sh -c "python3 -B overtuning.py --work '$W' > '$L/overtuning_psm.txt'"
+  step final_overtuning_peptide -- sh -c "python3 -B overtuning.py --work '$W' --level peptide > '$L/overtuning_peptide.txt'"
   # the tables (and report.md) for the figures; then the final-run check (--strict), whose FAILs name what is missing
-  step summaries -- python3 -B summarize.py --work "$W" --runs "$RUNS" --out "$L/summary" --no-figures --expect-threads 16
-  step summaries_strict -- python3 -B summarize.py --work "$W" --runs "$RUNS" --out "$L/summary_strict" --no-figures --strict --expect-threads 16
+  step final_summaries -- python3 -B summarize.py --work "$W" --runs "$RUNS" --out "$L/summary" --no-figures --expect-threads 16
+  step final_summaries_strict -- python3 -B summarize.py --work "$W" --runs "$RUNS" --out "$L/summary_strict" --no-figures --strict --expect-threads 16
 fi
 if [ "$NOT_DONE" -gt 0 ]; then say "run ended; $NOT_DONE step(s) not done (ERROR above): start again to retry them"; exit 6; fi
 say "run done; $(free_gb) GB free"

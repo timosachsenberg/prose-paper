@@ -199,6 +199,30 @@ done
 $B collect                                  # again, so that counts.tsv holds the arm (DATASETS.md, run order 9)
 ```
 
+The untimed supplements of 2026-11-30 (DATASETS.md sections 4.2, 4.4 and 4.5; `node/paper_run.sh` runs them per run):
+
+```bash
+# the q-value grid of every counted main search (O13): count_qgrid.tsv per folder, W/counts_qgrid.tsv by collect
+for db in entrap ref; do for e in prose sage msfragger; do $B qgrid --engine $e --db $db; done; done
+# the external Percolator control (-Y -U, seeds 1, 42, 137; tag percolator_s<seed>) on the 47 single tryptic runs
+for db in td entrap; do
+  for e in prose sage; do
+    $B --only $BY search --engine $e --db $db --rescore-external 1        # searches, writes the Percolator input
+    for s in 42 137; do $B --only $BY search --engine $e --db $db --rescore-external $s --pin-from per_file_percolator_s1; done
+  done
+  for s in 1 42 137; do $B --only $BY search --engine msfragger --db $db --rescore-external $s --pin-from per_file; done
+  for e in prose sage msfragger; do for s in 1 42 137; do $B --only $BY count --engine $e --db $db --tag percolator_s$s; done; done
+done
+# prediction (O21): ProSE + PeptDeep per dataset with its instrument; MSFragger + MSBooster on the main .pin
+$B --only <runs of one dataset> search --engine prose --db td --extra '-Search:peptdeep:enable true -Search:peptdeep:instrument QE' --tag peptdeep
+$B --only $PRED search --engine msfragger --db td --msbooster --pin-from per_file   # needs MSBOOSTER_JAR and DIANN
+```
+
+`--rescore-external` and `--msbooster` fix the tag (`percolator_s<seed>`, `msbooster`); `count` with that tag reads
+Percolator's tables for every engine. With `--pin-from` no engine runs: the input is that arm's search of the run,
+which must have ended `ok`. MSBooster's class path is its jar and the jars in `lib/` next to it (FragPipe 24.0's
+`batmass-io`, `slf4j-api`, `logback-*`); `versions` names MSBooster and DIA-NN when the two are given.
+
 ## What is written
 
 | File | Content |
@@ -207,6 +231,7 @@ $B collect                                  # again, so that counts.tsv holds th
 | `timings.tsv` | one line per timed invocation: engine, benchmark, run, database, stage, threads, repetition, wall time, CPU time, peak memory, exit status (`NA` and `no_timing` when `/usr/bin/time` gave no output). Repetition 0 is the discarded run that fills the page cache. MSFragger's search, join and Percolator are rows of their own; the analysis sums them per repetition (DATASETS.md section 4.3); in its batch arm every file's Percolator is a `rescoring` row with the same keys. |
 | `out/<engine>/<benchmark>/<run>/<database>/` | the results of one search; `inputs` the run ids it searched; `status` its outcome (`running …` while it runs, then `ok`, `failed …`, `failed_memory …`, `over_limit …` or `interrupted …`); `<stage>.log` (timed: `<stage>.r<repetition>.log`) the output of each engine step, e.g. the tolerances its calibration chose (in MSFragger's batch arm the `rescoring` log keeps only the last file's Percolator); `<run>.count.idXML` (pooled samples: `pooled.count.idXML`) holds what is counted, the target top hits with the PSM- and peptide-level q-values of the driver (decoys equal to a target peptide with I = L counted as targets, and target PSMs that also map to a decoy protein labelled by the same search space, DATASETS.md section 4.2); `count.tsv` is the output of `EntrapmentEvaluator` on it, written only when it ends without error |
 | `counts.tsv` | all `count.tsv` in one table (removed by `collect` when there is none) |
+| `counts_qgrid.tsv` | all `count_qgrid.tsv` of the `qgrid` stage in one table, with the columns of `counts.tsv` (one row per q value); each folder's `count_qgrid.sha256` holds the SHA-256 of the count file the grid was made from |
 | `coverage.tsv` | every search the run table asks for and every further search folder, with its status (`not_run` without a folder, `not_run_by_design` for Sage on the electron-based runs, `unknown` for a folder without `status`) and whether it was counted: the basis of the comparisons over shared runs (DATASETS.md section 4.2); why a search was not counted is in `commands.log` |
 | `mzml.sha256`, `mzml/<id>.mzML.log` | the record of the conversion |
 | `versions.txt` | the version output of every tool |
@@ -286,8 +311,10 @@ To check on the first runs:
   scaling` checks it).
 - On one class II sample, the oxidised forms at MSFragger's lower peptide mass bound (DATASETS.md section 4.4).
 
-Not scripted: the external Percolator 3.09 control (one hit per spectrum; the same call on the Percolator input of all
-three engines is proposed, DATASETS.md section 4.2), the supplement with MSFragger + MSBooster (DATASETS.md, sections 4.2 and 4.4), and the summaries over
-`counts.tsv`, `coverage.tsv` and `timings.tsv`: the comparisons over shared runs with the geometric mean of the per-run
-ratios, the mean ± SD of the FDP over the realisations, the medians of the repetitions, speed-up, efficiency and stage
-times, and the table of the settings each calibration chose (DATASETS.md, section 4.5). ProSE + PeptDeep can be run as an extra arm with `--extra` and `--tag`.
+Tested on 2026-11-30 (WSL2, P's native copy, Percolator 3.09, MSBooster 1.4.14 with DIA-NN 1.8.2 beta 8): on the
+smoke test every supplement above with its counts (`mode_joint`, `peptdeep`, `percolator_s1`/`_s42` for all three
+engines, `msbooster`) and `qgrid`; `collect` wrote `counts_qgrid.tsv`; MSBooster left the main arm's folder unchanged
+(its input is linked into its own folder); the wrong combinations were refused. On the one-protein smoke files
+Percolator without `--no-terminate` stopped on some runs for too few decoys: those searches are `failed`, not counted.
+
+The summaries over `counts.tsv`, `coverage.tsv` and `timings.tsv` are `summarize.py` (`summaries/README.md`).

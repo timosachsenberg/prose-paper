@@ -347,13 +347,22 @@ def versions(args):
     tools = [[os.path.join(args.openms_bin, t), "--help"] for t in ("ProSE", "FileConverter", "EntrapmentEvaluator")]
     # Percolator 3.09 has no --version; the first line of its --help is "Percolator version 3.09.0, Build Date ..."
     tools += [[args.sage, "--version"], ["java", "-jar", args.msfragger_jar, "--version"], [args.percolator, "--help"]]
+    if args.msbooster_jar:  # the prediction arm (DATASETS.md section 4.4): MSBooster prints its version first;
+        tools += [msbooster_java(args) + ["--help"]]  # its models are in each msbooster_params.txt
+    if args.diann:
+        tools += [[args.diann, "--help"]]
     lines = []
     for cmd in tools:
-        try:
-            r = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=120)
+        try:  # MSBooster in a temporary folder: its --help writes exampleParams.txt into the current folder
+            booster = "mainsteps.MainClass" in cmd
+            with tempfile.TemporaryDirectory() as tmp:
+                r = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=120,
+                                   cwd=tmp if booster else None)
             out = [x.strip() for x in (r.stdout + r.stderr).splitlines()]
-            # lines that name a version; else lines with a version-like number (Sage: "sage 0.14.6")
-            found = [x for x in out if re.search(r"version", x, re.I)] or [x for x in out if re.search(r"\d+\.\d+", x)]
+            # lines that name a version; else lines with a version-like number (Sage: "sage 0.14.6"; DIA-NN: "DIA-NN
+            # 1.8.2 beta 8 (...)"); MSBooster: its log line "MSBooster v1.4.14" (its usage text names an older jar)
+            found = ([x for x in out if re.search(r"MSBooster v\d", x)] if booster else []) or \
+                [x for x in out if re.search(r"version", x, re.I)] or [x for x in out if re.search(r"\d+\.\d+", x)]
             lines.append(" ".join(cmd) + "\t" + (" | ".join(found[:3]) or "no version line"))
         except (OSError, subprocess.TimeoutExpired) as err:
             lines.append(" ".join(cmd) + f"\tNOT FOUND ({err.__class__.__name__})")
@@ -745,9 +754,148 @@ def pooled_pin(out):
     return os.path.join(out, "pooled")
 
 
-def invocations(args, engine, r, files, db, out, threads, pooled=False):
+PIN_NAME = {"prose": "{id}.pin.tsv", "sage": "{id}.sage.pin", "msfragger": "{id}.pin"}  # Percolator input per engine
+RESCORED = re.compile(r"percolator_s\d+|msbooster")  # the tags of the rescoring arms: results in <id>.psms.tsv
+
+
+def rescoring_arm(args):
+    """The arm of search --rescore-external or --msbooster, or None (DATASETS.md sections 4.2 and 4.4)."""
+    if getattr(args, "rescore_external", None) is not None:
+        return "external"
+    if getattr(args, "msbooster", False):
+        return "msbooster"
+    return None
+
+
+def pin_source(args, engine, name, db):
+    """The folder and the Percolator input of --pin-from (a search of the same unit and database in another arm)."""
+    src = outdir(args, engine, args.pin_from, name, db)
+    return src, os.path.join(src, PIN_NAME[engine].format(id=name))
+
+
+def rescoring_invocations(args, engine, r, files, db, out, threads):
+    """The arms that rescore each engine's Percolator input outside the engine (one hit per spectrum):
+    --rescore-external SEED: Percolator 3.09 with -Y -U and that seed on every engine's input (DATASETS.md 4.2): ProSE's
+    -out_pin of a run with -Search:rescore false and report:top_hits 1, Sage's --write-pin, MSFragger's .pin.
+    --msbooster: MSBooster's features added to MSFragger's .pin, then the Percolator call of the main arm (4.4).
+    With --pin-from BENCH the input is the one of that arm's search of the unit (e.g. the main arm's MSFragger .pin, or
+    the seed-1 arm's for the seeds 42 and 137), and no engine runs; else the engine searches into this folder first.
+    The Percolator tables are <out>/<id>.psms.tsv and .decoy_psms.tsv, as count reads them."""
+    name, c, cmds = stem(files[0]), settings(r["params"]), []
+    if args.pin_from:
+        src, pin = pin_source(args, engine, name, db)
+    else:
+        src = out
+        pin = os.path.join(out, PIN_NAME[engine].format(id=name))
+        if engine == "prose":
+            (stage, cmd, env), = invocations(args, engine, r, files, db, out, threads, plain=True)
+            cmds.append((stage, cmd + ["-out_pin", pin, "-Search:rescore", "false", "-Search:report:top_hits", "1"], env))
+        elif engine == "sage":
+            (stage, cmd, env), = invocations(args, engine, r, files, db, out, threads, plain=True)
+            cmds.append((stage, cmd[:2] + ["--write-pin"] + cmd[2:], env))
+            cmds.append(("pin", [sys.executable, os.path.abspath(__file__), "--work", args.work, "sagepin",
+                                 os.path.join(out, "results.sage.pin"), pin], {}))
+        else:
+            cmds += [x for x in invocations(args, engine, r, files, db, out, threads, plain=True) if x[0] == "search"]
+    prefix = os.path.join(out, name)
+    if rescoring_arm(args) == "msbooster":
+        # MSBooster writes <input stem>_edited.pin next to its input, whatever outputDirectory says: the input of
+        # another arm is linked (or copied, place_input) into this folder first, so that folder stays as it is
+        own = os.path.join(out, os.path.basename(pin))
+        if not args.dry_run and os.path.abspath(own) != os.path.abspath(pin):
+            if os.path.lexists(own):
+                os.remove(own)
+            place_input(args, pin, own)
+        pin, boosted = own, os.path.join(out, name + "_edited.pin")
+        cmds.append(("msbooster", msbooster_command(args, files, pin, os.path.join(src, "fragger.params"), out,
+                                                    threads), {}))
+        pin = boosted
+        cmds.append(("rescoring", [args.percolator, "--num-threads", str(threads), "--no-terminate",
+                                   "--post-processing-tdc", "--protein-decoy-pattern", c["decoy_prefix"],
+                                   "--results-psms", prefix + ".psms.tsv", "--decoy-results-psms", prefix + ".decoy_psms.tsv",
+                                   "--results-peptides", prefix + ".peptides.tsv",
+                                   "--decoy-results-peptides", prefix + ".decoy_peptides.tsv", pin], {}))
+    else:
+        cmds.append(("rescoring", [args.percolator, "--num-threads", str(threads), "-Y", "-U",
+                                   "--seed", str(args.rescore_external), "--protein-decoy-pattern", c["decoy_prefix"],
+                                   "--results-psms", prefix + ".psms.tsv", "--decoy-results-psms", prefix + ".decoy_psms.tsv",
+                                   pin], {}))
+    return cmds
+
+
+def msbooster_command(args, files, pin, fragger, out, threads):
+    """MSBooster 1.4.14 as FragPipe 24.0 runs it by default (workflow keys msbooster.*: DIA-NN models for the spectra
+    and the retention time, no Koina, no search for the best model), on one MSFragger .pin and its mzML: its parameter
+    file goes to <out>/msbooster_params.txt, the edited input to <out>/<id>_edited.pin. Ion mobility is not used: the
+    inputs are mzML files (DATASETS.md section 4.4). The fragger.params is the one of the search that wrote the .pin."""
+    par = os.path.join(out, "msbooster_params.txt")
+    params = {
+        "pinPepXMLDirectory": pin, "mzmlDirectory": " ".join(files), "outputDirectory": out,
+        "fragger": fragger, "DiaNN": args.diann,
+        "unimodObo": os.path.join(os.path.dirname(args.diann), "unimod.obo"), "numThreads": threads,
+        "renamePin": 1, "editedPinSuffix": "edited", "deletePreds": "false", "useDetect": "false",
+        "useSpectra": "true", "useRT": "true", "useIM": "false", "useKoina": "false",
+        "spectraModel": "DIA-NN", "rtModel": "DIA-NN", "imModel": "DIA-NN",
+        "findBestRtModel": "false", "findBestSpectraModel": "false", "findBestImModel": "false"}
+    if not args.dry_run:
+        with open(par, "w", encoding="utf-8") as f:
+            f.write("".join(f"{k} = {v}\n" for k, v in params.items()))
+    return msbooster_java(args) + ["--paramsList", par]
+
+
+def msbooster_java(args):
+    """The Java call of MSBooster: its jar and, as FragPipe puts them on the class path, the jars in lib/ next to it
+    (FragPipe 24.0's slf4j-api and logback: without them MSBooster 1.4.14 stops with NoClassDefFoundError)."""
+    lib = sorted(glob.glob(os.path.join(os.path.dirname(args.msbooster_jar), "lib", "*.jar")))
+    return ["java", f"-Xmx{args.java_gb or 4}g", "-cp", ":".join([args.msbooster_jar] + lib), "mainsteps.MainClass"]
+
+
+QGRID = [f"{i * 0.0005:.4f}" for i in range(1, 101)]  # 0.0005 to 0.05 in steps of 0.0005, 0.01 included (O13)
+
+
+def qgrid(args):
+    """EntrapmentEvaluator over the q-value grid QGRID for every counted search (count.tsv present) of the arm and
+    database kind: <folder>/count_qgrid.tsv (renamed from count_qgrid.part.tsv only after a complete run) and
+    count_qgrid.sha256, the SHA256 of the .count.idXML it read, so that a later count makes the grid stale (summaries
+    C2). collect gathers them into W/counts_qgrid.tsv (DATASETS.md section 4.5, matched FDP)."""
+    ee = os.path.join(args.openms_bin, "EntrapmentEvaluator")
+    for name, r, rs in searches(args):
+        pooled = len(rs) > 1
+        for db in databases(r, args.db):
+            out = outdir(args, args.engine, bench_name(args, "per_file"), name, db)
+            idxml = os.path.join(out, (rs[0]["id"] if not pooled else "pooled") + ".count.idXML")
+            tsv, part, sha = (os.path.join(out, x) for x in ("count_qgrid.tsv", "count_qgrid.part.tsv",
+                                                              "count_qgrid.sha256"))
+            if not args.dry_run:
+                for f in (tsv, part, sha):
+                    if os.path.lexists(f):
+                        os.remove(f)
+                if not (os.path.exists(os.path.join(out, "count.tsv")) and os.path.exists(idxml)):
+                    text = f"{args.engine} {name} {db}: no q-value grid (not counted)"
+                    log(args, f"# NOT COUNTED: {text}")
+                    args.failed.append(text)
+                    continue
+                digest = sha256(idxml)
+            code = call(args, [ee, "-in", idxml, "-database", os.path.join(args.work, "db", db), "-q_value", *QGRID,
+                               "-out", part])
+            if args.dry_run:
+                continue
+            if code == 0 and os.path.exists(part):
+                os.replace(part, tsv)
+                with open(sha, "w", encoding="utf-8") as f:
+                    f.write(f"{digest}  {os.path.basename(idxml)}\n")
+            else:
+                text = f"{args.engine} {name} {db}: no q-value grid (EntrapmentEvaluator exit {code})"
+                log(args, f"# NOT COUNTED: {text}")
+                args.failed.append(text)
+
+
+def invocations(args, engine, r, files, db, out, threads, pooled=False, plain=False):
     """The command lines of one search: a list of (stage, command, environment).
-    pooled: the files are the technical replicates of one sample and get one common FDR (immunopeptidomics)."""
+    pooled: the files are the technical replicates of one sample and get one common FDR (immunopeptidomics).
+    plain: the engine's own commands, also in a rescoring arm (rescoring_invocations builds on them)."""
+    if not plain and rescoring_arm(args):
+        return rescoring_invocations(args, engine, r, files, db, out, threads)
     c, dbpath = settings(r["params"]), os.path.join(args.work, "db", db)
     extra = extra_settings(args, engine)
     if extra and engine != "prose":  # not on the command line, so recorded here
@@ -850,6 +998,26 @@ def joinpins(args):
                     x = line.split("\t")
                     x[scan] = str(int(x[scan]) + i * 10_000_000)
                     o.write("\t".join(x))
+
+
+def sagepin(args):
+    """Sage's --write-pin output as Percolator 3.09 reads it: Sage writes the spectrum's native ID into ScanNr (e.g.
+    'controllerType=0 controllerNumber=1 scan=2993'), Percolator needs an integer ('error reading scan number'). Each
+    distinct ID gets a number, in the order of first appearance, so that the PSMs of one spectrum keep one ScanNr; only
+    rank 1 is kept (one hit per spectrum, DATASETS.md section 4.2). Written to <out>.part, then renamed."""
+    numbers = {}
+    with open(args.pin, encoding="utf-8") as f, open(args.out + ".part", "w", encoding="utf-8") as o:
+        head = f.readline()
+        cols = head.rstrip("\n").split("\t")
+        scan, rank = cols.index("ScanNr"), cols.index("rank") if "rank" in cols else None
+        o.write(head)
+        for line in f:
+            x = line.split("\t")
+            if rank is not None and x[rank] != "1":
+                continue
+            x[scan] = str(numbers.setdefault(x[scan], len(numbers) + 1))
+            o.write("\t".join(x))
+    os.replace(args.out + ".part", args.out)
 
 
 def set_status(args, out, text):
@@ -995,8 +1163,26 @@ def searches(args):
 def search(args):
     extra_settings(args, args.engine)  # a wrong --extra key stops the stage before any search folder is touched
     plan = searches(args)
+    arm = rescoring_arm(args)
+    if arm:
+        if args.timed:
+            sys.exit("--rescore-external and --msbooster are not timed (DATASETS.md section 4.2)")
+        if any(len(rs) > 1 for _, _, rs in plan):
+            sys.exit("--rescore-external and --msbooster take single runs, not pooled samples (--only)")
+        if arm == "msbooster" and args.engine != "msfragger":
+            sys.exit("--msbooster is MSFragger's arm (FragPipe's MSBooster on its .pin)")
     for name, r, rs in plan:
         for db in databases(r, args.db):
+            if arm and args.pin_from and not args.dry_run:  # another arm's input: only of a search that ended ok
+                src, pin = pin_source(args, args.engine, name, db)
+                state = open(os.path.join(src, "status"), encoding="utf-8").read().strip() \
+                    if os.path.exists(os.path.join(src, "status")) else "no status"
+                if state != "ok" or not os.path.exists(pin):
+                    text = f"{args.engine} {bench_name(args, 'per_file')} {name} {db}: not run (--pin-from " \
+                           f"{args.pin_from}: {state if state != 'ok' else 'no ' + os.path.basename(pin)})"
+                    log(args, f"# FAILED: {text}")
+                    args.failed.append(text)
+                    continue
             measure(args, args.engine, "per_file", name, r, [mzml(args, x) for x in rs], db, args.threads, args.timed,
                     pooled=len(rs) > 1)
 
@@ -1362,6 +1548,8 @@ def read_results(args, out, rs, pooled):
     if os.path.exists(inputs) and open(inputs, encoding="utf-8").read().split() != want:
         raise ValueError(f"searched with {' '.join(open(inputs, encoding='utf-8').read().split())}, the run table has "
                          f"{' '.join(want)}")
+    if RESCORED.fullmatch(getattr(args, "tag", None) or ""):  # every engine through Percolator (rescoring_invocations)
+        return percolator_psms(os.path.join(out, rs[0]["id"]))
     if args.engine == "prose":
         return prose_psms(os.path.join(out, "merged.idXML" if pooled else rs[0]["id"] + ".idXML"), pooled)
     if args.engine == "sage":
@@ -1397,23 +1585,25 @@ def collect(args):
     if cover and not args.dry_run:
         open(os.path.join(args.work, "coverage.tsv"), "w", encoding="utf-8").write(
             "engine\tbenchmark\trun\tdatabase\tstatus\tcounted\n" + "\n".join(cover) + "\n")
-    paths = sorted(glob.glob(os.path.join(args.work, "out", "*", "*", "*", "*", "count.tsv")))
-    lines, head = [], None
-    for p in paths:
-        engine, bench, run, db = os.path.normpath(p).split(os.sep)[-5:-1]
-        with open(p, encoding="utf-8") as f:
-            h = f.readline().rstrip("\n")
-            assert head in (None, h), f"{p}: another header"
-            head = h
-            lines += [f"{engine}\t{bench}\t{run}\t{db}\t{x}" for x in f.read().splitlines() if x]
-    print(f"{len(paths)} count.tsv, {len(lines)} rows")
-    table = os.path.join(args.work, "counts.tsv")
-    if paths and not args.dry_run:
-        open(table, "w", encoding="utf-8").write(
-            "engine\tbenchmark\trun\tdatabase\t" + head + "\n" + "\n".join(lines) + "\n")
-    elif not args.dry_run and os.path.exists(table):  # no count left: an old table must not stand next to coverage.tsv
-        os.remove(table)
-        print(f"no count.tsv: the old {table} was removed")
+    # counts.tsv; counts_qgrid.tsv from the q-value grids of the qgrid stage, with the same columns
+    for name, table in (("count.tsv", "counts.tsv"), ("count_qgrid.tsv", "counts_qgrid.tsv")):
+        paths = sorted(glob.glob(os.path.join(args.work, "out", "*", "*", "*", "*", name)))
+        lines, head = [], None
+        for p in paths:
+            engine, bench, run, db = os.path.normpath(p).split(os.sep)[-5:-1]
+            with open(p, encoding="utf-8") as f:
+                h = f.readline().rstrip("\n")
+                assert head in (None, h), f"{p}: another header"
+                head = h
+                lines += [f"{engine}\t{bench}\t{run}\t{db}\t{x}" for x in f.read().splitlines() if x]
+        print(f"{len(paths)} {name}, {len(lines)} rows")
+        table = os.path.join(args.work, table)
+        if paths and not args.dry_run:
+            open(table, "w", encoding="utf-8").write(
+                "engine\tbenchmark\trun\tdatabase\t" + head + "\n" + "\n".join(lines) + "\n")
+        elif not args.dry_run and os.path.exists(table):  # none left: an old table must not stand next to coverage.tsv
+            os.remove(table)
+            print(f"no {name}: the old {table} was removed")
 
 
 def default_java_gb():
@@ -1471,6 +1661,10 @@ def main():
     p.add_argument("--sage", default=os.environ.get("SAGE", "sage"))
     p.add_argument("--msfragger-jar", default=os.environ.get("MSFRAGGER_JAR", "MSFragger.jar"))
     p.add_argument("--percolator", default=os.environ.get("PERCOLATOR", "percolator"))
+    p.add_argument("--msbooster-jar", default=os.environ.get("MSBOOSTER_JAR", ""),
+                   help="MSBooster's jar (FragPipe 24.0: MSBooster-1.4.14.jar), for search --msbooster and versions")
+    p.add_argument("--diann", default=os.environ.get("DIANN", ""),
+                   help="DIA-NN for MSBooster's predictions (FragPipe 24.0: 1.8.2 beta 8), with unimod.obo next to it")
     p.add_argument("--mem-gb", type=int, help="hard memory cap per engine invocation in GB (at least 1), without swap "
                    "(cgroup via systemd-run --user --scope, checked before the stage); a run killed at the cap, or "
                    "stopped by its engine's own out-of-memory error, is recorded as failed_memory")
@@ -1479,18 +1673,27 @@ def main():
     sub = p.add_subparsers(dest="stage", required=True)
     for name, f in (("versions", versions), ("databases", dbs), ("fetch", fetch), ("convert", convert), ("collect", collect)):
         sub.add_parser(name).set_defaults(f=f)
-    for name, f in (("search", search), ("count", count), ("batch", batch), ("scaling", scaling)):
+    for name, f in (("search", search), ("count", count), ("qgrid", qgrid), ("batch", batch), ("scaling", scaling)):
         s = sub.add_parser(name)
         s.set_defaults(f=f)
         s.add_argument("--engine", required=True, choices=["prose", "sage", "msfragger"])
         if name in ("search", "batch"):
             s.add_argument("--threads", type=int, default=16,
                            help="threads per invocation (default 16: one per vCPU of the engine node, DATASETS.md section 4.3)")
-        if name in ("search", "count"):
+        if name in ("search", "count", "qgrid"):
             s.add_argument("--db", required=True, choices=["td", "entrap", "ref"])
             s.add_argument("--tag", help="name of an extra arm, e.g. low_memory; its results go to per_file_<tag>")
         if name == "search":
             s.add_argument("--timed", action="store_true")
+            s.add_argument("--rescore-external", type=int, metavar="SEED",
+                           help="the external Percolator arm (DATASETS.md section 4.2): the engine's Percolator input "
+                                "(one hit per spectrum) rescored by Percolator -Y -U --seed SEED; tag percolator_s<SEED>")
+            s.add_argument("--msbooster", action="store_true",
+                           help="MSFragger + MSBooster (section 4.4): MSBooster's features on the .pin, then the main "
+                                "arm's Percolator call; tag msbooster")
+            s.add_argument("--pin-from", metavar="BENCH",
+                           help="with --rescore-external or --msbooster: take the Percolator input from this arm's "
+                                "search of the unit (e.g. per_file, per_file_percolator_s1) instead of searching")
             s.add_argument("--extra", help="settings of an extra arm (needs --tag). ProSE: further options, e.g. "
                            "'-Search:low_memory true'; Sage: key=JSON pairs of its configuration, e.g. "
                            "'deisotope=false'; MSFragger: key=value pairs of fragger.params, e.g. 'calibrate_mass=0'")
@@ -1501,9 +1704,31 @@ def main():
     j.set_defaults(f=joinpins)
     j.add_argument("out")
     j.add_argument("pins", nargs="+")
+    j = sub.add_parser("sagepin")  # internal: Sage's .pin with integer scan numbers (Percolator 3.09)
+    j.set_defaults(f=sagepin)
+    j.add_argument("pin")
+    j.add_argument("out")
     args = p.parse_args()
     if getattr(args, "extra", None) and not args.tag:
         p.error("--extra needs --tag: an extra arm goes to per_file_<tag>, not over the main results")
+    arm = rescoring_arm(args)
+    if arm:  # the tag of a rescoring arm is fixed: count reads its results through Percolator's tables (RESCORED)
+        if arm == "external" and args.msbooster:
+            p.error("--rescore-external and --msbooster are two arms")
+        want = f"percolator_s{args.rescore_external}" if arm == "external" else "msbooster"
+        if args.tag not in (None, want):
+            p.error(f"the tag of this arm is {want}")
+        if args.extra:
+            p.error("--extra is not part of a rescoring arm")
+        args.tag = want
+        if arm == "msbooster" and not (args.msbooster_jar and args.diann):
+            p.error("--msbooster needs --msbooster-jar and --diann (or MSBOOSTER_JAR and DIANN)")
+    elif getattr(args, "pin_from", None):
+        p.error("--pin-from needs --rescore-external or --msbooster")
+    elif RESCORED.fullmatch(getattr(args, "tag", None) or "") and args.stage == "search":
+        p.error(f"the tag {args.tag} belongs to a rescoring arm: use --rescore-external or --msbooster")
+    args.msbooster_jar = os.path.abspath(args.msbooster_jar) if args.msbooster_jar else ""
+    args.diann = os.path.abspath(args.diann) if args.diann else ""
     args.runs = os.path.abspath(args.runs)
     if args.mem_gb is not None and args.mem_gb < 1:  # 0 would mean no cap, a negative value fails every engine
         p.error(f"--mem-gb {args.mem_gb}: at least 1 GB")
