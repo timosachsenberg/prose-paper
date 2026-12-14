@@ -648,3 +648,33 @@ for level in D.LEVELS:
                       "fdp_n_runs": len(got), "note": "" if got else "no run of the arm"})
 write("O25_arm_ion_index0", cols, rows)
 write("O25_arm_ion_index0_datasets", dcols, drows)
+
+# ---------------------------------------------------------------- O28_qvalue_calibration (fdp.O28_COLUMNS; FigS15,
+# owner 2026-12-14): the shuffled entrapment FDP over the q grid of qgrid (0.05% to 5%), per engine, level and class;
+# the FDP a little above q, the Astral class without its two low-input runs below q = 0.4% (no PSM accepted there)
+cols = "engine level class q_value n_runs mean_fdp min_fdp max_fdp".split()
+rows = []
+qcal_runs = {c: [u for u in tryptic if u["cls"] == c and u["shuffled"] and u["role"] != "decision"]
+             for c in D.CLASS_BLOCKS}
+BIAS = {"prose": 1.20, "sage": 1.25, "msfragger": 1.17}
+CLASS_BIAS = {"IT": 1.02, "OT": 1.0, "Astral": 1.12, "timsTOF": 0.93}
+for e in D.ENGINES:
+    for level in D.LEVELS:
+        per_class = {}
+        for c in D.CLASS_BLOCKS:
+            for k in range(1, 101):
+                q = k * 0.0005
+                n = len(qcal_runs[c]) - (2 if c == "Astral" and q < 0.004 else 0)
+                m = q * (BIAS[e] - 0.2 * q / 0.05) * CLASS_BIAS[c] * rng.uniform(0.97, 1.03)
+                per_class.setdefault(c, []).append((q, n, m, m * 0.75, m * 1.3))
+        per_class["all"] = []
+        for k in range(100):
+            items = [per_class[c][k] for c in D.CLASS_BLOCKS]
+            n = sum(x[1] for x in items)
+            per_class["all"].append((items[0][0], n, sum(x[1] * x[2] for x in items) / n,
+                                     min(x[3] for x in items), max(x[4] for x in items)))
+        for c in D.CLASS_BLOCKS + ("all",):
+            for q, n, m, lo, hi in per_class[c]:
+                rows.append({"engine": e, "level": level, "class": c, "q_value": q, "n_runs": n, "mean_fdp": m,
+                             "min_fdp": lo, "max_fdp": hi})
+write("O28_qvalue_calibration", cols, rows, formats={"q_value": ".6g"})

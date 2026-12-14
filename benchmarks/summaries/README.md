@@ -19,7 +19,7 @@ What it does:
   - the run table `benchmarks/runs.tsv` and the parameter files.
 - Checks those inputs against the fixed design in `design.py`. An input that breaks the design stops the run with
   exit 2, and the message names the file, line, column, value and allowed set.
-- Builds the outputs O1-O26, and O27 beyond the SPEC's list, in four modules:
+- Builds the outputs O1-O26, and O27 and O28 beyond the SPEC's list, in four modules:
   - `ids.py`: identifications;
   - `fdp.py`: entrapment FDP;
   - `timing.py`: speed and memory;
@@ -40,7 +40,7 @@ imports matplotlib, and it does so lazily. Without matplotlib the tables are sti
 | `design.py` | fixed design: groups → kind/class/grade/instrument/order, arms and engines, batch order, reference map, display names |
 | `tables.py` | loaders and validation, the shared context `Ctx`, comparison sets, timing attempts, statistics helpers, atomic writes, SHA256 |
 | `ids.py` | O1, O2, O3, O4-O7 glue, O8, O9, O9b, O10 counts part, O14, O23, O24, O25, O27 |
-| `fdp.py` | O11, O12, O13, O26, and the FDP of any search as O11 computes it (`fdp_as_o11`, `run_of`, `search_fdp`) |
+| `fdp.py` | O11, O12, O13, O26, O28, and the FDP of any search as O11 computes it (`fdp_as_o11`, `run_of`, `search_fdp`) |
 | `timing.py` | O10 time part, O15, O15b, O16, O17, O18 |
 | `calib.py` | O19 (with the MSFragger/ProSE/Sage log parsers), O20, O21 |
 | `checks.py` | the consistency layer → `check_report.txt` |
@@ -202,6 +202,7 @@ Section 4.2, entrapment FDP (DS:616-620, 931-939)
 | `O11_fdp_results`, `O11_fdp_runs`, `O11_fdp_datasets` | O11 combined entrapment FDP per search, per run (mean ± SD over s1-s3, own and shared) and per dataset |
 | `O12_fdp_arath` | O12 the Arabidopsis-reference FDP next to the shuffled mean (DS:370, 619) |
 | `O13_matched_fdp`, `O13_matched_fdp_searches` | O13 counts at a matched combined FDP of 1% (DS:742, 1052). Built only when `W/counts_qgrid.tsv` exists |
+| `O28_qvalue_calibration` | O28 (not in the SPEC; DATASETS.md section 5, 2026-12-14) the q-value calibration of the entrapment FDP: per engine, level, MS2 analyzer class (and `all`) and grid q of `W/counts_qgrid.tsv`, the number of runs and the mean, minimum and maximum run FDP over the non-decision tryptic runs with shuffled entrapment. A run's FDP at q is the mean over the realisations that every engine counted with accepted > 0 at q ≤ 0.01 (the F rule of O11) and that have a qgrid of every engine that is not stale; the combined FDP is recomputed from the integer columns as in O13; a q where a realisation accepted nothing has no run value. Keys `fdp.qcal.<level>.<engine>.<class>.{mean_at_1pct,mean_at_5pct,n_runs}` (class lower case). Built only when `W/counts_qgrid.tsv` exists, under `--only matched` |
 | `O26_pairings` | O26 the natural-entrapment and low-input pairings: set S1, set S2, 250 pg (DS:159, 271, 312) |
 
 Section 4.3, speed and memory (DS:633-672)
@@ -257,6 +258,7 @@ O22, the required statements, is text only. The package supplies the inputs for 
 | `fig_ext_percolator`, `fig_prediction` | FigS11, FigS12 | O20, O21 | as O5 |
 | `fig_immuno` | FigS13 (Fig 4 until 2026-11-28) | O9, O24 | 2×2 |
 | `fig_ion_index` | FigS14 (2026-12-14) | O25 (`O25_arm_ion_index0`, `_datasets`) | 4 (PSM and peptide change, PSM and peptide FDP) |
+| `fig_qvalue_calibration` | FigS15 (2026-12-14) | O28 | 6 (rows PSM and peptide, columns ProSE, Sage, MSFragger) |
 | `fig_ids_counts_psm`, `fig_ids_counts_peptide` | none | O3, O14 (optional) | 2 (tryptic, immuno) |
 
 On 2026-12-14 the owner asked for both runs of Astral 250 pg in the plots, default and rescued: Fig 1 and FigS1
@@ -268,6 +270,14 @@ bars, dots and numbers of the engines do not change. The owner also asked for th
 FigS14 (`fig_ion_index`, from `O25_arm_ion_index0` and its `_datasets` table) shows the arm against ProSE's default
 over every dataset of the arm. Panels A and B give the change in PSMs and peptides (bars per dataset, dots per run,
 decision runs left out). Panels C and D give the entrapment FDP per run, the default filled and the arm open.
+
+FigS15 (`fig_qvalue_calibration`, from O28; owner, 2026-12-14: "Drop; make calibration curve", in place of the
+ablation table and the UpSet plot of the draft, which would need new searches) shows the entrapment FDP against the
+q-value threshold, 0.05% to 5%, in one panel per engine and level. The thick line in the engine colour is the mean
+over every run, the light grey band the range over the runs, the thin grey lines with open markers (every 0.5% of q)
+the means per MS2 analyzer class; dashed is FDP = q, dotted q = 1%. One y range per row. Decision runs and the
+electron-based and immunopeptidomics datasets are not in it. `index.tsv` gives per engine and level the mean FDP at
+q = 1% with its runs, and the q from which every run has a value.
 
 The numbering changed on 2026-11-28 (owner). The new Fig 1 shows the identifications of each engine per dataset.
 Its peptide version is FigS1. The lead figures moved from Fig 1 and FigS1 to FigS2 and FigS3. The log count figures
@@ -943,6 +953,9 @@ Decisions made while building the package:
   - `O25_arm_<tag>_datasets` for every O25 tag, and `O25_arm_<tag>_summary` for a declared arm (2026-11-27);
   - `O27_decision_sensitivity`: the sensitivity value of the decision runs (2026-11-28; DATASETS.md 4.6, amendment
     of 2026-11-28).
+  - `O28_qvalue_calibration`: the q-value calibration of the entrapment FDP (2026-12-14; DATASETS.md section 5).
+    SPEC lists no O28, its key families have no `fdp.qcal.*` (FDP values, not identification ratios, so C19 does not
+    apply), and its figure index no FigS15; SPEC.md is not edited.
 - The sensitivity value of the decision runs (2026-11-28; DATASETS.md 4.6, amendment, and section 5, decisions of
   2026-11-28). It deviates from SPEC in these points; SPEC.md is not edited:
   - SPEC lists the outputs O1-O26 and no O27, and its key families (SPEC:844) have no `decision.*`.

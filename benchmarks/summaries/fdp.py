@@ -1,4 +1,5 @@
-"""Entrapment FDP: outputs O11, O12, O13 and O26 (SPEC v2 section 3.2), and "FDP as O11" for the other modules.
+"""Entrapment FDP: outputs O11, O12, O13 and O26 (SPEC v2 section 3.2), O28 beyond the SPEC's list, and "FDP as O11"
+for the other modules.
 
 Citation keys as in the SPEC: DS = datasets/DATASETS.md, B = benchmarks/bench.py, EE-lib = EntrapmentEvaluation.cpp
 and EE-tool = EntrapmentEvaluator.cpp at P.
@@ -23,6 +24,9 @@ Outputs
   O13  tables/O13_matched_fdp.tsv and O13_matched_fdp_searches.tsv, only if W/counts_qgrid.tsv exists
        (qgrid.py, the raw stage, is not written yet); keys fdp.matched.*                                --only matched
   O26  tables/O26_pairings.tsv                                                                          --only pairing
+  O28  tables/O28_qvalue_calibration.tsv (not in the SPEC; DATASETS.md section 5, 2026-12-14), only if
+       W/counts_qgrid.tsv exists: the shuffled entrapment FDP against the q-value threshold, per engine, level and
+       MS2 analyzer class; keys fdp.qcal.*                                                                 --only matched
 
 Formats (SPEC 3 "Formatting"): FDP values are fractions as in counts.tsv. The columns copied from counts.tsv
   (lower_bound_fdp, combined_fdp, paired_fdp, te_ratio) are written with '.10g', i.e. exactly as EE printed them
@@ -84,6 +88,9 @@ O13_COLUMNS = ("pair level kind class grade group unit role design n_realisation
                "ratio_plain monotone_ok note").split()
 O13_SEARCH_COLUMNS = ("engine kind class grade group unit role database design realisation level n_grid q_match "
                       "fdp_at_match n_entrap_at_match monotone_ok n_entrap_q01 fdp_q01 status note").split()
+O28_COLUMNS = "engine level class q_value n_runs mean_fdp min_fdp max_fdp".split()
+O28_CLASSES = design.CLASS_BLOCKS + ("all",)
+O28_KEY_Q = ((0.01, "1pct"), (0.05, "5pct"))  # the q values of the fdp.qcal.* keys
 O26_COLUMNS = ("pairing engine level kind class grade group unit role counterpart design accepted_td n_own mean_own "
                "sd_own n_shared mean_shared sd_shared note").split()
 
@@ -702,6 +709,15 @@ def read_qgrid(ctx, path):
     return grid, excluded
 
 
+def load_qgrid(ctx, path):
+    """read_qgrid once per build (O13 and O28 read the same file): cached in ctx.shared['qgrid'] by path."""
+    cache = ctx.shared.setdefault("qgrid", {})
+    if path not in cache:
+        ctx.record_input(path, "counts_qgrid")
+        cache[path] = read_qgrid(ctx, path)
+    return cache[path]
+
+
 def qgrid_state(ctx, engine, unit, db, lost=None):
     """'ok', 'stale_qgrid' or 'unverified' for the qgrid of one search (SPEC O13, C2). With W/out/ present, the
     SHA256 in <search folder>/count_qgrid.sha256 (first word) must equal that of the current <count file> there, since
@@ -745,8 +761,7 @@ def o13(ctx, path=None):
     if not path or not os.path.exists(path):
         ctx.check("INFO", "O13", "no W/counts_qgrid.tsv (qgrid.py not run): O13 matched FDP skipped")
         return None
-    ctx.record_input(path, "counts_qgrid")
-    grid, excluded = read_qgrid(ctx, path)
+    grid, excluded = load_qgrid(ctx, path)
     usort = _unit_sort(ctx)
     matches, states, lost, search_rows = {}, {}, {}, []
     n_q01_diff = 0
@@ -880,9 +895,112 @@ def o13_numbers(ctx, per_run):
                            source_side=scope, main_text_allowed=allowed)
 
 
+# ---------------------------------------------------------------- O28 q-value calibration (not in the SPEC)
+def o28_units(ctx):
+    """The units of O28: tryptic (tuning or held-out), not a decision unit, with a shuffled entrapment design."""
+    return [u for u in _entrap_units(ctx) if u.kind in ("tuning", "heldout") and not u.is_decision
+            and "shuffled" in designs_of(u)]
+
+
+def o28_run_curve(points_by_stem, stems):
+    """{q: run FDP} of one engine, run and level: per grid q the mean over the shared realisations (stems) of the
+    recomputed combined FDP (grid_fdp); a q that a realisation lacks or where it accepted nothing (N = 0, no FDP)
+    has no run value."""
+    by_q = {s: {round(p.q, 9): p for p in points_by_stem[s]} for s in stems}
+    qs = set.intersection(*(set(v) for v in by_q.values())) if stems else set()
+    out = OrderedDict()
+    for q in sorted(qs):
+        pts = [by_q[s][q] for s in stems]
+        if all(p.accepted > 0 for p in pts):
+            out[q] = T.fmean([grid_fdp(p) for p in pts])
+    return out
+
+
+def o28(ctx, path=None):
+    """O28, the q-value calibration of the entrapment FDP (owner, 2026-12-14: "Drop; make calibration curve";
+    DATASETS.md section 5; not in the SPEC), from W/counts_qgrid.tsv when it exists (else skipped with INFO).
+
+    Runs: the non-decision tryptic runs with shuffled entrapment (o28_units), at the realisations that every engine of
+    E(u) counted with accepted > 0 at q <= 0.01 (the F rule, as O11) and that have a qgrid of every engine that is
+    not stale (C2). Per engine, run and grid q the run FDP is the mean over these realisations of the combined FDP
+    N_E/N * (1 + T/E), recomputed from the integer columns as in O13 (grid_fdp). tables/O28_qvalue_calibration.tsv:
+    per engine, level, MS2 analyzer class (and 'all') and q the number of runs, the mean, minimum and maximum of the
+    run FDP. Keys: o28_numbers. Returns the rows or None."""
+    path = path or (os.path.join(ctx.work, "counts_qgrid.tsv") if ctx.work else None)
+    if not path or not os.path.exists(path):
+        ctx.check("INFO", "O28", "no W/counts_qgrid.tsv (qgrid.py not run): O28 q-value calibration skipped")
+        return None
+    grid, _ = load_qgrid(ctx, path)
+    states = ctx.shared.setdefault("qgrid_states", {})
+
+    def usable(e, u, s, level):
+        if (e, "per_file", u.name, s, level) not in grid:
+            return False
+        if (e, u.name, s) not in states:
+            states[(e, u.name, s)] = qgrid_state(ctx, e, u, s)
+        return states[(e, u.name, s)] != "stale_qgrid"
+
+    curves = OrderedDict()  # (engine, level) -> [(unit, {q: run FDP})]
+    dropped = []
+    for u in o28_units(ctx):
+        for level in ctx.levels:
+            stems = [s for s in shared_stems(ctx, u, level, "shuffled")
+                     if all(usable(e, u, s, level) for e in u.expected)]
+            if not stems:
+                dropped.append(f"{u.name}:{level}")
+                continue
+            for e in u.expected:
+                pts = {s: grid[(e, "per_file", u.name, s, level)] for s in stems}
+                curves.setdefault((e, level), []).append((u, o28_run_curve(pts, stems)))
+    rows, stats = [], {}
+    for level in ctx.levels:
+        for e in ENGINES:
+            runs = curves.get((e, level), [])
+            for cls in O28_CLASSES:
+                sel = [(u, c) for u, c in runs if cls == "all" or u.cls == cls]
+                for q in sorted({q for _, c in sel for q in c}):
+                    vals = [c[q] for _, c in sel if q in c]
+                    row = OrderedDict([("engine", e), ("level", level), ("class", cls), ("q_value", q),
+                                       ("n_runs", len(vals)), ("mean_fdp", T.fmean(vals)), ("min_fdp", min(vals)),
+                                       ("max_fdp", max(vals))])
+                    rows.append(row)
+                    stats[(e, level, cls, q)] = (row, [u for u, c in sel if q in c])
+    ctx.write_table("O28_qvalue_calibration", O28_COLUMNS, rows, formats={"q_value": ".6g"},
+                    header_note="run FDP: mean over the shared shuffled realisations of the combined entrapment FDP "
+                                "at q <= q_value; n_runs, mean, min, max over the non-decision tryptic runs; FDP "
+                                "columns are fractions.")
+    o28_numbers(ctx, stats)
+    n_runs = len({u.name for v in curves.values() for u, _ in v})
+    ctx.check("INFO", "O28", f"{len(rows)} rows, {n_runs} runs; {len(dropped)} run-levels without a shared "
+                             "realisation with a qgrid of every engine"
+                             + (f": {T.list_text(dropped)}" if dropped else ""))
+    return rows
+
+
+def o28_numbers(ctx, stats):
+    """Keys of O28: fdp.qcal.<level>.<engine>.<class>.{mean_at_1pct, mean_at_5pct} (the mean run FDP at q = 0.01 and
+    0.05, in %: value full precision, text 2 decimals) and .n_runs (at q = 0.01); class lower case ('all' for every
+    class); NA (0 runs) where the table has no row. Not identification ratios (main_text_allowed yes); source_side
+    from the runs used."""
+    ref = "DATASETS.md section 5 (2026-12-14); O28"
+    for level in ctx.levels:
+        for e in ENGINES:
+            for cls in O28_CLASSES:
+                prefix = f"fdp.qcal.{level}.{e}.{cls.lower()}"
+                for q, tag in O28_KEY_Q:
+                    got = stats.get((e, level, cls, round(q, 9)))
+                    v = got[0]["mean_fdp"] if got else T.Missing("empty")
+                    ctx.number(f"{prefix}.mean_at_{tag}", _pct(v), _pct_text(v), unit="%", output="O28",
+                               protocol_ref=ref, source_side=_source_side(got[1]) if got else "none")
+                got = stats.get((e, level, cls, round(TARGET, 9)))
+                ctx.number(f"{prefix}.n_runs", got[0]["n_runs"] if got else 0, unit="runs", output="O28",
+                           protocol_ref=ref, source_side=_source_side(got[1]) if got else "none")
+
+
 # ---------------------------------------------------------------- build
 def build(ctx):
-    """Writes O11 and O12 (--only fdp), O13 (--only matched; only with W/counts_qgrid.tsv) and O26 (--only pairing),
+    """Writes O11 and O12 (--only fdp), O13 and O28 (--only matched; only with W/counts_qgrid.tsv) and O26 (--only
+    pairing),
     with their numbers and INFO/WARN lines (names and counts only, SPEC 5)."""
     if ctx.want("fdp"):
         results, n_searches, n_zero = o11_results(ctx)
@@ -902,6 +1020,7 @@ def build(ctx):
                                  "database")
     if ctx.want("matched"):
         o13(ctx)
+        o28(ctx)
     if ctx.want("pairing"):
         pairs = o26(ctx)
         ctx.check("INFO", "O26", f"{len(pairs)} rows, {len({r['pairing'] for r in pairs})} pairings with runs")

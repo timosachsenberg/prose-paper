@@ -434,6 +434,98 @@ class TestT32(TempDir):
         self.assertIn("column level", str(cm.exception))
 
 
+# ---------------------------------------------------------------- O28 q-value calibration (owner, 2026-12-14)
+def grid_points(path, engine, run, db, level="psm"):
+    """{q: (accepted, entrapment, te_ratio)} of one search in a qgrid TSV, read independently of fdp.read_qgrid."""
+    _, rows = T.read_table(path)
+    return {round(float(r["q_value"]), 9): (int(r["accepted"]), int(r["entrapment"]), float(r["te_ratio"]))
+            for r in rows if (r["engine"], r["run"], r["database"], r["level"]) == (engine, run, db, level)}
+
+
+def recomputed(p):
+    return p[1] / p[0] * (1 + p[2])
+
+
+class TestO28(TempDir):
+    """O28: per engine, level, class and q the mean, min and max run FDP over the non-decision tryptic runs with
+    shuffled entrapment, at the realisations shared by every engine (the F rule) that have a qgrid of every engine."""
+    S12 = ("hy_entrap_s1_td", "hy_entrap_s2_td")  # Sage's velos_r1 s3 failed: s1 and s2 are shared
+
+    def expected(self, path, engine, q):
+        pts = [grid_points(path, engine, "velos_r1", s)[q] for s in self.S12]
+        return sum(recomputed(p) for p in pts) / len(pts)
+
+    def test_table_and_keys(self):
+        c = load()
+        rows = fdp.o28(c, path=fx("fdp_counts_qgrid_fx.tsv"))
+        self.assertEqual(c.results["O28_qvalue_calibration"], rows)
+        # velos_r1 is the one unit with a qgrid of every engine; lumos_tmt_r1 has ProSE's only: left out
+        self.assertEqual({(r["class"], r["n_runs"]) for r in rows}, {("IT", 1), ("all", 1)})
+        self.assertEqual(sorted({r["q_value"] for r in rows}), [0.005, 0.01, 0.015])
+        for e in ("prose", "sage", "msfragger"):
+            for q in (0.005, 0.01, 0.015):
+                r = one(c, "O28_qvalue_calibration", engine=e, level="psm", q_value=q, **{"class": "all"})
+                self.assertAlmostEqual(r["mean_fdp"], self.expected(fx("fdp_counts_qgrid_fx.tsv"), e, q), places=12)
+                self.assertEqual(r["min_fdp"], r["mean_fdp"])
+        # at q = 0.01 ProSE's run value is O11's shared shuffled mean of the run (0.011, TestBuild)
+        r = one(c, "O28_qvalue_calibration", engine="prose", level="psm", q_value=0.01, **{"class": "IT"})
+        self.assertAlmostEqual(r["mean_fdp"], 0.011, places=12)
+        keys = {n.key: n for n in c.numbers}
+        k = keys["fdp.qcal.psm.prose.it.mean_at_1pct"]
+        self.assertAlmostEqual(k.value, 1.1, places=9)
+        self.assertEqual((k.text, k.unit, k.output, k.source_side, k.main_text_allowed), ("1.10", "%", "O28",
+                                                                                          "tuning", "yes"))
+        self.assertEqual(keys["fdp.qcal.psm.prose.all.n_runs"].value, 1)
+        self.assertEqual(keys["fdp.qcal.psm.prose.all.mean_at_5pct"].value, T.Missing("empty"))  # no q = 0.05
+        self.assertEqual(keys["fdp.qcal.psm.sage.timstof.n_runs"].value, 0)
+        self.assertEqual(keys["fdp.qcal.peptide.msfragger.ot.mean_at_1pct"].value, T.Missing("empty"))
+        self.assertEqual(len([n for n in c.numbers if n.key.startswith("fdp.qcal.")]),
+                         len(fdp.LEVELS) * len(fdp.ENGINES) * len(fdp.O28_CLASSES) * 3)
+        self.assertTrue(any(cid == "O28" and lv == "INFO" and "1 runs" in msg for lv, cid, msg in c.report.lines))
+
+    def test_none_accepted_and_stale(self):
+        # Sage accepts nothing at q = 0.005 in velos s2: no run value there for Sage, the other q stay
+        p = rewrite(fx("fdp_counts_qgrid_fx.tsv"), self.path("zero.tsv"),
+                    edit=lambda c: c[:8] + ["0", "0"] + c[10:]
+                    if (c[0], c[2], c[3], c[7]) == ("sage", "velos_r1", "hy_entrap_s2_td", "0.005") else c)
+        c = load()
+        fdp.o28(c, path=p)
+        self.assertEqual(sorted(r["q_value"] for r in rows_of(c, "O28_qvalue_calibration", engine="sage",
+                                                              **{"class": "all"})), [0.01, 0.015])
+        self.assertEqual(len(rows_of(c, "O28_qvalue_calibration", engine="prose", **{"class": "all"})), 3)
+        # a stale qgrid of one engine drops that realisation for every engine
+        c = load()
+        real = fdp.qgrid_state
+        with mock.patch.object(fdp, "qgrid_state", side_effect=lambda ctx, e, u, db, lost=None: "stale_qgrid"
+                               if (e, db) == ("msfragger", "hy_entrap_s1_td") else real(ctx, e, u, db, lost)):
+            fdp.o28(c, path=fx("fdp_counts_qgrid_fx.tsv"))
+        r = one(c, "O28_qvalue_calibration", engine="prose", level="psm", q_value=0.01, **{"class": "all"})
+        pt = grid_points(fx("fdp_counts_qgrid_fx.tsv"), "prose", "velos_r1", "hy_entrap_s2_td")[0.01]
+        self.assertAlmostEqual(r["mean_fdp"], recomputed(pt), places=12)
+
+    def test_decision_unit_left_out(self):
+        with mock.patch.object(fdp, "o28_units", wraps=fdp.o28_units) as units:
+            c = load()
+            fdp.o28(c, path=fx("fdp_counts_qgrid_fx.tsv"))
+            self.assertTrue(units.called)
+        self.assertFalse([u for u in fdp.o28_units(c) if u.is_decision or u.kind not in ("tuning", "heldout")])
+        self.assertTrue([u for u in c.units if u.is_decision])  # the fixture has decision units to leave out
+
+    def test_skipped_without_grid_and_build(self):
+        c = load()
+        self.assertIsNone(fdp.o28(c, path=self.path("counts_qgrid.tsv")))
+        self.assertNotIn("O28_qvalue_calibration", c.results)
+        self.assertTrue(any(cid == "O28" and lv == "INFO" for lv, cid, _ in c.report.lines))
+        # build: O28 under --only matched, next to O13, from W/counts_qgrid.tsv
+        w = self.path("W")
+        os.makedirs(w)
+        shutil.copy(fx("fdp_counts_qgrid_fx.tsv"), os.path.join(w, "counts_qgrid.tsv"))
+        c = load(only=("matched",))
+        c.work = w
+        fdp.build(c)
+        self.assertEqual(list(c.results), ["O13_matched_fdp_searches", "O13_matched_fdp", "O28_qvalue_calibration"])
+
+
 # ---------------------------------------------------------------- O12 Arabidopsis reference
 class TestO12(TempDir):
     def test_arath(self):

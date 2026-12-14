@@ -46,7 +46,7 @@ HEIGHT_IN = {
     "fig_ids_counts_peptide": 3.3, "fig_electron": 4.2, "fig_immuno": 4.4, "fig_fdp": 5.0, "fig_fdp_main": 3.85,
     "fig_matched_fdp": 3.6, "fig_time_per_file": 4.45, "fig_batch": 4.4, "fig_scaling": 2.9, "fig_low_memory": 3.4,
     "fig_calibration": 6.25, "fig_ext_percolator": 0.9 + 1.6 * 2, "fig_prediction": 0.9 + 1.6 * 3,
-    "fig_ion_index": 0.9 + 1.6 * 4,
+    "fig_ion_index": 0.9 + 1.6 * 4, "fig_qvalue_calibration": 4.9,
 }
 NATURAL_ONLY = ["ups1_control", "astral_s1", "ultra2_s2"]  # the fixture groups with natural entrapment only
 FONT_LINE = re.compile(r"^font: (.+) \((.+), (TrueType|not TrueType), embedded\)$")
@@ -218,6 +218,10 @@ def text_problems(fig):
             problems.append(f"number format: {s!r}")
         if bb.x0 * k < -0.01 or bb.y0 * k < -0.01 or bb.x1 * k > width + 0.01 or bb.y1 * k > height + 0.01:
             problems.append(f"outside the page: {s!r}")
+    for leg in fig.legends:  # a legend wider than the page loses its outer entries (FigS13 of 2026-12-14)
+        bb = leg.get_window_extent(renderer)
+        if bb.x0 * k < -0.01 or bb.x1 * k > width + 0.01:
+            problems.append(f"legend outside the page: {bb.x0 * k:.1f} to {bb.x1 * k:.1f} pt of {width:.1f} pt")
     straight = [(t, bb) for t, bb in texts if round(t.get_rotation()) % 90 == 0]
     for i, (a, ba) in enumerate(straight):
         for b, bb in straight[i + 1:]:
@@ -2460,7 +2464,7 @@ class FiguresTest(unittest.TestCase):
                             if folder == "supplement")
         # FigS1-S13 with FigS3 free: FigS2 and FigS3 merged into FigS2 (owner, 2026-11-28), nothing renumbered (the
         # final supplement order is set later)
-        self.assertEqual([n for n, _ in supplement], [n for n in range(1, 15) if n != 3])
+        self.assertEqual([n for n, _ in supplement], [n for n in range(1, 16) if n != 3])
         # the numbering of 2026-11-28: Fig 1 and FigS1 the panel figure, FigS2 the lead figure of both levels
         self.assertEqual({k: figures.paper_name(k)[2] for k in ("fig_ids_panels_psm", "fig_ids_panels_peptide",
                                                                 "fig_overtuning")},
@@ -2473,10 +2477,14 @@ class FiguresTest(unittest.TestCase):
         # Fig 4 folded into Fig 1 and the supplement (owner, 2026-11-28): fig_immuno is FigS13, appended after the
         # last FigS (no other figure renumbered), with the caption items of F4.3 and F4.5
         self.assertEqual(figures.paper_name("fig_immuno"), ("supplement", "FigS13", "FigS13_immunopeptidomics"))
-        self.assertEqual(list(figures.PAPER_FIGURES)[-2:], ["fig_immuno", "fig_ion_index"])  # after FigS12
+        self.assertEqual(list(figures.PAPER_FIGURES)[-3:], ["fig_immuno", "fig_ion_index",  # after FigS12
+                                                            "fig_qvalue_calibration"])
         # owner, 2026-12-14: ProSE's fragment-index arm across datasets, FigS14
         self.assertEqual(figures.paper_name("fig_ion_index"),
                          ("supplement", "FigS14", "FigS14_fragment_index_ions"))
+        # owner, 2026-12-14 ("Drop; make calibration curve"): the q-value calibration of O28, FigS15
+        self.assertEqual(figures.paper_name("fig_qvalue_calibration"),
+                         ("supplement", "FigS15", "FigS15_qvalue_calibration"))
         self.assertEqual(figures.CAPTION_KEYS["fig_immuno"], "F4.3,F4.5")
         # the panel titles have the words of the display names (the class I and II panels add "HLA")
         for g, text in figures.PANEL_TITLES.items():
@@ -2485,6 +2493,110 @@ class FiguresTest(unittest.TestCase):
                          [("u_1", "Sage out of memory"), ("u_2", "zero count")])
         self.assertEqual(figures.note_units(""), [])
 
+
+
+class ImmunoLegendTest(FiguresTest):
+    """FigS13 with ProSE's other arrangement drawn (the paper build of 2026-12-14): its engines row (two ProSE bars,
+    Sage, MSFragger and Sage's out-of-memory x) is wider than the page in one row, so legend_rows continues it in a
+    further row; every entry stays inside the page (text_problems: no legend and no text outside it)."""
+
+    @needs_matplotlib
+    def test_legend_fits_with_both_arrangements(self):
+        plt = self.pyplot()
+        both = os.path.join(self.tmp, "both")
+        copy_tables(both, edit=lambda name, text: edit_columns(
+            text, lambda r: {"prose_other": r["prose_main"], "note": ""}) if name == "O09_immuno_samples" else text)
+        with plt.rc_context(figures.rc_params()):
+            fig, _ = figures.fig_immuno(plt, figures.Tables(both))
+            try:
+                figures.finish(fig)
+                self.assertEqual(fig.facts["other_arrangement"], "drawn")
+                self.assertEqual(text_problems(fig), [])
+                leg = fig.legends[0]
+                renderer = fig.canvas.get_renderer()
+                self.assertLessEqual(leg.get_window_extent(renderer).width, fig.bbox.width)
+                words = [t.get_text() for t in leg.get_texts() if t.get_text()]
+                self.assertIn("ProSE, per-file rescoring (main)", words)
+                self.assertIn("ProSE, joint rescoring", words)
+                self.assertTrue([w for w in words if w.startswith("Sage: out of memory")])
+                # the engines row alone is wider than the page: more than two rows
+                rows = {round(t.get_window_extent(renderer).y0) for t in leg.get_texts() if t.get_text()}
+                self.assertGreater(len(rows), 2)
+            finally:
+                plt.close(fig)
+
+    @needs_matplotlib
+    def test_text_problems_catch_a_wide_legend(self):
+        plt = self.pyplot()
+        with plt.rc_context(figures.rc_params()):
+            fig = plt.figure(figsize=(figures.WIDTH, 2.0), layout="constrained")
+            fig.subplots()
+            fig.legend(handles=[figures.line_handle("a long legend entry number %d" % i) for i in range(8)],
+                       loc="outside upper center", ncol=8)
+            fig.canvas.draw()
+            try:
+                self.assertTrue([p for p in text_problems(fig) if p.startswith("legend outside the page")])
+            finally:
+                plt.close(fig)
+
+
+class QvalueCalibrationTest(FiguresTest):
+    """FigS15 (fig_qvalue_calibration, O28; owner 2026-12-14): 2 x 3 panels, rows PSM and peptide, columns the
+    engines, letters A-F, headings with engine and level; per panel one line in the engine colour (the mean over every
+    class), one grey line per class with open markers every 0.5% of q, the run range as a light grey band, the identity
+    line and q = 1%; one y range per row, from 0 to a whole % above the highest drawn value; the facts of index.tsv;
+    skipped when the table is absent."""
+
+    @needs_matplotlib
+    def test_panels_lines_and_facts(self):
+        from matplotlib.colors import same_color
+        plt = self.pyplot()
+        tabs = figures.Tables(FX)
+        rows = tabs.read("O28_qvalue_calibration")[1]
+        with plt.rc_context(figures.rc_params()):
+            fig, info = figures.fig_qvalue_calibration(plt, tabs)
+            try:
+                figures.finish(fig)
+                self.assertEqual(info, "6 panels, 4 classes, 30 curves")
+                self.assert_letters(fig, "ABCDEF")
+                texts = self.assert_camera_ready_texts(fig)
+                heads = [ax.get_title(loc="left") for ax in fig.axes]
+                self.assertEqual(heads, ["ProSE, PSM level", "Sage, PSM level", "MSFragger, PSM level",
+                                         "ProSE, peptide level", "Sage, peptide level", "MSFragger, peptide level"])
+                for k in ("ion trap", "Orbitrap", "Astral", "timsTOF", "range over runs", "FDP = q-value threshold",
+                          "ProSE, mean over runs"):
+                    self.assertIn(k, texts)
+                for i, ax in enumerate(fig.axes):
+                    e = figures.D.ENGINES[i % 3]
+                    level = figures.D.LEVELS[i // 3]
+                    coloured = [ln for ln in ax.lines if same_color(ln.get_color(), figures.D.COLOUR[e])]
+                    self.assertEqual(len(coloured), 1)
+                    want = [100 * float(r["mean_fdp"]) for r in rows
+                            if (r["engine"], r["level"], r["class"]) == (e, level, "all")]
+                    self.assertEqual(len(coloured[0].get_ydata()), 100)
+                    self.assertAlmostEqual(max(coloured[0].get_ydata()), max(want), places=9)
+                    classes = [ln for ln in ax.lines if ln.get_marker() in ("o", "s", "^", "D")]
+                    self.assertEqual(len(classes), 4)
+                    self.assertTrue(all(ln.get_markerfacecolor() == "white" for ln in classes))
+                    self.assertEqual(len(ax.collections), 1)  # the run range
+                    lo, hi = ax.get_ylim()
+                    self.assertEqual(lo, 0)
+                    self.assertEqual(hi, round(hi))
+                    tops = [100 * float(r["max_fdp"]) for r in rows if r["level"] == level and r["class"] == "all"]
+                    self.assertGreater(hi, max(tops))
+                    self.assertEqual(ax.get_xlim(), (0.0, 5.0))
+                self.assertEqual(fig.axes[0].get_ylim(), fig.axes[2].get_ylim())  # one range per row
+                at1 = [r for r in rows if (r["engine"], r["level"], r["class"], r["q_value"])
+                       == ("prose", "psm", "all", "0.01")][0]
+                self.assertEqual(fig.facts["prose_psm_fdp_at_1pct"],
+                                 f"{100 * float(at1['mean_fdp']):.2f}% ({at1['n_runs']} runs)")
+                self.assertEqual(fig.facts["prose_psm_all_runs_from_q"], "0.4%")  # the Astral runs from q = 0.4%
+            finally:
+                plt.close(fig)
+        empty = os.path.join(self.tmp, "no_o28")
+        copy_tables(empty, drop=("O28_qvalue_calibration",))
+        with self.assertRaises(figures.Skip):
+            figures.fig_qvalue_calibration(plt, figures.Tables(empty))
 
 
 class RescueRowsTest(unittest.TestCase):

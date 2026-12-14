@@ -30,6 +30,9 @@ Figure index (SPEC 3.7) and the tables each figure reads
   fig_ext_percolator             O20      O20_external_percolator (runs), _datasets (bars) and _summary (the mean
                                           leads over the tuning and the held-out datasets), "as O5"
   fig_prediction                 O21      O21_prediction (runs) and _datasets (bars), the same layout
+  fig_ion_index                  O25      O25_arm_ion_index0 (runs) and _datasets (bars): FigS14 (owner, 2026-12-14)
+  fig_qvalue_calibration         O28      O28_qvalue_calibration: the entrapment FDP against the q-value threshold,
+                                          FigS15 (owner, 2026-12-14; not in the SPEC)
   fig_fdp, fig_time_per_file and fig_batch also read O14_coverage (optional) for their "Sage: not run" label;
   fig_fdp_main and fig_fdp read it for the reason of an immunopeptidomics group without an O11 row (index.tsv).
 
@@ -238,6 +241,7 @@ SCALING_HEIGHT = 2.9
 # (donor / tissue) and B's time axis is logarithmic; the panels are stacked (side by side a sample has about 15 pt,
 # too little for its tissue on one line). 7.0 x 3.0 in with two panels side by side and vertical labels before
 LOW_MEMORY_HEIGHT = 3.4
+TARGET_Q = 0.01  # fig_qvalue_calibration: the q-value threshold of every count (fdp.TARGET)
 # fig_calibration (FigS9): its height in inches. Since 2026-11-28 (owner) without a grade row, so 0.15 in lower than
 # the 6.4 in of S8b; each of the four rows stays about 0.99 in tall
 CALIBRATION_HEIGHT = 6.25
@@ -294,6 +298,10 @@ VOCAB = {
     "block_per_sample": "{}\n(per sample)",
     "matched_x": "ProSE lead at q ≤ 0.01 (%), entrapment search",
     "matched_y": "ProSE lead at matched 1% FDP (%),\nentrapment search",
+    # fig_qvalue_calibration (FigS15, owner 2026-12-14)
+    "q_threshold": "q-value threshold (%)", "qcal_heading": "{}, {} level", "qcal_all": "{}, mean over runs",
+    "qcal_range": "range over runs", "qcal_identity": "FDP = q-value threshold",
+    "qcal_one_percent": "q-value threshold 1%",
 }
 # code names that must not be visible (G3; test C4 runs it over the drawn texts). "main" is banned as an arm name only
 BANNED = re.compile(r"_|\$|per_file|low_memory|calibrate_mass|gmean|\bR3\b|\bB3\b|\btd\b|\barm\b"
@@ -1089,7 +1097,8 @@ def below_ticks(ax, labels, gap_pt=3.0):
 def legend_rows(fig, row1, row2=()):
     """G9: one legend row when every entry fits within the page width, else two rows: row 1 the engines (row1),
     row 2 the encodings (row2), the shorter row padded with empty entries (column-major fill); encodings that do not
-    fit in one row continue in a third row (and so on), never narrower than the engines row."""
+    fit in one row continue in a third row (and so on), never narrower than the engines row. When even the engines
+    row is wider than the page, both rows continue in further rows of the most entries that fit (grid_legend)."""
     row1, row2 = list(row1), list(row2)
     if not row1 + row2:
         return None
@@ -1104,13 +1113,26 @@ def legend_rows(fig, row1, row2=()):
         if n in tried:
             continue
         tried.add(n)
-        grid = [row1] + [row2[i:i + n] for i in range(0, len(row2), n)]
-        grid = [r + [text_handle("")] * (n - len(r)) for r in grid]
         leg.remove()
-        leg = fig.legend(handles=[r[c] for c in range(n) for r in grid], loc="outside upper center", ncol=n)
+        leg = grid_legend(fig, [row1] + [row2[i:i + n] for i in range(0, len(row2), n)], n)
+        if leg.get_window_extent(renderer).width <= limit:
+            return leg
+    # the engines row alone is wider than the page (FigS13 with ProSE's two arrangements and the out-of-memory x):
+    # both rows continue in further rows of n entries, the engines first, n as large as fits
+    for n in range(len(row1) - 1, 0, -1):
+        leg.remove()
+        leg = grid_legend(fig, [row1[i:i + n] for i in range(0, len(row1), n)]
+                          + [row2[i:i + n] for i in range(0, len(row2), n)], n)
         if leg.get_window_extent(renderer).width <= limit:
             break
     return leg
+
+
+def grid_legend(fig, grid, n):
+    """A figure legend on top of n columns whose rows are the lists of grid, padded with empty entries (column-major
+    fill, as matplotlib fills a legend)."""
+    grid = [r + [text_handle("")] * (n - len(r)) for r in grid]
+    return fig.legend(handles=[r[c] for c in range(n) for r in grid], loc="outside upper center", ncol=n)
 
 
 class Marks:
@@ -3256,6 +3278,92 @@ def fig_calibration(plt, tabs):
     return fig, f"{len(panels)} panels, {len(units)} x categories"
 
 
+# ---------------------------------------------------------------- O28: q-value calibration
+QCAL_HEIGHT = 4.9
+QCAL_MARKERS = {"IT": "o", "OT": "s", "Astral": "^", "timsTOF": "D"}  # open grey markers on the class lines
+QCAL_MARK_STEP = 0.005  # a class marker every 0.5% of q
+QCAL_CLASS = dict(color="0.3", lw=0.6, ms=2.4, mfc="white", mew=0.5)
+QCAL_ALL_LW = 1.2
+QCAL_RANGE = "0.86"  # the run range of every class: a solid light grey band (no transparency, G2)
+QCAL_TOP_STEP = 1.0  # y axis: 0 to the next whole % above the highest drawn value
+
+
+def fig_qvalue_calibration(plt, tabs):
+    """O28 figure (DATASETS.md section 5, owner 2026-12-14: "Drop; make calibration curve"; not in the SPEC): the
+    entrapment FDP against the q-value threshold of each engine, 2 x 3 panels, rows PSM and peptide level, columns
+    ProSE, Sage and MSFragger, letters A-F. In each panel the mean run FDP over every class as a line in the engine
+    colour on a light grey band from the lowest to the highest run, one thin grey line per MS2 analyzer class with an
+    open marker every 0.5% of q, the identity line FDP = q (dashed) and q = 1% (dotted). x and y in %, x from 0 to the
+    largest q of the table; one y range per row. index.tsv facts: per engine and level the mean FDP over every class
+    at q = 1% and its runs, and the q from which every run has a value. 7.0 x QCAL_HEIGHT in."""
+    rows = tabs.need("O28_qvalue_calibration", ("engine", "level", "class", "q_value", "n_runs", "mean_fdp",
+                                                "min_fdp", "max_fdp"))
+    levels = [lv for lv in D.LEVELS if any(r["level"] == lv for r in rows)]
+    engines = [e for e in D.ENGINES if any(r["engine"] == e for r in rows)]
+    if not levels or not engines:
+        raise Skip("O28_qvalue_calibration has no engine or level row")
+    curves = {}  # (engine, level, class) -> [(q %, mean %, min %, max %, n)]
+    for r in rows:
+        q, m, lo, hi = num(r["q_value"]), num(r["mean_fdp"]), num(r["min_fdp"]), num(r["max_fdp"])
+        if None in (q, m, lo, hi):
+            continue
+        curves.setdefault((r["engine"], r["level"], r["class"]), []).append(
+            (100 * q, 100 * m, 100 * lo, 100 * hi, int(num(r["n_runs"]) or 0)))
+    for v in curves.values():
+        v.sort()
+    xmax = max(p[0] for v in curves.values() for p in v)
+    fig, axs = new_figure(plt, QCAL_HEIGHT, len(levels), len(engines), categorical=False, sharex=True)
+    classes = [c for c in D.CLASS_BLOCKS if any(k[2] == c for k in curves)]
+    facts = {}
+    for i, level in enumerate(levels):
+        tops = [p[3] for (e, lv, c), v in curves.items() if lv == level and c == "all" for p in v]
+        tops += [p[1] for (e, lv, c), v in curves.items() if lv == level for p in v]
+        top = max([xmax] + tops)
+        top = (math.floor(top / QCAL_TOP_STEP + 1e-9) + 1) * QCAL_TOP_STEP
+        for j, e in enumerate(engines):
+            ax = axs[i][j]
+            every = curves.get((e, level, "all"), [])
+            if every:
+                xs = [p[0] for p in every]
+                ax.fill_between(xs, [p[2] for p in every], [p[3] for p in every], color=QCAL_RANGE, lw=0, zorder=1)
+            for c in classes:
+                pts = curves.get((e, level, c), [])
+                if not pts:
+                    continue
+                marks = [k for k, p in enumerate(pts) if abs(p[0] / 100 / QCAL_MARK_STEP
+                                                           - round(p[0] / 100 / QCAL_MARK_STEP)) < 1e-6]
+                ax.plot([p[0] for p in pts], [p[1] for p in pts], marker=QCAL_MARKERS.get(c, "o"), markevery=marks,
+                        zorder=3, **QCAL_CLASS)
+            if every:
+                ax.plot([p[0] for p in every], [p[1] for p in every], color=D.COLOUR[e], lw=QCAL_ALL_LW, zorder=4)
+                at1 = [p for p in every if abs(p[0] - 100 * TARGET_Q) < 1e-6]
+                full = max(p[4] for p in every)
+                first_full = min((p[0] for p in every if p[4] == full), default=None)
+                facts[f"{e}_{level}_fdp_at_1pct"] = f"{at1[0][1]:.2f}% ({at1[0][4]} runs)" if at1 else "NA"
+                facts[f"{e}_{level}_all_runs_from_q"] = "NA" if first_full is None else f"{first_full:g}%"
+            ax.plot([0, top], [0, top], color=IDEAL["color"], lw=IDEAL["lw"], ls=(0, (4, 2)), zorder=2)
+            ax.axvline(100 * TARGET_Q, color=ONE_PERCENT["color"], lw=ONE_PERCENT["lw"], ls=(0, (1, 1.5)), zorder=2)
+            ax.set_xlim(0, xmax)
+            ax.set_ylim(0, top)
+            if i == len(levels) - 1:
+                ax.set_xlabel(VOCAB["q_threshold"])
+            if j == 0:
+                ax.set_ylabel(VOCAB["fdp_level"].format(LEVEL_NAME[level]))
+            title(ax, VOCAB["qcal_heading"].format(D.ENGINE_NAME[e], LEVEL_NAME[level]), letter=i * len(engines) + j)
+    from matplotlib.lines import Line2D
+    row1 = [Line2D([], [], color=D.COLOUR[e], lw=QCAL_ALL_LW, label=VOCAB["qcal_all"].format(D.ENGINE_NAME[e]))
+            for e in engines]
+    row2 = [Line2D([], [], marker=QCAL_MARKERS.get(c, "o"), label=BLOCK_NAME.get(c, c), **QCAL_CLASS) for c in classes]
+    row2 += [patch_handle(VOCAB["qcal_range"], QCAL_RANGE),
+             line_handle(VOCAB["qcal_identity"], ls=(0, (4, 2)), lw=IDEAL["lw"], colour=IDEAL["color"]),
+             line_handle(VOCAB["qcal_one_percent"], ls=(0, (1, 1.5)), lw=ONE_PERCENT["lw"],
+                         colour=ONE_PERCENT["color"])]
+    legend_rows(fig, row1, row2)
+    fig.facts = facts
+    n = len(levels) * len(engines)
+    return fig, f"{n} panels, {len(classes)} classes, {len(curves)} curves"
+
+
 # ---------------------------------------------------------------- the figure index (SPEC 3.7)
 FIGURES = (
     ("fig_ids_panels_psm", fig_ids_panels, ("psm",)),
@@ -3276,6 +3384,7 @@ FIGURES = (
     ("fig_ext_percolator", fig_pair_leads, ("O20_external_percolator", "external Percolator")),
     ("fig_prediction", fig_pair_leads, ("O21_prediction", "prediction")),
     ("fig_ion_index", fig_ion_index, ()),
+    ("fig_qvalue_calibration", fig_qvalue_calibration, ()),
 )
 FIGURE_NAMES = tuple(name for name, _, _ in FIGURES)
 
@@ -3306,6 +3415,9 @@ PAPER_FIGURES = {
     "fig_immuno": ("supplement", "FigS13_immunopeptidomics"),
     # owner, 2026-12-14: ProSE's fragment-index arm across datasets, after the last FigS
     "fig_ion_index": ("supplement", "FigS14_fragment_index_ions"),
+    # owner, 2026-12-14 ("Drop; make calibration curve"): the q-value calibration of the entrapment FDP (O28), after
+    # the last FigS
+    "fig_qvalue_calibration": ("supplement", "FigS15_qvalue_calibration"),
 }
 # the must-say caption items of FIGURES_CAMERA_READY.md section 2 and 3, for the caption writer (index.tsv). F1.3
 # and "S1,F1.3" moved with the lead figures to FigS2 and FigS3; FigS2, merged from both, has their union "F1.3,S1"
@@ -3318,5 +3430,5 @@ CAPTION_KEYS = {
     "fig_ids_counts_psm": "S2c", "fig_ids_counts_peptide": "S2c",
     "fig_fdp": "S3,F2.2", "fig_electron": "S4", "fig_batch": "S5", "fig_scaling": "S6c", "fig_low_memory": "S7b",
     "fig_calibration": "S8b", "fig_matched_fdp": "S9", "fig_ext_percolator": "S10", "fig_prediction": "S10",
-    "fig_ion_index": "S14new",
+    "fig_ion_index": "S14new", "fig_qvalue_calibration": "S15new",
 }
