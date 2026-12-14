@@ -807,7 +807,8 @@ def rescoring_invocations(args, engine, r, files, db, out, threads):
                 os.remove(own)
             place_input(args, pin, own)
         pin, boosted = own, os.path.join(out, name + "_edited.pin")
-        cmds.append(("msbooster", msbooster_command(args, files, pin, os.path.join(src, "fragger.params"), out,
+        cmds.append(("msbooster", msbooster_command(args, msbooster_inputs(args, files, out), pin,
+                                                    os.path.join(src, "fragger.params"), out,
                                                     threads), {}))
         pin = boosted
         cmds.append(("rescoring", [args.percolator, "--num-threads", str(threads), "--no-terminate",
@@ -848,6 +849,86 @@ def msbooster_java(args):
     (FragPipe 24.0's slf4j-api and logback: without them MSBooster 1.4.14 stops with NoClassDefFoundError)."""
     lib = sorted(glob.glob(os.path.join(os.path.dirname(args.msbooster_jar), "lib", "*.jar")))
     return ["java", f"-Xmx{args.java_gb or 4}g", "-cp", ":".join([args.msbooster_jar] + lib), "mainsteps.MainClass"]
+
+
+def scan_windows():
+    """datasets/scan_windows.tsv: {run id: (lower m/z, upper m/z)} of the runs whose mzML has no scan window."""
+    out = {}
+    with open(os.path.join(REPO, "datasets", "scan_windows.tsv"), encoding="utf-8") as f:
+        rows = [x for x in f if x.strip() and not x.startswith("#")]
+    for r in csv.DictReader(rows, delimiter="\t"):
+        out[r["run"]] = (float(r["lower_mz"]), float(r["upper_mz"]))
+    return out
+
+
+def msbooster_inputs(args, files, out):
+    """The mzML files MSBooster reads. MSBooster 1.4.14 filters its predicted fragments by each spectrum's scan window
+    and stops where the mzML has none (timsTOF .d converted without the Bruker SDK): for a run of
+    datasets/scan_windows.tsv it reads a copy in the search folder, <out>/<id>.mzML, with the run's acquisition range
+    as the scan window of every scan (add_scan_window). The copy is made outside any timed command and removed when the
+    search ends (drop_input_copies); the MSFragger search and its .pin are not changed (DATASETS.md section 4.4)."""
+    windows, used = scan_windows(), []
+    for f in files:
+        w = windows.get(stem(f))
+        if w is None:
+            used.append(f)
+            continue
+        copy = os.path.join(out, os.path.basename(f))
+        log(args, f"{os.path.basename(f)} -> {copy}: scan window {w[0]:g}-{w[1]:g} m/z (datasets/scan_windows.tsv), "
+                  "for MSBooster")
+        if not args.dry_run:
+            if os.path.lexists(copy):
+                os.remove(copy)
+            add_scan_window(f, copy + ".part", *w)
+            os.replace(copy + ".part", copy)
+        used.append(copy)
+    return used
+
+
+def add_scan_window(src, dst, lower, upper):
+    """A copy of the mzML src with the scan window lower..upper m/z in every <scan> that has none (MS:1000501 and
+    MS:1000500, as Thermo conversions write them). An indexedmzML gets its index (spectrum and chromatogram offsets),
+    index offset and SHA-1 file checksum written anew; the spectra themselves are copied byte for byte."""
+    def param(acc, name, v):
+        return (f'<cvParam cvRef="MS" accession="{acc}" name="{name}" value="{v:g}" unitAccession="MS:1000040" '
+                f'unitName="m/z" unitCvRef="MS" />')
+    window = ("<scanWindowList count=\"1\">\n<scanWindow>\n" + param("MS:1000501", "scan window lower limit", lower)
+              + "\n" + param("MS:1000500", "scan window upper limit", upper) + "\n</scanWindow>\n</scanWindowList>\n")
+    window = window.encode()
+    sha, pos, offsets, indexed, has_window = hashlib.sha1(), 0, {"spectrum": [], "chromatogram": []}, False, False
+    with open(src, "rb") as fi, open(dst, "wb") as fo:
+        def put(b):
+            nonlocal pos
+            fo.write(b)
+            sha.update(b)
+            pos += len(b)
+        for line in fi:
+            t = line.lstrip()
+            if t.startswith(b"<indexedmzML"):
+                indexed = True
+            elif t.startswith(b"<spectrum ") or t.startswith(b"<chromatogram "):
+                kind = "spectrum" if t.startswith(b"<spectrum ") else "chromatogram"
+                m = re.search(rb'\sid="([^"]*)"', t)
+                offsets[kind].append((m.group(1), pos + len(line) - len(t)))
+            elif t.startswith(b"<scanWindowList"):
+                has_window = True
+            elif t.startswith(b"</scan>"):
+                if not has_window:
+                    put(window)
+                has_window = False
+            put(line)
+            if indexed and t.startswith(b"</mzML>"):
+                break  # the old index, its offset and checksum are written anew below
+        if indexed:
+            index_at = pos
+            put(b"<indexList count=\"2\">\n")
+            for kind, xs in offsets.items():
+                put(f'<index name="{kind}">\n'.encode())
+                for i, o in xs:
+                    put(b'<offset idRef="' + i + f'">{o}</offset>\n'.encode())
+                put(b"</index>\n")
+            put(b"</indexList>\n" + f"<indexListOffset>{index_at}</indexListOffset>\n".encode() + b"<fileChecksum>")
+            fo.write(sha.hexdigest().encode() + b"</fileChecksum>\n</indexedmzML>\n")
 
 
 QGRID = [f"{i * 0.0005:.4f}" for i in range(1, 101)]  # 0.0005 to 0.05 in steps of 0.0005, 0.01 included (O13)

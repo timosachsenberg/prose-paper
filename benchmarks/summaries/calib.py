@@ -116,6 +116,11 @@ PROSE_INSUFFICIENT = re.compile(r"^\[ProSE\]\s+Calibration:\s+insufficient PSMs"
 # ---------------------------------------------------------------- O20 / O21 constants (SPEC O20, O21; OPEN Q37, Q38)
 PERCOLATOR_BENCHMARKS = tuple(f"per_file_percolator_s{s}" for s in design.PERCOLATOR_SEEDS)  # DS:613
 PRED_BENCHMARKS = ("per_file_peptdeep", "per_file_msbooster")
+# MSFragger's rescoring arms run no search: they rescore the .pin of the main arm (paper_run.sh: --pin-from
+# per_file for every Percolator seed and for MSBooster), so their settings are those of that search (C23)
+MSF_PIN_SOURCE = {b: "per_file" for b in PERCOLATOR_BENCHMARKS + ("per_file_msbooster",)}
+# ProSE's seeds after the first rescore the seed-1 arm's .pin (paper_run.sh: --pin-from per_file_percolator_s1)
+PROSE_PIN_SOURCE = {b: PERCOLATOR_BENCHMARKS[0] for b in PERCOLATOR_BENCHMARKS[1:]}
 O20_RUN_COLUMNS = ("pair", "level", "kind", "class", "grade", "group", "unit", "role", "prose_n_seeds", "prose",
                    "comparator_n_seeds", "comparator", "ratio", "used", "reason", "fdp_prose", "fdp_comparator",
                    "fdp_n_shared")
@@ -663,6 +668,15 @@ def settings_msfragger_row(ctx, benchmark, unit, db, unread=None):
     files = ctx.files
     if not folder or not files.isdir(folder):
         return fill_missing(base, MSF_COLUMNS, "no search folder")
+    src = MSF_PIN_SOURCE.get(benchmark)
+    if src and pick_logs(folder, "search", files)[0] is None \
+            and not files.exists(os.path.join(folder, "fragger.params")):
+        # a rescoring arm without a search of its own: the row of the search whose .pin it rescores
+        row = settings_msfragger_row(ctx, src, unit, db, unread)
+        row["benchmark"] = benchmark
+        row["note"] = "; ".join(x for x in (f"the settings of the {src} search, whose .pin this arm rescores",
+                                            str(row["note"] or "")) if x)
+        return row
     used, compared = pick_logs(folder, "search", files)
     lost, parsed = [], OrderedDict()  # parsed: the logs of compared that could be read (used = compared[-1])
     for x in compared:
@@ -748,6 +762,16 @@ def settings_prose_rows(ctx, benchmark, unit, db, problems=None, unread=None):
     folder = ctx.search_dir("prose", benchmark, unit.name, db)
     files = ctx.files
     exists = bool(folder) and files.isdir(folder)
+    src = PROSE_PIN_SOURCE.get(benchmark)
+    if src and exists and pick_logs(folder, "all", files)[0] is None \
+            and not files.exists(os.path.join(folder, "summary.yaml")):
+        # a rescoring arm without a search of its own: the rows of the search whose .pin it rescores
+        rows = settings_prose_rows(ctx, src, unit, db, problems, unread)
+        for row in rows:
+            row["benchmark"] = benchmark
+            row["note"] = "; ".join(x for x in (f"the settings of the {src} search, whose .pin this arm "
+                                                "rescores", str(row["note"] or "")) if x)
+        return rows
     key = f"prose/{benchmark}/{unit.name}/{db}"
     lost, listed = [], None
     if exists:

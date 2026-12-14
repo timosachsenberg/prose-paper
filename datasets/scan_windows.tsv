@@ -1,0 +1,8 @@
+# The MS acquisition range (m/z) of runs whose mzML has no scan window: timsTOF .d converted without the Bruker SDK
+# (section 4.0). MSBooster 1.4.14 filters its predicted fragments by the scan window of each spectrum and stops without
+# one, so bench.py search --msbooster gives it a copy of the mzML with this window in every scan (DATASETS.md section
+# 4.4; decided 2026-12-14). Read from the run's analysis.tdf: GlobalMetadata MzAcqRangeLower and MzAcqRangeUpper, the
+# same as the method's Mode_ScanBegin and Mode_ScanEnd.
+run	lower_mz	upper_mz	source
+tims_plasma_30min	100	1700	DDA_30min_200ng_QCPlasma_Slot1-36_1_4363.d analysis.tdf GlobalMetadata MzAcqRangeLower/MzAcqRangeUpper
+tims_plasma_50min	100	1700	DDA_50min_200ng_QCPlasma_Slot1-36_1_4367.d analysis.tdf GlobalMetadata MzAcqRangeLower/MzAcqRangeUpper

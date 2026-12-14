@@ -156,7 +156,12 @@ who runs it.
 
 **The nodes** (decided 2026-11-23, DATASETS.md sections 4.3 and 5): the engine node (`--role engine`) is an OpenStack
 VM with 16 vCPUs of an AMD EPYC 7502 and 251 GiB RAM, and the engine comparison runs at 16 threads, the driver's
-default. The owner runs the thread scaling later, on the scaling node (`--role scaling`).
+default. The thread scaling (FigS7) runs on a one-socket EPYC 7763 server of the group at 1 to 64 threads, with
+P's native copy, as no node build is possible there (decided 2026-12-12, DATASETS.md sections 4.3 and 5):
+`scaling_native.sh <root> start` checks that server, records it (`scaling_run/machine.txt`, in the form of
+`machine.txt`) and runs the three engines in a unit of the user's systemd manager; `<root>` is a folder of its own
+(the script refuses the work folder of another run). Its `work/` then goes to `summarize.py --scaling-work`, its
+record to `--machine "scaling node=..."`.
 
 ## In a systemd container (the engine node)
 
@@ -338,7 +343,7 @@ O20 uses a run only with all three seeds.
 **Not in it:**
 - task 11b: without the class I entrapment databases of task 12, ProSE's pooled arrangement stays `per_file`
   (DATASETS.md section 5, run order item 5);
-- the thread scaling (FigS7), which runs on the scaling node;
+- the thread scaling (FigS7), which runs on the scaling server (`scaling_native.sh`, above);
 - the figures: the node has no matplotlib and no Arial. Copy `<copy>/paper_run/summary/` to a machine that has both
   and draw them from its tables:
   `SUMMARIZE_FONT_DIR=<fonts> python3 -B summarize.py --out <copy of summary> --figures-only`.
