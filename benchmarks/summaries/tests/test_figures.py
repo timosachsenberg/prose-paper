@@ -408,8 +408,9 @@ class FiguresTest(unittest.TestCase):
             # O09_immuno_samples: the class II samples, drawn with ProSE and MSFragger (owner, 2026-11-28)
             self.assertEqual(by_name[name]["tables"], "O03_three_runs,O09_immuno_samples,O14_coverage")
             self.assertEqual(sorted(facts), ["datasets", "dropped_runs", "empty_panels", "left_out", "level",
-                                             "out_of_memory", "points_class_I", "points_class_II",
+                                             "out_of_memory", "points_class_I", "points_class_II", "rescued",
                                              "two_engine_panels", "units", "units_per_dataset"])
+            self.assertEqual(facts["rescued"], "none")  # the fixture has no O25 table
             self.assertEqual(facts["empty_panels"], "pxd011695_HCD")  # the fixture has no R3 unit of it
             self.assertIn("pxd011695_HCD (not counted by all three engines)", facts["left_out"])
             self.assertNotIn("classII", facts["left_out"])  # drawn now, with the two engines
@@ -2444,6 +2445,26 @@ class FiguresTest(unittest.TestCase):
         self.assertEqual(figures.note_units("dropped: no run in the set (DS:897); u_1 sage:failed_memory; u_2 zero"),
                          [("u_1", "Sage out of memory"), ("u_2", "zero count")])
         self.assertEqual(figures.note_units(""), [])
+
+
+
+class RescueRowsTest(unittest.TestCase):
+    """design.RESCUE (owner, 2026-12-14): Fig 1, FigS1 and Fig 2 take ProSE's arm runs of the group from O25, without
+    decision runs, other engines, groups or levels."""
+
+    def test_rows(self):
+        class Tabs:
+            def optional(self, name, columns):
+                self.name = name
+                base = dict(engine="prose", group="astral_250pg", role="heldout", level="psm", arm_accepted="10",
+                            fdp_arm_mean="0.01", fdp_arm_sd="0.002", fdp_n="3")
+                return [dict(base, unit="u1"), dict(base, unit="u2"), dict(base, unit="d", role="decision"),
+                        dict(base, unit="u3", level="peptide"), dict(base, unit="u4", engine="sage"),
+                        dict(base, unit="u5", group="astral")]
+        tabs = Tabs()
+        self.assertEqual(sorted(figures.rescue_rows(tabs, "psm", "astral_250pg")), ["u1", "u2"])
+        self.assertEqual(tabs.name, "O25_arm_ion_index0")
+        self.assertEqual(figures.rescue_rows(tabs, "psm", "astral"), {})  # not in design.RESCUE
 
 
 if __name__ == "__main__":

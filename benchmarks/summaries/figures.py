@@ -267,6 +267,9 @@ VOCAB = {
     "side_tuning": "development", "side_heldout": "held-out", "grade": "grade",
     "arrangement": {"per_file": "per-file rescoring", "joint": "joint rescoring"},
     "low_memory_std": "ProSE, standard mode", "low_memory_lm": "ProSE, low-memory mode",
+    # Fig 1, FigS1, Fig 2: ProSE's declared arm next to its default where design.RESCUE names the dataset (owner,
+    # 2026-12-14); the arm indexes b1, b2, y1 and y2 as well (min_ion_index 0, DS 4.4)
+    "rescued": "ProSE, all fragment ions indexed",
     "ideal": "ideal scaling", "ideal_relative": "ideal from the smallest completed thread count",
     "main_threads": "16 threads (main benchmark setting)", "main_run": "same run in the main benchmark",
     "lower_bound": "time limit reached: lower bound", "threads": "threads",
@@ -1773,11 +1776,26 @@ def note_units(note):
     return out
 
 
-def ids_panel(ax, vals, stopped=()):
+def rescue_rows(tabs, level, group):
+    """{unit: O25 row} of ProSE's declared arm that design.RESCUE names for the group (owner, 2026-12-14: Fig 1,
+    FigS1 and Fig 2 show the default and the rescued runs), at the level; {} for a group not in RESCUE or without
+    the table. Decision runs are left out, as in the figures' other marks."""
+    tag = D.RESCUE.get(group)
+    if tag is None:
+        return {}
+    rows = tabs.optional(f"O25_arm_{tag}", ("engine", "group", "unit", "role", "level", "arm_accepted",
+                                             "fdp_arm_mean", "fdp_arm_sd", "fdp_n"))
+    return {r["unit"]: r for r in rows if r["engine"] == "prose" and r["group"] == group and r["level"] == level
+            and r["role"] != "decision"}
+
+
+def ids_panel(ax, vals, stopped=(), rescued=None):
     """One dataset's panel of fig_ids_panels: per engine a bar (geometric mean over the units, in thousands) in the
     engine colour and the units as RUN_DOT dots spread +-PANELS_SPREAD; its own linear y from 0 (G10: about 4 ticks of
     1, 2, 2.5 or 5 x 10^k). An engine of stopped (stopped by the memory cap: HLA class II, Sage) has no bar and no
-    dot, only its engine-coloured x at the bottom of its empty slot, without a label (as FigS13's)."""
+    dot, only its engine-coloured x at the bottom of its empty slot, without a label (as FigS13's). rescued (the
+    counts of ProSE's declared arm over the same units, design.RESCUE) adds a fourth bar after the engines: open
+    (OPEN_BAR, edge ProSE blue) with its dots."""
     from matplotlib import ticker
     top = 0.0
     marks = Marks(ax)
@@ -1788,6 +1806,13 @@ def ids_panel(ax, vals, stopped=()):
         col = [v[j] / 1000.0 for v in vals]
         gm = math.exp(math.fsum(math.log(v) for v in col) / len(col))
         ax.bar(j, gm, width=PANELS_BAR, color=D.COLOUR[e], lw=0, zorder=2)
+        ax.plot([j + o for o in spread(len(col), PANELS_SPREAD)], col, ls="none", zorder=3, **RUN_DOT)
+        top = max([top, gm] + col)
+    if rescued:
+        col = [v / 1000.0 for v in rescued]
+        gm = math.exp(math.fsum(math.log(v) for v in col) / len(col))
+        j = len(D.ENGINES)
+        ax.bar(j, gm, width=PANELS_BAR, color=OPEN_BAR["color"], ec=D.COLOUR["prose"], lw=OPEN_BAR["lw"], zorder=2)
         ax.plot([j + o for o in spread(len(col), PANELS_SPREAD)], col, ls="none", zorder=3, **RUN_DOT)
         top = max([top, gm] + col)
     marks.draw(mode="slot")
@@ -1857,11 +1882,12 @@ def fig_ids_panels(plt, tabs, level):
         raise Skip(f"O03_three_runs has no {level} row")
     if not any(D.kind(r["group"]) in ("tuning", "heldout", "immuno") for r in rows):
         raise Skip("O03_three_runs has no design group (fig_ids_counts draws the groups of --design none)")
-    units, dropped = {}, {}
+    units, dropped, names = {}, {}, {}
     for r in rows:
         vals = [num(r[e]) for e in D.ENGINES]
         if all(v is not None and v > 0 for v in vals):  # R3: all three counted with accepted > 0
             units.setdefault(r["group"], []).append(vals)
+            names.setdefault(r["group"], []).append(r["unit"])
         else:
             lacking = " and ".join(D.ENGINE_NAME[e] for e, v in zip(D.ENGINES, vals) if v is None or v <= 0)
             dropped[r["unit"]] = (r["group"], f"no count of {lacking}")
@@ -1878,6 +1904,15 @@ def fig_ids_panels(plt, tabs, level):
         for unit, why in note_units(notes.get(g)):
             if unit not in two_samples.get(g, ()):  # a class II sample drawn with the two engines is not dropped
                 dropped.setdefault(unit, (g, why))
+    # the rescued bar (design.RESCUE; owner, 2026-12-14): ProSE's declared arm over the same R3 units, drawn only
+    # when the arm counted every one of them
+    rescued = {}
+    for g in shown:
+        arm = rescue_rows(tabs, level, g)
+        if arm and names.get(g):
+            vals = [num(arm[u]["arm_accepted"]) if u in arm else None for u in names[g]]
+            if all(v is not None and v > 0 for v in vals):
+                rescued[g] = vals
     blocks = []  # [block, [groups]] in design order
     for g in shown:
         b = block_of(g)
@@ -1908,10 +1943,10 @@ def fig_ids_panels(plt, tabs, level):
             for g in groups:
                 ax = fig.add_axes([fx(x + P["ticks"]), fy(ax_top + P["axes"]), fx(aw), P["axes"] / height])
                 ax.set_title(panel_title(g), loc="center", pad=2, linespacing=NARROW_LINESPACING)
-                ax.set_xlim(-0.6, len(D.ENGINES) - 0.4)
+                ax.set_xlim(-0.6, len(D.ENGINES) - 0.4 + (1 if g in rescued else 0))
                 ax.set_xticks([])
                 if units.get(g):
-                    ids_panel(ax, units[g], ("sage",) if g in stopped else ())
+                    ids_panel(ax, units[g], ("sage",) if g in stopped else (), rescued.get(g))
                 else:  # no scale without counts; the label stands at the base, without an x (G15)
                     empty.append(g)
                     ax.set_yticks([])
@@ -1931,7 +1966,10 @@ def fig_ids_panels(plt, tabs, level):
     if stopped:  # the x of the class II panels, as drawn (Marks: ms 4, mew 0.9); FigS13's words
         encodings.append(marker_handle(VOCAB["engine_out_of_memory_cap"].format(D.ENGINE_NAME["sage"], D.CAP_GIB),
                                        "x", D.COLOUR["sage"], mew=0.9))
-    legend_rows(fig, [patch_handle(D.ENGINE_NAME[e], D.COLOUR[e], lw=0) for e in D.ENGINES], encodings)
+    engines_row = [patch_handle(D.ENGINE_NAME[e], D.COLOUR[e], lw=0) for e in D.ENGINES]
+    if rescued:
+        engines_row.append(patch_handle(VOCAB["rescued"], OPEN_BAR["color"], D.COLOUR["prose"], lw=OPEN_BAR["lw"]))
+    legend_rows(fig, engines_row, encodings)
     fig.text(fx(P["ylabel_x"]), fy((P["top"] + P["legend"] + height) / 2), VOCAB["ids_thousands"].format(
         LEVEL_UNIT[level]), rotation=90, ha="left", va="center")  # centred on the two rows of panels
     drawn = [g for g in shown if units.get(g)]
@@ -1951,6 +1989,7 @@ def fig_ids_panels(plt, tabs, level):
             "out_of_memory": ", ".join(f"{D.ENGINE_NAME['sage']} {g} ({n} samples)" for g, n in stopped.items())}
            if stopped else {}),
         "empty_panels": ",".join(empty) or "none",
+        "rescued": ", ".join(f"{g} ({D.RESCUE[g]}, {len(v)} units)" for g, v in rescued.items()) or "none",
         "dropped_runs": ", ".join(f"{u} ({why})" for u, (g, why) in sorted(
             dropped.items(), key=lambda kv: (D.order_key(kv[1][0]), kv[0])) if g in shown) or "none",
         "left_out": left_out_fact(
@@ -2406,6 +2445,16 @@ def fig_fdp_main(plt, tabs):
             runs_of[(rec["group"], e, lv)] = runs_of.get((rec["group"], e, lv), 0) + 1
     offs_of = {g: dodge(engines, fdp_dodge(max((n for (gg, _, _), n in runs_of.items() if gg == g), default=0)))
                for g in groups}
+    # the rescued dots (design.RESCUE; owner, 2026-12-14): ProSE's declared arm as a fourth slot after the engines,
+    # open dots with their SD over the realisations shared by the arm and the default (O25); the slots narrowed only
+    # as far as the column needs to stay within +-0.45
+    rescued = {(g, lv): rescue_rows(tabs, lv, g) for g in groups for lv in levels}
+    rescued = {k: v for k, v in rescued.items() if v}
+    for g in {g for g, _ in rescued}:
+        most = max((n for (gg, _, _), n in runs_of.items() if gg == g), default=0)
+        slots = list(engines) + ["rescued"]
+        width = min(fdp_dodge(most), (0.9 - 2 * fdp_half(max(most, 1))) / (len(slots) - 1))
+        offs_of[g] = dodge(slots, width)
     # the datasets with a shuffled design: an O11 shuffled row of one of their runs, with or without a value (the
     # negation of natural_only_groups' first test). There a run of an engine without a shuffled row did not run its
     # shuffled searches: O11 leaves out a design only when its searches are not_run or not_run_by_design
@@ -2448,6 +2497,18 @@ def fig_fdp_main(plt, tabs):
                     key = f"shuffled_runs_above_1pct_{level}_{e}"
                     a, m = (int(v) for v in facts.get(key, "0/0").split("/"))
                     facts[key] = f"{a + above}/{m + n}"
+            arm = rescued.get((g, level), {})
+            arm_runs = [r for _, r in sorted(arm.items()) if num(r["fdp_arm_mean"]) is not None]
+            for r, o in zip(arm_runs, spread(len(arm_runs), fdp_half(len(arm_runs)))):
+                mean, sd = num(r["fdp_arm_mean"]), num(r["fdp_arm_sd"])
+                ax.errorbar([x + off["rescued"] + o], [100 * mean], yerr=None if sd is None else [100 * sd],
+                            color=D.COLOUR["prose"], zorder=3, **dict(FDP_DOT, mew=0.6, mfc="white"))
+                values.append(100 * (mean + (sd or 0.0)))
+            if arm_runs:
+                facts[f"rescued_{level}"] = (f"{g} ({D.RESCUE[g]}): {len(arm_runs)} runs, FDP "
+                                             + ", ".join(f"{100 * num(r['fdp_arm_mean']):.2f}%" for r in arm_runs)
+                                             + f" (SD over {', '.join(r['fdp_n'] for r in arm_runs)} realisations "
+                                             "shared by the arm and the default)")
         one_percent_line(ax)
         marks.draw()
         blocks = draw_blocks(ax, groups, label=(i == 0))
@@ -2456,7 +2517,9 @@ def fig_fdp_main(plt, tabs):
     for i in range(len(levels)):
         fdp_axis(axs[i][0], values)
     dataset_axis(axs[-1][0], groups, grades=False)
-    legend_rows(fig, engine_handles(engines), [
+    rescue_handle = [marker_handle(VOCAB["rescued"], "o", D.COLOUR["prose"], face="white", ms=HANDLE_DOT_MS, mew=0.6)
+                     ] if rescued else []
+    legend_rows(fig, engine_handles(engines) + rescue_handle, [
         line_handle(VOCAB["one_percent"], ls=whole_dashes(ONE_PERCENT_DASHES, ONE_PERCENT["lw"]),
                     lw=ONE_PERCENT["lw"], colour=ONE_PERCENT["color"])])  # whole dashes, no end stub
     # the n of the SD bars drawn (F2.2 item 3 says n = 3): their range and the runs with fewer shared realizations

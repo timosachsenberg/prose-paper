@@ -258,6 +258,11 @@ O22, the required statements, is text only. The package supplies the inputs for 
 | `fig_immuno` | FigS13 (Fig 4 until 2026-11-28) | O9, O24 | 2×2 |
 | `fig_ids_counts_psm`, `fig_ids_counts_peptide` | none | O3, O14 (optional) | 2 (tryptic, immuno) |
 
+On 2026-12-14 the owner asked for both runs of Astral 250 pg in the plots, default and rescued: Fig 1 and FigS1
+draw ProSE's `ion_index0` runs of that dataset as an open ProSE bar after the three engines, Fig 2 as open ProSE
+dots with their SD (`O25_arm_ion_index0`, column `fdp_arm_sd`), labelled "ProSE, all fragment ions indexed"
+(`design.RESCUE`; DATASETS 4.4). The bars, dots and numbers of the engines do not change.
+
 The numbering changed on 2026-11-28 (owner). The new Fig 1 shows the identifications of each engine per dataset.
 Its peptide version is FigS1. The lead figures moved from Fig 1 and FigS1 to FigS2 and FigS3. The log count figures
 (`fig_ids_counts_*`, FigS2 and FigS3 before) are still drawn as `fig_ids_counts_*.pdf/.png`. They have no paper

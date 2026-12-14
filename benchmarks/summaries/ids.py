@@ -1229,14 +1229,14 @@ def write_o25(ctx):
     """O25 (SPEC 3.1; DS:652, 811; OPEN Q49): for every tag outside ARMS (ctx.unknown_tags), and for the declared
     arms of design.TABLE_ARMS that have rows, per (engine, unit, level) with a search of the arm: the arm's td count
     next to the main arm's, ratio arm/main (both counted, > 0), the FDP over the shuffled (else natural) realisations
-    counted with accepted > 0 by the engine in both the arm and the main arm (mean of combined_fdp, as O11), the median
+    counted with accepted > 0 by the engine in both the arm and the main arm (mean and SD of combined_fdp, as O11), the median
     wall time of both arms as O15 when timed, and the --extra settings from commands.log. A declared arm also has a row
     for every planned unit (its engines x the units of its kinds), searched or not, and a coverage check (INFO/WARN
     O25). Tables: tables/O25_arm_<tag>.tsv per run, O25_arm_<tag>_datasets.tsv per dataset (_write_o25_datasets), and
     for a declared arm O25_arm_<tag>_summary.tsv across datasets (_write_o25_summary). The WARN naming a generic tag
     is C3 (checks.py), which reports ctx.unknown_tags; a declared arm gets none."""
     cols = ["tag", "engine", "kind", "class", "grade", "group", "unit", "role", "level", "arm_accepted",
-            "main_accepted", "ratio", "arm_status", "fdp_arm_mean", "fdp_main_mean", "fdp_n", "wall_arm_med_s",
+            "main_accepted", "ratio", "arm_status", "fdp_arm_mean", "fdp_arm_sd", "fdp_main_mean", "fdp_n", "wall_arm_med_s",
             "wall_main_med_s", "wall_ratio", "extra_settings", "note"]
     tags, declared = _o25_tags(ctx)
     for tag in tags:
@@ -1262,11 +1262,12 @@ def write_o25(ctx):
                 for level in ctx.levels:
                     arm, main = ctx.accepted(e, u, level, benchmark=bench), ctx.accepted(e, u, level)
                     shared = _shared_stems(ctx, e, u, level, bench)
+                    fdp_arm, fdp_arm_sd = T.mean_sd([ctx.fdp(e, u, s, level, benchmark=bench) for s in shared])
                     rows.append({"tag": tag, "engine": e, "kind": u.kind, "class": u.cls, "grade": u.grade,
                                  "group": u.group, "unit": u.name, "role": u.role, "level": level,
                                  "arm_accepted": arm, "main_accepted": main, "ratio": T.ratio(arm, main),
                                  "arm_status": _status(ctx, e, u, benchmark=bench),
-                                 "fdp_arm_mean": T.fmean([ctx.fdp(e, u, s, level, benchmark=bench) for s in shared]),
+                                 "fdp_arm_mean": fdp_arm, "fdp_arm_sd": fdp_arm_sd,
                                  "fdp_main_mean": T.fmean([ctx.fdp(e, u, s, level) for s in shared]),
                                  "fdp_n": len(shared), "wall_arm_med_s": wall_arm, "wall_main_med_s": wall_main,
                                  "wall_ratio": T.ratio(wall_arm, wall_main),

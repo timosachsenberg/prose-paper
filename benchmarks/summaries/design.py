@@ -132,8 +132,14 @@ TABLE_ARMS = {
     # the 56 runs outside the immunopeptidomics samples, decision runs included (DS 4.4)
     "ion_index0": TableArm(("tuning", "heldout", "electron"), 'DS 4.4 "Supplement: fragment-index ions"'),
 }
+# the datasets whose figures show ProSE's declared arm next to its default (owner, 2026-12-14: "I want both runs in
+# the plots - default and rescued"): group -> arm tag of TABLE_ARMS. Fig 1, FigS1 (an open bar) and Fig 2 (open dots
+# with their SD) draw the arm's runs of the group beside the three engines; no summary number changes (DS 4.4)
+RESCUE = {"astral_250pg": "ion_index0"}
 if not all(f"per_file_{t}" in ARMS for t in TABLE_ARMS):  # not an assert: it must hold under python -O as well
     raise ValueError("design.TABLE_ARMS: every tag must be an arm of ARMS")
+if not all(t in TABLE_ARMS for t in RESCUE.values()):
+    raise ValueError("design.RESCUE: every tag must be a declared arm of TABLE_ARMS")
 PERCOLATOR_SEEDS = (1, 42, 137)  # DS:613
 
 
