@@ -1,0 +1,45 @@
+tag	engine	kind	class	grade	group	side	level	n_units	n_used	gmean_ratio	lead_pct	sum_ratio	fdp_arm_mean	fdp_main_mean	fdp_n_runs	note
+ion_index0	prose	tuning	IT	-	velos	tuning	psm	3	3	0.996231	-0.376890	0.996231	0.012115	0.012410	3	
+ion_index0	prose	tuning	IT	-	lumos_tmt	tuning	psm	3	3	1.005588	0.558798	1.005588	0.012346	0.012279	3	
+ion_index0	prose	tuning	OT	-	hfx	tuning	psm	3	3	1.000153	0.015286	1.000153	0.012927	0.013313	3	
+ion_index0	prose	tuning	OT	-	lumos_lfq	tuning	psm	3	3	0.997030	-0.296988	0.997030	0.013644	0.013777	3	
+ion_index0	prose	tuning	OT	-	eclipse_tmtpro	tuning	psm	3	3	0.992112	-0.788833	0.992112	0.012314	0.011746	3	
+ion_index0	prose	tuning	Astral	-	astral	tuning	psm	3	3	1.011781	1.178104	1.011781	0.011318	0.011493	3	
+ion_index0	prose	tuning	timsTOF	-	tims_plasma	tuning	psm	2	2	1.012613	1.261310	1.012613	0.012899	0.012372	2	
+ion_index0	prose	heldout	IT	C	ups1_control	heldout	psm	3	3	0.996781	-0.321894	0.996781	0.013241	0.013236	3	
+ion_index0	prose	heldout	IT	B	pxd042233_lumos_cid	heldout	psm	2	2	0.996307	-0.369303	0.996307	0.010459	0.010899	2	
+ion_index0	prose	heldout	IT	A	pxd011695_HCD	heldout	psm	1	1	1.013619	1.361874	1.013619	0.013188	0.012888	1	
+ion_index0	prose	heldout	OT	B	iprg2015	heldout	psm	3	2	1.007994	0.799379	1.007994	0.012725	0.012832	2	
+ion_index0	prose	heldout	OT	B	hela_qe_hf	heldout	psm	3	3	1.005462	0.546168	1.005462	0.010889	0.011176	3	
+ion_index0	prose	heldout	OT	B	hela_exploris480	heldout	psm	3	3	1.009373	0.937286	1.009373	0.011650	0.011488	3	
+ion_index0	prose	heldout	Astral	C	astral_s1	heldout	psm	3	3	1.003895	0.389519	1.003895	0.012176	0.012273	3	
+ion_index0	prose	heldout	Astral	C	astral_250pg	heldout	psm	3	2	1.238583	23.858310	1.238583	0.009477	0.010091	2	
+ion_index0	prose	heldout	timsTOF	C	ultra2_s2	heldout	psm	3	3	0.994294	-0.570559	0.994294	0.013482	0.013536	3	
+ion_index0	prose	heldout	timsTOF	C	ultra2_hye	heldout	psm	3	2	1.005224	0.522368	1.005224	0.012550	0.012735	2	
+ion_index0	prose	electron	IT	A	pxd011695_EThcD	electron	psm	1	0	NA	NA	NA	NA	NA	0	no run of the arm
+ion_index0	prose	electron	IT	A	pxd011695_ETciD	electron	psm	1	1	0.992933	-0.706694	0.992933	0.011417	0.012175	1	
+ion_index0	prose	electron	IT	A	pxd011695_ETD	electron	psm	1	0	NA	NA	NA	NA	NA	0	no run of the arm
+ion_index0	prose	electron	IT	A	pxd011695_AI-ETD	electron	psm	1	1	0.995186	-0.481363	0.995186	0.012378	0.012998	1	
+ion_index0	prose	electron	OT	A	pxd065289_etcid	electron	psm	5	5	1.004468	0.446768	1.004468	0.011379	0.011641	5	
+ion_index0	prose	tuning	IT	-	velos	tuning	peptide	3	3	1.007031	0.703133	1.007031	0.012665	0.012333	3	
+ion_index0	prose	tuning	IT	-	lumos_tmt	tuning	peptide	3	3	0.998103	-0.189719	0.998103	0.012409	0.012047	3	
+ion_index0	prose	tuning	OT	-	hfx	tuning	peptide	3	3	1.011878	1.187823	1.011878	0.012177	0.012409	3	
+ion_index0	prose	tuning	OT	-	lumos_lfq	tuning	peptide	3	3	0.998240	-0.175953	0.998240	0.012940	0.013102	3	
+ion_index0	prose	tuning	OT	-	eclipse_tmtpro	tuning	peptide	3	3	1.001385	0.138468	1.001385	0.013577	0.013558	3	
+ion_index0	prose	tuning	Astral	-	astral	tuning	peptide	3	3	0.997917	-0.208318	0.997917	0.013654	0.012786	3	
+ion_index0	prose	tuning	timsTOF	-	tims_plasma	tuning	peptide	2	2	1.005485	0.548541	1.005485	0.010060	0.010772	2	
+ion_index0	prose	heldout	IT	C	ups1_control	heldout	peptide	3	3	0.990699	-0.930078	0.990699	0.014467	0.013581	3	
+ion_index0	prose	heldout	IT	B	pxd042233_lumos_cid	heldout	peptide	2	2	0.995385	-0.461477	0.995385	0.013140	0.012359	2	
+ion_index0	prose	heldout	IT	A	pxd011695_HCD	heldout	peptide	1	1	0.988664	-1.133631	0.988664	0.012461	0.013110	1	
+ion_index0	prose	heldout	OT	B	iprg2015	heldout	peptide	3	2	1.000397	0.039711	1.000397	0.014717	0.013916	2	
+ion_index0	prose	heldout	OT	B	hela_qe_hf	heldout	peptide	3	3	0.999679	-0.032051	0.999679	0.013344	0.013063	3	
+ion_index0	prose	heldout	OT	B	hela_exploris480	heldout	peptide	3	3	0.995798	-0.420191	0.995798	0.011543	0.011304	3	
+ion_index0	prose	heldout	Astral	C	astral_s1	heldout	peptide	3	3	1.005710	0.570980	1.005710	0.014494	0.014016	3	
+ion_index0	prose	heldout	Astral	C	astral_250pg	heldout	peptide	3	2	1.235276	23.527600	1.235276	0.013606	0.012506	2	
+ion_index0	prose	heldout	timsTOF	C	ultra2_s2	heldout	peptide	3	3	1.009326	0.932625	1.009326	0.012634	0.012525	3	
+ion_index0	prose	heldout	timsTOF	C	ultra2_hye	heldout	peptide	3	2	1.003204	0.320397	1.003204	0.011822	0.012103	2	
+ion_index0	prose	electron	IT	A	pxd011695_EThcD	electron	peptide	1	0	NA	NA	NA	NA	NA	0	no run of the arm
+ion_index0	prose	electron	IT	A	pxd011695_ETciD	electron	peptide	1	1	1.012823	1.282261	1.012823	0.010682	0.011743	1	
+ion_index0	prose	electron	IT	A	pxd011695_ETD	electron	peptide	1	0	NA	NA	NA	NA	NA	0	no run of the arm
+ion_index0	prose	electron	IT	A	pxd011695_AI-ETD	electron	peptide	1	1	0.995339	-0.466149	0.995339	0.010360	0.011318	1	
+ion_index0	prose	electron	OT	A	pxd065289_etcid	electron	peptide	5	5	0.991030	-0.896989	0.991030	0.012876	0.012637	5	

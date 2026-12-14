@@ -602,3 +602,49 @@ for u in units:
                      "db_design": "td", "kind": u["kind"], "class": u["cls"], "grade": u["grade"], "group": u["group"],
                      "role": u["role"], "state": st.split()[0], "status": st, "counted": st == "ok"})
 write("O14_coverage", cols, rows)
+
+# ---------------------------------------------------------------- O25_arm_ion_index0 (ids.py columns; FigS14 and the
+# rescued marks of Fig 1, FigS1, Fig 2 and FigS4, design.RESCUE): ProSE's declared arm over the tuning, held-out and
+# electron units; astral_250pg gains about 25% (the rescued dataset), the others about 0; two electron groups have no
+# arm count (n/a in FigS14)
+cols = ("tag engine kind class grade group unit role level arm_accepted main_accepted ratio arm_status fdp_arm_mean "
+        "fdp_arm_sd fdp_main_mean fdp_n wall_arm_med_s wall_main_med_s wall_ratio extra_settings note").split()
+dcols = ("tag engine kind class grade group side level n_units n_used gmean_ratio lead_pct sum_ratio fdp_arm_mean "
+         "fdp_main_mean fdp_n_runs note").split()
+rows, drows = [], []
+NO_ARM = ("pxd011695_EThcD", "pxd011695_ETD")
+for level in D.LEVELS:
+    per_group = {}
+    for u in units:
+        if u["kind"] not in ("tuning", "heldout", "electron"):
+            continue
+        main = accepted("prose", u, level)
+        gain = 1.25 if u["group"] == "astral_250pg" else 1.0
+        ratio = None if u["group"] in NO_ARM else gain * rng.uniform(0.985, 1.02)
+        arm = None if ratio is None else int(main * ratio)
+        fdp_main = rng.uniform(0.010, 0.015)
+        rows.append({"tag": "ion_index0", "engine": "prose", "kind": u["kind"], "class": u["cls"],
+                     "grade": u["grade"], "group": u["group"], "unit": u["name"], "role": u["role"], "level": level,
+                     "arm_accepted": arm, "main_accepted": main, "ratio": None if arm is None else arm / main,
+                     "arm_status": "ok" if arm is not None else "not_run", "fdp_arm_mean":
+                     None if arm is None else fdp_main * rng.uniform(0.9, 1.1), "fdp_arm_sd":
+                     None if arm is None else rng.uniform(0.0005, 0.003), "fdp_main_mean": fdp_main,
+                     "fdp_n": 0 if arm is None else 3, "wall_arm_med_s": None, "wall_main_med_s": None,
+                     "wall_ratio": None, "extra_settings": "-Search:fragment:min_ion_index 0", "note": ""})
+        if arm is not None and u["role"] != "decision":
+            per_group.setdefault(u["group"], []).append((arm / main, rows[-1]["fdp_arm_mean"], fdp_main))
+    for g in D.ALL_GROUPS:
+        us = [u for u in units if u["group"] == g and u["kind"] in ("tuning", "heldout", "electron")]
+        if not us:
+            continue
+        got = per_group.get(g, [])
+        gm = gmean([r for r, _, _ in got]) if got else None
+        drows.append({"tag": "ion_index0", "engine": "prose", "kind": us[0]["kind"], "class": us[0]["cls"],
+                      "grade": us[0]["grade"], "group": g, "side": us[0]["kind"], "level": level,
+                      "n_units": len(us), "n_used": len(got), "gmean_ratio": gm,
+                      "lead_pct": None if gm is None else 100 * (gm - 1), "sum_ratio": gm,
+                      "fdp_arm_mean": None if not got else sum(a for _, a, _ in got) / len(got),
+                      "fdp_main_mean": None if not got else sum(m for _, _, m in got) / len(got),
+                      "fdp_n_runs": len(got), "note": "" if got else "no run of the arm"})
+write("O25_arm_ion_index0", cols, rows)
+write("O25_arm_ion_index0_datasets", dcols, drows)

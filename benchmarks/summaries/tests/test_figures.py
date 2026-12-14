@@ -46,6 +46,7 @@ HEIGHT_IN = {
     "fig_ids_counts_peptide": 3.3, "fig_electron": 4.2, "fig_immuno": 4.4, "fig_fdp": 5.0, "fig_fdp_main": 3.85,
     "fig_matched_fdp": 3.6, "fig_time_per_file": 4.45, "fig_batch": 4.4, "fig_scaling": 2.9, "fig_low_memory": 3.4,
     "fig_calibration": 6.25, "fig_ext_percolator": 0.9 + 1.6 * 2, "fig_prediction": 0.9 + 1.6 * 3,
+    "fig_ion_index": 0.9 + 1.6 * 4,
 }
 NATURAL_ONLY = ["ups1_control", "astral_s1", "ultra2_s2"]  # the fixture groups with natural entrapment only
 FONT_LINE = re.compile(r"^font: (.+) \((.+), (TrueType|not TrueType), embedded\)$")
@@ -383,7 +384,7 @@ class FiguresTest(unittest.TestCase):
             self.assertEqual(r["caption_keys"], figures.CAPTION_KEYS[r["code_name"]])
         by_name = {r["code_name"]: r for r in rows}
         # O14_coverage: the reason why the immunopeptidomics groups are left out (no entrapment search)
-        self.assertEqual(by_name["fig_fdp_main"]["tables"], "O11_fdp_runs,O14_coverage")
+        self.assertEqual(by_name["fig_fdp_main"]["tables"], "O11_fdp_runs,O25_arm_ion_index0,O14_coverage")
         self.assertIn("natural_only=" + ",".join(NATURAL_ONLY), by_name["fig_fdp_main"]["facts"])
         # FigS2 (both levels since 2026-11-28): every fact of FigS2 and FigS3 before, told apart by the level
         facts = dict(f.split("=", 1) for f in by_name["fig_overtuning"]["facts"].split("; "))
@@ -406,11 +407,13 @@ class FiguresTest(unittest.TestCase):
         for name in ("fig_ids_panels_psm", "fig_ids_panels_peptide"):  # Fig 1 and FigS1: the facts of the caption
             facts = dict(f.split("=", 1) for f in by_name[name]["facts"].split("; "))
             # O09_immuno_samples: the class II samples, drawn with ProSE and MSFragger (owner, 2026-11-28)
-            self.assertEqual(by_name[name]["tables"], "O03_three_runs,O09_immuno_samples,O14_coverage")
+            self.assertEqual(by_name[name]["tables"],
+                             "O03_three_runs,O09_immuno_samples,O25_arm_ion_index0,O14_coverage")
             self.assertEqual(sorted(facts), ["datasets", "dropped_runs", "empty_panels", "left_out", "level",
                                              "out_of_memory", "points_class_I", "points_class_II", "rescued",
                                              "two_engine_panels", "units", "units_per_dataset"])
-            self.assertEqual(facts["rescued"], "none")  # the fixture has no O25 table
+            # design.RESCUE: the fixture's O25 arm counts both non-decision astral_250pg runs
+            self.assertEqual(facts["rescued"], "astral_250pg (ion_index0, 2 units)")
             self.assertEqual(facts["empty_panels"], "pxd011695_HCD")  # the fixture has no R3 unit of it
             self.assertIn("pxd011695_HCD (not counted by all three engines)", facts["left_out"])
             self.assertNotIn("classII", facts["left_out"])  # drawn now, with the two engines
@@ -745,6 +748,7 @@ class FiguresTest(unittest.TestCase):
         colours = [to_hex(figures.D.COLOUR[e]) for e in figures.D.ENGINES]
         o03 = figures.Tables(FX).read("O03_three_runs")[1]
         o09 = figures.Tables(FX).read("O09_immuno_samples")[1]
+        o25 = figures.Tables(FX).read("O25_arm_ion_index0")[1]
         oom = figures.VOCAB["engine_out_of_memory_cap"].format("Sage", figures.D.CAP_GIB)
         self.assertEqual(oom, "Sage: out of memory (200 GiB cap)")
         with plt.rc_context(figures.rc_params()):
@@ -794,6 +798,22 @@ class FiguresTest(unittest.TestCase):
                         vals = [[float(r[e]) for e in figures.D.ENGINES] for r in o03
                                 if r["group"] == g and r["level"] == level]
                         self.assertEqual([ln for ln in ax.lines if ln.get_marker() == "x"], [], g)
+                        if g in figures.D.RESCUE:
+                            # owner, 2026-12-14: ProSE's arm as an open bar in ProSE's slot, behind the default bar
+                            # ("kind of stacked"), and its units as open dots
+                            arm = {r["unit"]: float(r["arm_accepted"]) for r in o25 if r["group"] == g
+                                   and r["level"] == level and r["engine"] == "prose" and r["role"] != "decision"}
+                            units = [r["unit"] for r in o03 if r["group"] == g and r["level"] == level]
+                            rescued = bars.pop()
+                            self.assertEqual((to_hex(rescued.get_facecolor()), to_hex(rescued.get_edgecolor())),
+                                             ("#ffffff", colours[0]), g)
+                            self.assertAlmostEqual(rescued.get_x(), bars[0].get_x(), places=9)
+                            self.assertLess(rescued.get_zorder(), bars[0].get_zorder())
+                            gm = math.exp(sum(math.log(arm[u]) for u in units) / len(units)) / 1000
+                            self.assertAlmostEqual(rescued.get_height(), gm, places=9)
+                            open_dots = [ln for ln in dots if ln.get_markerfacecolor() == "white"]
+                            self.assertEqual([len(ln.get_xdata()) for ln in open_dots], [len(units)], g)
+                            dots = [ln for ln in dots if ln not in open_dots]
                         if g == "pxd011695_HCD":
                             self.assertEqual((vals, bars, dots), ([], [], []))
                             self.assertEqual([t.get_text() for t in ax.texts], [figures.VOCAB["not_counted_all_panel"]])
@@ -965,11 +985,13 @@ class FiguresTest(unittest.TestCase):
                 self.assertEqual(letters, ["A", "B"])
                 self.assertFalse([ax for ax in fig.axes if getattr(ax, "grade_labelled", False)])
                 self.assertEqual(fig.axes[-1].xaxis.get_major_ticks()[0].get_pad(), 3)
-                # the legend: the three engines and the 1% line, no mean +- SD entry and no diamond
+                # the legend: the three engines, the rescued arm (design.RESCUE; owner, 2026-12-14) and the 1% line,
+                # no mean +- SD entry and no diamond
                 from matplotlib.collections import LineCollection
                 leg = fig.legends[0]
                 self.assertEqual([t.get_text() for t in leg.get_texts()],
-                                 [figures.D.ENGINE_NAME[e] for e in figures.D.ENGINES] + [figures.VOCAB["one_percent"]])
+                                 [figures.D.ENGINE_NAME[e] for e in figures.D.ENGINES] + [figures.VOCAB["rescued"],
+                                                                                         figures.VOCAB["one_percent"]])
                 self.assertFalse([h for h in leg.legend_handles if isinstance(h, LineCollection)])
                 self.assertFalse([h for h in leg.legend_handles if getattr(h, "get_marker", lambda: "")() == "D"])
                 # the natural-only datasets: no column, no label, no tick label; no "natural" word at all
@@ -988,11 +1010,14 @@ class FiguresTest(unittest.TestCase):
                     # no empty slot: every column has a dot or a missing mark
                     self.assertEqual({round(ln.get_xdata()[0]) for ln in ax.lines if ln.get_marker() in ("o", "x")},
                                      set(range(len(groups))))
+                    # no open circle but the rescued arm's (design.RESCUE; owner, 2026-12-14), in its column only
                     opens = [ln for ln in ax.lines if ln.get_marker() == "o" and ln.get_markerfacecolor() == "white"]
-                    self.assertEqual(opens, [])  # no open circle
+                    rescued_x = {groups.index(g) for g in figures.D.RESCUE if g in groups}
+                    self.assertTrue(opens)
+                    self.assertEqual({round(ln.get_xdata()[0]) for ln in opens}, rescued_x)
                     # print size (F2.1): dots 2.6 pt without an edge; the runs of one engine do not touch, and the
                     # gap to the next engine's runs is wider than the step between runs (C-e, D14)
-                    dots = [ln for ln in ax.lines if ln.get_marker() == "o"]
+                    dots = [ln for ln in ax.lines if ln.get_marker() == "o" and ln not in opens]
                     self.assertTrue(dots)
                     self.assertEqual({(ln.get_markersize(), ln.get_markeredgewidth()) for ln in dots}, {(2.6, 0.0)})
                     category = (ax.transData.transform((1, 0))[0] - ax.transData.transform((0, 0))[0]) * k
@@ -1234,10 +1259,15 @@ class FiguresTest(unittest.TestCase):
         plt = self.pyplot()
         tabs = figures.Tables(FX)
         with plt.rc_context(figures.rc_params()):
+            rows11 = tabs.read("O11_fdp_runs")[1]
+            fdp_groups = figures.ordered_groups(r["group"] for r in rows11 if figures.D.kind(r["group"]) != "immuno")
+            rescued_x = {fdp_groups.index(g) for g in figures.D.RESCUE if g in fdp_groups}
             for func in (figures.fig_time_per_file, figures.fig_fdp, figures.fig_matched_fdp):
                 fig, _ = func(plt, tabs)
                 try:
-                    lines = [ln for ax in fig.axes for ln in ax.lines]
+                    # FigS4's rescued column (design.RESCUE, owner 2026-12-14) has the open dots of ProSE's arm
+                    lines = [ln for ax in fig.axes for ln in ax.lines if not (
+                        func is figures.fig_fdp and len(ln.get_xdata()) and round(ln.get_xdata()[0]) in rescued_x)]
                     self.assertTrue([ln for ln in lines if ln.get_marker() == "o"], func.__name__)
                     self.assertEqual([ln for ln in lines if ln.get_marker() == "o"
                                       and ln.get_markerfacecolor() == "white"], [], func.__name__)
@@ -1646,8 +1676,14 @@ class FiguresTest(unittest.TestCase):
                 fig, _ = func(plt, tabs)
                 try:
                     dots = [ln for ax in fig.axes for ln in ax.lines if ln.get_marker() == "o"]
-                    self.assertEqual(len(dots), len(want), func.__name__)
-                    self.assertFalse([ln for ln in dots if ln.get_markerfacecolor() == "white"], func.__name__)
+                    filled = [ln for ln in dots if ln.get_markerfacecolor() != "white"]
+                    self.assertEqual(len(filled), len(want), func.__name__)
+                    # the rescued dots (design.RESCUE, owner 2026-12-14): open, one per O25 run of the group with an
+                    # FDP, decision run included
+                    o25 = [r for r in tabs.read("O25_arm_ion_index0")[1] if r["group"] in figures.D.RESCUE
+                           and r["fdp_arm_mean"] not in ("NA", "")]
+                    self.assertTrue(o25)
+                    self.assertEqual(len(dots) - len(filled), len(o25), func.__name__)
                 finally:
                     plt.close(fig)
 
@@ -2424,7 +2460,7 @@ class FiguresTest(unittest.TestCase):
                             if folder == "supplement")
         # FigS1-S13 with FigS3 free: FigS2 and FigS3 merged into FigS2 (owner, 2026-11-28), nothing renumbered (the
         # final supplement order is set later)
-        self.assertEqual([n for n, _ in supplement], [n for n in range(1, 14) if n != 3])
+        self.assertEqual([n for n, _ in supplement], [n for n in range(1, 15) if n != 3])
         # the numbering of 2026-11-28: Fig 1 and FigS1 the panel figure, FigS2 the lead figure of both levels
         self.assertEqual({k: figures.paper_name(k)[2] for k in ("fig_ids_panels_psm", "fig_ids_panels_peptide",
                                                                 "fig_overtuning")},
@@ -2437,7 +2473,10 @@ class FiguresTest(unittest.TestCase):
         # Fig 4 folded into Fig 1 and the supplement (owner, 2026-11-28): fig_immuno is FigS13, appended after the
         # last FigS (no other figure renumbered), with the caption items of F4.3 and F4.5
         self.assertEqual(figures.paper_name("fig_immuno"), ("supplement", "FigS13", "FigS13_immunopeptidomics"))
-        self.assertEqual(list(figures.PAPER_FIGURES)[-1], "fig_immuno")  # index.tsv: after FigS12
+        self.assertEqual(list(figures.PAPER_FIGURES)[-2:], ["fig_immuno", "fig_ion_index"])  # after FigS12
+        # owner, 2026-12-14: ProSE's fragment-index arm across datasets, FigS14
+        self.assertEqual(figures.paper_name("fig_ion_index"),
+                         ("supplement", "FigS14", "FigS14_fragment_index_ions"))
         self.assertEqual(figures.CAPTION_KEYS["fig_immuno"], "F4.3,F4.5")
         # the panel titles have the words of the display names (the class I and II panels add "HLA")
         for g, text in figures.PANEL_TITLES.items():

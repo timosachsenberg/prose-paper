@@ -256,12 +256,18 @@ O22, the required statements, is text only. The package supplies the inputs for 
 | `fig_matched_fdp` | FigS10 | O13 | 1-2 |
 | `fig_ext_percolator`, `fig_prediction` | FigS11, FigS12 | O20, O21 | as O5 |
 | `fig_immuno` | FigS13 (Fig 4 until 2026-11-28) | O9, O24 | 2×2 |
+| `fig_ion_index` | FigS14 (2026-12-14) | O25 (`O25_arm_ion_index0`, `_datasets`) | 4 (PSM and peptide change, PSM and peptide FDP) |
 | `fig_ids_counts_psm`, `fig_ids_counts_peptide` | none | O3, O14 (optional) | 2 (tryptic, immuno) |
 
 On 2026-12-14 the owner asked for both runs of Astral 250 pg in the plots, default and rescued: Fig 1 and FigS1
-draw ProSE's `ion_index0` runs of that dataset as an open ProSE bar after the three engines, Fig 2 as open ProSE
+draw ProSE's `ion_index0` runs of that dataset as an open ProSE bar behind ProSE's default bar, overlapping it
+(owner: "kind of stacked"), with open run dots; Fig 2 as open ProSE
 dots with their SD (`O25_arm_ion_index0`, column `fdp_arm_sd`), labelled "ProSE, all fragment ions indexed"
-(`design.RESCUE`; DATASETS 4.4). The bars, dots and numbers of the engines do not change.
+(`design.RESCUE`; DATASETS 4.4). FigS4 draws them as Fig 2 does, its decision run included as for the engines. The
+bars, dots and numbers of the engines do not change. The owner also asked for the supplement to be updated:
+FigS14 (`fig_ion_index`, from `O25_arm_ion_index0` and its `_datasets` table) shows the arm against ProSE's default
+over every dataset of the arm. Panels A and B give the change in PSMs and peptides (bars per dataset, dots per run,
+decision runs left out). Panels C and D give the entrapment FDP per run, the default filled and the arm open.
 
 The numbering changed on 2026-11-28 (owner). The new Fig 1 shows the identifications of each engine per dataset.
 Its peptide version is FigS1. The lead figures moved from Fig 1 and FigS1 to FigS2 and FigS3. The log count figures

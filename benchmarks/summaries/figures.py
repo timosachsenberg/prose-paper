@@ -269,7 +269,8 @@ VOCAB = {
     "low_memory_std": "ProSE, standard mode", "low_memory_lm": "ProSE, low-memory mode",
     # Fig 1, FigS1, Fig 2: ProSE's declared arm next to its default where design.RESCUE names the dataset (owner,
     # 2026-12-14); the arm indexes b1, b2, y1 and y2 as well (min_ion_index 0, DS 4.4)
-    "rescued": "ProSE, all fragment ions indexed",
+    "rescued": "ProSE, all fragment ions indexed", "run_rescued": "run, all fragment ions indexed",
+    "prose_default": "ProSE, default", "ion_index_heading": "{} level: all fragment ions indexed vs default",
     "ideal": "ideal scaling", "ideal_relative": "ideal from the smallest completed thread count",
     "main_threads": "16 threads (main benchmark setting)", "main_run": "same run in the main benchmark",
     "lower_bound": "time limit reached: lower bound", "threads": "threads",
@@ -1649,6 +1650,100 @@ def fig_pair_leads(plt, tabs, table, what):
                  + ("; mean leads from " + f"{table}_summary" if with_sides else ""))
 
 
+# ---------------------------------------------------------------- O25: the fragment-index arm (FigS14)
+ION_INDEX_TAG = "ion_index0"
+
+
+def fig_ion_index(plt, tabs):
+    """FigS14 (owner, 2026-12-14: "update the supp. material"): ProSE's declared arm ion_index0 (min_ion_index 0, all
+    fragment ions in the index; DS 4.4) against ProSE's default, over every dataset of the arm in design order. A and
+    B: the change in PSMs and peptides, 100 x (ratio - 1) in % (G17), as lead_panel (bar: lead_pct of
+    O25_arm_ion_index0_datasets, development filled, held-out open and hatched, in ProSE blue; dots: the
+    non-decision runs' ratios of O25_arm_ion_index0; a dataset without a value is labelled n/a), one tick step
+    (tick_step) over the range of the datasets outside design.RESCUE: the rescued dataset's bar and runs are cut at
+    the top of the axes and its value is written on the bar (facts cut_<level>; owner, 2026-12-14). C and D: the entrapment FDP at PSM and peptide level per non-decision run, the default as a filled
+    ProSE dot and the arm as an open one beside it (the mean over the realisations shared by both, O25; no SD bars:
+    the SD of the default is in FigS4), on one fdp_axis with the 1% line. Legend: development, held-out, run, then
+    the two FDP marks. index.tsv facts: the change per dataset at both levels (change_<level>), the datasets without
+    a value. 7.0 x (0.9 + 1.6 x 4) in."""
+    tag = ION_INDEX_TAG
+    runs = tabs.need(f"O25_arm_{tag}", ("engine", "group", "unit", "role", "level", "ratio", "fdp_arm_mean",
+                                        "fdp_main_mean"))
+    ds = tabs.need(f"O25_arm_{tag}_datasets", ("engine", "group", "level", "lead_pct"))
+    runs = [r for r in runs if r["engine"] == "prose"]
+    ds = [r for r in ds if r["engine"] == "prose"]
+    groups = ordered_groups(r["group"] for r in ds)
+    levels = [lv for lv in D.LEVELS if any(r["level"] == lv for r in ds)]
+    if not groups or not levels:
+        raise Skip(f"O25_arm_{tag}_datasets has no ProSE row")
+    panels = [("change", lv) for lv in levels] + [("fdp", lv) for lv in levels]
+    fig, axs = new_figure(plt, 0.9 + 1.6 * len(panels), len(panels), 1, sharex=True)
+    ranges, fdp_values, facts, colour, cut_labels = [], [], {}, D.COLOUR["prose"], []
+    for k, (what, level) in enumerate(panels):
+        ax = axs[k][0]
+        rows = [r for r in runs if r["level"] == level and r["role"] != "decision"]
+        if what == "change":
+            bars = {r["group"]: num(r["lead_pct"]) for r in ds if r["level"] == level}
+            points = {}
+            for r in rows:
+                v = num(r["ratio"])
+                if v is not None and v > 0:
+                    points.setdefault(r["group"], []).append(100 * (v - 1))
+            lead_panel(ax, groups, bars, points, colour)
+            # the rescued dataset (design.RESCUE) gains about 24%, the others at most a few: its bar and runs are cut
+            # at the top of the axes and its value written on it (owner, 2026-12-14: one big bar looked odd), so that
+            # the axes keep the range of the other datasets
+            cut = [g for g in groups if g in D.RESCUE and bars.get(g) is not None]
+            keep = [0.0] + [v for g, v in bars.items() if g not in cut and v is not None] + [
+                p for g, ps in points.items() if g not in cut for p in ps]
+            ranges.append((min(keep), max(keep)))
+            cut_labels += [(ax, groups.index(g), bars[g]) for g in cut]
+            if cut:
+                facts[f"cut_{level}"] = ", ".join(
+                    f"{g} {bars[g]:+.1f} (runs {', '.join(format(p, '+.1f') for p in sorted(points.get(g, [])))})"
+                    for g in cut)
+            ax.set_ylabel(VOCAB["change_level"].format(LEVEL_UNIT[level]))
+            facts[f"change_{level}"] = ", ".join(f"{g} {'NA' if bars.get(g) is None else format(bars[g], '+.1f')}"
+                                                 for g in groups)
+            head = VOCAB["ion_index_heading"].format(LEVEL_NAME[level])
+        else:
+            for x, g in enumerate(groups):
+                mine = [r for r in rows if r["group"] == g]
+                for r, o in zip(mine, spread(len(mine), FDP_SPREAD)):
+                    for mean, dx, face in ((num(r["fdp_main_mean"]), -ION_INDEX_DODGE, colour),
+                                           (num(r["fdp_arm_mean"]), ION_INDEX_DODGE, "white")):
+                        if mean is not None:
+                            ax.plot([x + dx + o], [100 * mean], ls="none", marker="o", ms=FDP_FULL_DOT["ms"] + 0.4,
+                                    mfc=face, mec=colour, mew=0.5, zorder=3)
+                            fdp_values.append(100 * mean)
+            one_percent_line(ax)
+            head = VOCAB["level"].format(LEVEL_NAME[level])
+        blocks = draw_blocks(ax, groups, label=(k == 0))
+        title(ax, head, above_blocks=blocks, letter=k)
+    change_axes = [axs[k][0] for k, (w, _) in enumerate(panels) if w == "change"]
+    facts["tick_step"] = f"{tick_step(change_axes, ranges):g}"
+    for ax, x, v in cut_labels:  # the value of a cut bar, on the bar under the top of the axes
+        ax.annotate(f"{minus(format(v, '+.1f'))}%", xy=(x, ax.get_ylim()[1]), xytext=(0, -3),
+                    textcoords="offset points", ha="center", va="top", color="0.1", zorder=5,
+                    bbox=dict(boxstyle="square,pad=0.15", fc="white", ec="none"))
+    for k, (what, _) in enumerate(panels):
+        if what == "fdp":
+            fdp_axis(axs[k][0], fdp_values)
+    dataset_axis(axs[-1][0], groups)
+    legend_rows(fig, lead_handles(False, fill=colour, edge=colour), [
+        marker_handle(VOCAB["prose_default"], "o", colour, ms=FDP_FULL_HANDLE_MS, mew=0.5),
+        marker_handle(VOCAB["rescued"], "o", colour, face="white", ms=FDP_FULL_HANDLE_MS, mew=0.5),
+        line_handle(VOCAB["one_percent"], ls=whole_dashes(ONE_PERCENT_DASHES, ONE_PERCENT["lw"]),
+                    lw=ONE_PERCENT["lw"], colour=ONE_PERCENT["color"])])
+    facts["no_value"] = ",".join(g for g in groups if all(
+        num(r["lead_pct"]) is None for r in ds if r["group"] == g)) or "none"
+    fig.facts = facts
+    return fig, f"{len(panels)} panels, {len(groups)} x categories"
+
+
+ION_INDEX_DODGE = 0.12  # fig_ion_index C and D: the default left, the arm right of the run's x
+
+
 # ---------------------------------------------------------------- O3: counts of the three engines
 IDS_RIGHT_IN, IDS_AXES_IN = 1.5, 6.2  # fig_ids_counts: width of the class I panel (its one-line heading); both panels
 
@@ -1742,6 +1837,7 @@ IDS_ROW1_BLOCKS = ("IT", "OT")  # row 1: ion trap and Orbitrap; row 2: Astral, t
 # bar width (category), half spread of the run dots (category; 2.3 pt apart at 3 runs, as the 2.6 pt RUN_DOT nearly
 # touch), headroom over the highest bar or dot
 PANELS_BAR, PANELS_SPREAD, PANELS_HEADROOM = 0.72, 0.27, 1.12
+RESCUED_DOT = dict(RUN_DOT, mfc="white", mec=RUN_DOT["mfc"], mew=0.6)  # a unit of the rescued bar (design.RESCUE)
 PANELS_TICK_CLEAR_PT = 5.0  # the highest y tick at least this far under the top of its axes (ids_panel)
 # panel titles: the display name (design.DISPLAY_NAME) broken into lines of at most about 12 characters, so that the
 # titles of neighbouring panels do not touch; the class I and class II panels name the HLA class (a test checks that
@@ -1776,17 +1872,18 @@ def note_units(note):
     return out
 
 
-def rescue_rows(tabs, level, group):
+def rescue_rows(tabs, level, group, decision=False):
     """{unit: O25 row} of ProSE's declared arm that design.RESCUE names for the group (owner, 2026-12-14: Fig 1,
-    FigS1 and Fig 2 show the default and the rescued runs), at the level; {} for a group not in RESCUE or without
-    the table. Decision runs are left out, as in the figures' other marks."""
+    FigS1, Fig 2 and FigS4 show the default and the rescued runs), at the level; {} for a group not in RESCUE or
+    without the table. Decision runs are left out, as in the figures' other marks, unless decision (FigS4 draws
+    them as any other run)."""
     tag = D.RESCUE.get(group)
     if tag is None:
         return {}
     rows = tabs.optional(f"O25_arm_{tag}", ("engine", "group", "unit", "role", "level", "arm_accepted",
                                              "fdp_arm_mean", "fdp_arm_sd", "fdp_n"))
     return {r["unit"]: r for r in rows if r["engine"] == "prose" and r["group"] == group and r["level"] == level
-            and r["role"] != "decision"}
+            and (decision or r["role"] != "decision")}
 
 
 def ids_panel(ax, vals, stopped=(), rescued=None):
@@ -1794,8 +1891,9 @@ def ids_panel(ax, vals, stopped=(), rescued=None):
     engine colour and the units as RUN_DOT dots spread +-PANELS_SPREAD; its own linear y from 0 (G10: about 4 ticks of
     1, 2, 2.5 or 5 x 10^k). An engine of stopped (stopped by the memory cap: HLA class II, Sage) has no bar and no
     dot, only its engine-coloured x at the bottom of its empty slot, without a label (as FigS13's). rescued (the
-    counts of ProSE's declared arm over the same units, design.RESCUE) adds a fourth bar after the engines: open
-    (OPEN_BAR, edge ProSE blue) with its dots."""
+    counts of ProSE's declared arm over the same units, design.RESCUE) is drawn in ProSE's slot, overlapping its
+    default bar (owner, 2026-12-14: "kind of stacked"): an open bar (OPEN_BAR, edge ProSE blue) behind the filled
+    default bar, so that its outline shows the rescued height, and its units as open dots."""
     from matplotlib import ticker
     top = 0.0
     marks = Marks(ax)
@@ -1811,9 +1909,9 @@ def ids_panel(ax, vals, stopped=(), rescued=None):
     if rescued:
         col = [v / 1000.0 for v in rescued]
         gm = math.exp(math.fsum(math.log(v) for v in col) / len(col))
-        j = len(D.ENGINES)
-        ax.bar(j, gm, width=PANELS_BAR, color=OPEN_BAR["color"], ec=D.COLOUR["prose"], lw=OPEN_BAR["lw"], zorder=2)
-        ax.plot([j + o for o in spread(len(col), PANELS_SPREAD)], col, ls="none", zorder=3, **RUN_DOT)
+        j = D.ENGINES.index("prose")
+        ax.bar(j, gm, width=PANELS_BAR, color=OPEN_BAR["color"], ec=D.COLOUR["prose"], lw=OPEN_BAR["lw"], zorder=1.5)
+        ax.plot([j + o for o in spread(len(col), PANELS_SPREAD)], col, ls="none", zorder=3, **RESCUED_DOT)
         top = max([top, gm] + col)
     marks.draw(mode="slot")
     hi = top * PANELS_HEADROOM
@@ -1905,7 +2003,7 @@ def fig_ids_panels(plt, tabs, level):
             if unit not in two_samples.get(g, ()):  # a class II sample drawn with the two engines is not dropped
                 dropped.setdefault(unit, (g, why))
     # the rescued bar (design.RESCUE; owner, 2026-12-14): ProSE's declared arm over the same R3 units, drawn only
-    # when the arm counted every one of them
+    # when the arm counted every one of them, in ProSE's slot overlapping the default bar (ids_panel)
     rescued = {}
     for g in shown:
         arm = rescue_rows(tabs, level, g)
@@ -1943,7 +2041,7 @@ def fig_ids_panels(plt, tabs, level):
             for g in groups:
                 ax = fig.add_axes([fx(x + P["ticks"]), fy(ax_top + P["axes"]), fx(aw), P["axes"] / height])
                 ax.set_title(panel_title(g), loc="center", pad=2, linespacing=NARROW_LINESPACING)
-                ax.set_xlim(-0.6, len(D.ENGINES) - 0.4 + (1 if g in rescued else 0))
+                ax.set_xlim(-0.6, len(D.ENGINES) - 0.4)
                 ax.set_xticks([])
                 if units.get(g):
                     ids_panel(ax, units[g], ("sage",) if g in stopped else (), rescued.get(g))
@@ -1963,6 +2061,9 @@ def fig_ids_panels(plt, tabs, level):
     # engines, row 2 the encodings (legend_rows), in the band PANELS["legend"] above the block names
     encodings = [patch_handle(VOCAB["gmean_runs"], "white", "0.2"),
                  marker_handle(VOCAB["run_pooled"], "o", RUN_DOT["mfc"], ms=RUN_DOT["ms"], mew=0)]
+    if rescued:  # the open dots of the rescued bar
+        encodings.append(marker_handle(VOCAB["run_rescued"], "o", RESCUED_DOT["mec"], face="white",
+                                       ms=RESCUED_DOT["ms"], mew=RESCUED_DOT["mew"]))
     if stopped:  # the x of the class II panels, as drawn (Marks: ms 4, mew 0.9); FigS13's words
         encodings.append(marker_handle(VOCAB["engine_out_of_memory_cap"].format(D.ENGINE_NAME["sage"], D.CAP_GIB),
                                        "x", D.COLOUR["sage"], mew=0.9))
@@ -2241,7 +2342,8 @@ def fig_fdp(plt, tabs):
     the range of the Arabidopsis values drawn and of O12's difference_pp, and when it draws a design group the design
     groups it does not draw, with the reason (left_out, fdp_left_out: immunopeptidomics, groups without an O11 row).
     It writes no count of the runs above 1%: Fig 2's counts leave out the decision runs that FigS4 draws. Legend dots
-    of FDP_FULL_HANDLE_MS. 7.0 x 5.0 in."""
+    of FDP_FULL_HANDLE_MS. A dataset of design.RESCUE (owner, 2026-12-14) gets ProSE's declared arm as a fourth slot,
+    open dots with their SD (decision run included, as the engines' runs here; facts rescued_<level>). 7.0 x 5.0 in."""
     rows = tabs.need("O11_fdp_runs", ("engine", "group", "unit", "role", "level", "design", "mean_own", "mean_shared",
                                       "sd_shared", "natural", "arath", "note"))
     fdp = fdp_index(rows)
@@ -2262,6 +2364,10 @@ def fig_fdp(plt, tabs):
         runs_of.setdefault(rec["group"], {}).setdefault((e, lv), []).append(u)
     present_in = {g: [e for e in engines if any(k[0] == e for k in runs_of.get(g, {}))] for g in groups}
     most_in = {g: max((len(v) for v in runs_of.get(g, {}).values()), default=0) for g in groups}
+    # the rescued dots (design.RESCUE; owner, 2026-12-14), as in Fig 2 but with the decision runs, which FigS4 draws
+    rescued = {(g, lv): rescue_rows(tabs, lv, g, decision=True) for g in groups for lv in levels}
+    rescued = {k: v for k, v in rescued.items() if v}
+    rescued_groups = {g for g, _ in rescued}
     values, arath, arath_units, both = [], {}, set(), []
     for i, level in enumerate(levels):
         ax = axs[i][0]
@@ -2273,6 +2379,10 @@ def fig_fdp(plt, tabs):
             # an empty engine slot: the engines present close up; with more than 3 runs per engine they spread wider
             wide = len(present) < len(engines) and most_in[g] > 3
             offs = dodge(present, FDP_SPARSE_DODGE if wide else fdp_dodge(most_in[g]))
+            if g in rescued_groups:  # a fourth slot after the engines, narrowed only to stay within +-0.45
+                slots = list(present) + ["rescued"]
+                half = FDP_SPREAD_WIDE if most_in[g] > 3 else fdp_half(max(most_in[g], 1))
+                offs = dodge(slots, min(fdp_dodge(most_in[g]), (0.9 - 2 * half) / (len(slots) - 1)))
             for e in present:
                 recs = by_engine[e]
                 if not recs:
@@ -2307,6 +2417,20 @@ def fig_fdp(plt, tabs):
                         # One x per engine and column, at the engine's place
                         why = VOCAB["not_shared"] if rec["own"] is not None else reason_label(*rec["notes"], engine=e)
                         marks.add(x + offs[e], why, D.COLOUR[e])
+            arm_runs = [r for _, r in sorted(rescued.get((g, level), {}).items())
+                        if num(r["fdp_arm_mean"]) is not None]
+            for r, o in zip(arm_runs, spread(len(arm_runs), fdp_half(len(arm_runs)))):
+                mean, sd = num(r["fdp_arm_mean"]), num(r["fdp_arm_sd"])
+                bar = ax.errorbar([x + offs["rescued"] + o], [100 * mean], yerr=None if sd is None else [100 * sd],
+                                  color=D.COLOUR["prose"], zorder=FDP_FULL_DOT_Z,
+                                  **dict(FDP_FULL_DOT, mew=0.5, mfc="white"))
+                for lines in bar.lines[2]:
+                    lines.set_zorder(FDP_FULL_BAR_Z)
+                values.append(100 * (mean + (sd or 0.0)))
+            if arm_runs:
+                facts[f"rescued_{level}"] = (f"{g} ({D.RESCUE[g]}): {len(arm_runs)} runs (decision run included), "
+                                             "FDP " + ", ".join(f"{100 * num(r['fdp_arm_mean']):.2f}%"
+                                                                for r in arm_runs))
         if i == 0:
             not_run_labels(marks, groups, range(len(groups)), not_run)
         one_percent_line(ax)
@@ -2317,7 +2441,9 @@ def fig_fdp(plt, tabs):
     for i in range(len(levels)):
         fdp_axis(axs[i][0], values)
     dataset_axis(axs[-1][0], groups)
-    legend_rows(fig, engine_handles(engines, ms=FDP_FULL_HANDLE_MS), [
+    rescue_handle = [marker_handle(VOCAB["rescued"], "o", D.COLOUR["prose"], face="white", ms=FDP_FULL_HANDLE_MS,
+                                   mew=0.5)] if rescued else []
+    legend_rows(fig, engine_handles(engines, ms=FDP_FULL_HANDLE_MS) + rescue_handle, [
         errorbar_handle(VOCAB["shuffled"], ms=FDP_FULL_HANDLE_MS), natural_handle(), arath_handle()])
     facts.update(fdp_caption_facts(tabs, both, levels, engines, arath, arath_units, o12))
     if arath:  # one at a bar end can look like an open arrowhead: the caption says what the triangles are
@@ -3149,6 +3275,7 @@ FIGURES = (
     ("fig_calibration", fig_calibration, ()),
     ("fig_ext_percolator", fig_pair_leads, ("O20_external_percolator", "external Percolator")),
     ("fig_prediction", fig_pair_leads, ("O21_prediction", "prediction")),
+    ("fig_ion_index", fig_ion_index, ()),
 )
 FIGURE_NAMES = tuple(name for name, _, _ in FIGURES)
 
@@ -3177,6 +3304,8 @@ PAPER_FIGURES = {
     # Fig 4 until 2026-11-28; folded into Fig 1 (its class II panels) and the supplement by the owner, appended after
     # the last FigS so that no other figure is renumbered (the final supplement order is set later)
     "fig_immuno": ("supplement", "FigS13_immunopeptidomics"),
+    # owner, 2026-12-14: ProSE's fragment-index arm across datasets, after the last FigS
+    "fig_ion_index": ("supplement", "FigS14_fragment_index_ions"),
 }
 # the must-say caption items of FIGURES_CAMERA_READY.md section 2 and 3, for the caption writer (index.tsv). F1.3
 # and "S1,F1.3" moved with the lead figures to FigS2 and FigS3; FigS2, merged from both, has their union "F1.3,S1"
@@ -3189,4 +3318,5 @@ CAPTION_KEYS = {
     "fig_ids_counts_psm": "S2c", "fig_ids_counts_peptide": "S2c",
     "fig_fdp": "S3,F2.2", "fig_electron": "S4", "fig_batch": "S5", "fig_scaling": "S6c", "fig_low_memory": "S7b",
     "fig_calibration": "S8b", "fig_matched_fdp": "S9", "fig_ext_percolator": "S10", "fig_prediction": "S10",
+    "fig_ion_index": "S14new",
 }
