@@ -32,7 +32,7 @@ def fx(name):
 
 
 def _runs_used():
-    """Non-decision runs per tryptic dataset of runs_fx.tsv (the fixture's DS:860-878)."""
+    """Non-decision runs per tryptic dataset of runs_fx.tsv (the fixture's DS:866-884)."""
     _, rows = T.read_tsv(fx("runs_fx.tsv"))
     out = {}
     for _, r in rows:
@@ -333,7 +333,7 @@ class TestC1C5(Temp):
         self.assertTrue(any(lv == "INFO" and "accepted == 0" in m for lv, m in c4))
         lines = run_checks(T.load(options(strict=True)))
         self.assertEqual({lv for lv, m in of(lines, "C4") if "failed" in m and "search(es)" in m}, {"FAIL"})
-        # class II: Sage failed_memory is expected (DS:1011) -> a PASS with the note, no WARN for it
+        # class II: Sage failed_memory is expected (DS:1021) -> a PASS with the note, no WARN for it
         runs = copy_with(fx("runs_fx.tsv"), self.path("runs.tsv"),
                          edit=lambda l: l.replace("\tpxd058436_classI\t", "\tpxd058436_classII\t")
                          if l.startswith("DN05_r") else l)
@@ -592,7 +592,7 @@ class TestC7C10(Temp):
     def test_c10(self):
         lines = run_checks(T.load(options()))
         self.assertEqual(of(lines, "C10"), [("PASS", "low_memory counts == standard counts on 3 samples x 2 level(s) "
-                                                     "(DS:988)")])
+                                                     "(DS:998)")])
 
         def edit(line):
             if match("prose", "per_file_low_memory", "pxd058436_DN05", None, None, "psm")(line):
@@ -603,7 +603,7 @@ class TestC7C10(Temp):
         cnt = copy_with(fx("counts_fx.tsv"), self.path("cnt.tsv"), edit=edit)
         lines = run_checks(T.load(options(counts=cnt)))
         self.assertEqual(of(lines, "C10"), [("WARN", "low_memory counts differ from the standard counts in 1 of 6 "
-                                                     "sample-levels (DS:988): pxd058436_DN05 psm")])
+                                                     "sample-levels (DS:998): pxd058436_DN05 psm")])
         self.assertEqual(levels(run_checks(T.load(smoke_options())), "C10"), {"INFO"})
 
 
@@ -738,10 +738,10 @@ class TestC14C17(Temp):
     def test_c15(self):
         lines = run_checks(T.load(options()))
         self.assertEqual(levels(lines, "C15"), {"PASS"})
-        lines = run_checks(T.load(options()), expected={})  # the paper's DS:860-878 and DS:998 values
+        lines = run_checks(T.load(options()), expected={})  # the paper's DS:866-884 and DS:1008 values
         c15 = of(lines, "C15")
         self.assertEqual([lv for lv, _ in c15], ["FAIL"])
-        self.assertIn("role=decision differs from DS:998", c15[0][1])
+        self.assertIn("role=decision differs from DS:1008", c15[0][1])
         self.assertIn("velos 1 (DS 3)", c15[0][1])
         self.assertEqual(levels(run_checks(T.load(smoke_options())), "C15"), {"INFO"})
 
@@ -784,7 +784,7 @@ class TestC18C22(Temp):
         def good(c):
             c.number("ids.heldout.psm.msfragger.lead", 12.5, source_side="heldout")
             c.number("ids.tuning.psm.msfragger.lead", 15.0, source_side="tuning")  # main_text_allowed no
-            c.number("overtuning.psm.lt_msfragger", 15.0, source_side="tuning")  # exempt (DS:903)
+            c.number("overtuning.psm.lt_msfragger", 15.0, source_side="tuning")  # exempt (DS:909)
         self.assertEqual(of(run_checks(T.load(options()), prepare=good), "C19"),
                          [("PASS", "3 keys; 2 identification-ratio keys, 1 allowed in the main text, all from held-out "
                                    "data; no own-set key")])
@@ -891,7 +891,7 @@ class TestC18C22(Temp):
             return prep
         self.assertIn(("PASS", "O9b chose per_file = POOLED_ARRANGEMENT"),
                       of(run_checks(T.load(options()), prepare=o9b("per_file")), "C22"))
-        self.assertIn(("FAIL", "O9b chose joint, POOLED_ARRANGEMENT is per_file (DS:629)"),
+        self.assertIn(("FAIL", "O9b chose joint, POOLED_ARRANGEMENT is per_file (DS:635)"),
                       of(run_checks(T.load(options()), prepare=o9b("joint")), "C22"))
         self.assertEqual(levels(run_checks(T.load(smoke_options())), "C22"), {"INFO"})
 

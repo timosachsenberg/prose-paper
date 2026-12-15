@@ -388,7 +388,9 @@ class FiguresTest(unittest.TestCase):
             self.assertEqual(r["caption_keys"], figures.CAPTION_KEYS[r["code_name"]])
         by_name = {r["code_name"]: r for r in rows}
         # O14_coverage: the reason why the immunopeptidomics groups are left out (no entrapment search)
-        self.assertEqual(by_name["fig_fdp_main"]["tables"], "O11_fdp_runs,O25_arm_ion_index0,O14_coverage")
+        # O25_arm_ion_index0 only while design.RESCUE names a dataset (empty since 2026-12-14)
+        self.assertEqual(by_name["fig_fdp_main"]["tables"],
+                         "O11_fdp_runs," + ("O25_arm_ion_index0," if figures.D.RESCUE else "") + "O14_coverage")
         self.assertIn("natural_only=" + ",".join(NATURAL_ONLY), by_name["fig_fdp_main"]["facts"])
         # FigS2 (both levels since 2026-11-28): every fact of FigS2 and FigS3 before, told apart by the level
         facts = dict(f.split("=", 1) for f in by_name["fig_overtuning"]["facts"].split("; "))
@@ -411,13 +413,13 @@ class FiguresTest(unittest.TestCase):
         for name in ("fig_ids_panels_psm", "fig_ids_panels_peptide"):  # Fig 1 and FigS1: the facts of the caption
             facts = dict(f.split("=", 1) for f in by_name[name]["facts"].split("; "))
             # O09_immuno_samples: the class II samples, drawn with ProSE and MSFragger (owner, 2026-11-28)
-            self.assertEqual(by_name[name]["tables"],
-                             "O03_three_runs,O09_immuno_samples,O25_arm_ion_index0,O14_coverage")
+            self.assertEqual(by_name[name]["tables"], "O03_three_runs,O09_immuno_samples,"
+                             + ("O25_arm_ion_index0," if figures.D.RESCUE else "") + "O14_coverage")
             self.assertEqual(sorted(facts), ["datasets", "dropped_runs", "empty_panels", "left_out", "level",
                                              "out_of_memory", "points_class_I", "points_class_II", "rescued",
                                              "two_engine_panels", "units", "units_per_dataset"])
-            # design.RESCUE: the fixture's O25 arm counts both non-decision astral_250pg runs
-            self.assertEqual(facts["rescued"], "astral_250pg (ion_index0, 2 units)")
+            # design.RESCUE is empty since the owner dropped the rescued bars (2026-12-14)
+            self.assertEqual(facts["rescued"], "none")
             self.assertEqual(facts["empty_panels"], "pxd011695_HCD")  # the fixture has no R3 unit of it
             self.assertIn("pxd011695_HCD (not counted by all three engines)", facts["left_out"])
             self.assertNotIn("classII", facts["left_out"])  # drawn now, with the two engines
@@ -852,7 +854,7 @@ class FiguresTest(unittest.TestCase):
             copy_tables(edited, edit=edit)
             with open(os.path.join(edited, "O03_three_datasets.tsv"), "w", encoding="utf-8", newline="") as f:
                 f.write("level\tgroup\tn_used\tnote\n"
-                        "psm\thfx\t0\tdropped: no run in the set (DS:897); hfx_A2 sage:failed_memory; hfx_B1 "
+                        "psm\thfx\t0\tdropped: no run in the set (DS:903); hfx_A2 sage:failed_memory; hfx_B1 "
                         "sage:failed_memory; hfx_B3 sage:failed_memory\n"
                         "psm\tups1_control\t2\tUPS1_500amol_R2 sage:zero\n")
             fig, _ = figures.fig_ids_panels(plt, figures.Tables(edited), "psm")
@@ -884,7 +886,7 @@ class FiguresTest(unittest.TestCase):
                 if name == "O09_immuno_samples" else text)
             with open(os.path.join(two, "O03_three_datasets.tsv"), "w", encoding="utf-8", newline="") as f:
                 f.write("level\tgroup\tn_used\tnote\n"
-                        "psm\tpxd058436_classII\t0\tdropped: no run in the set (DS:897); "
+                        "psm\tpxd058436_classII\t0\tdropped: no run in the set (DS:903); "
                         "pxd058436_DN05_Thyroid_classII sage:failed_memory\n")
             fig, _ = figures.fig_ids_panels(plt, figures.Tables(two), "psm")
             try:
@@ -989,13 +991,14 @@ class FiguresTest(unittest.TestCase):
                 self.assertEqual(letters, ["A", "B"])
                 self.assertFalse([ax for ax in fig.axes if getattr(ax, "grade_labelled", False)])
                 self.assertEqual(fig.axes[-1].xaxis.get_major_ticks()[0].get_pad(), 3)
-                # the legend: the three engines, the rescued arm (design.RESCUE; owner, 2026-12-14) and the 1% line,
-                # no mean +- SD entry and no diamond
+                # the legend: the three engines, the rescued arm while design.RESCUE names a dataset (empty since
+                # 2026-12-14) and the 1% line, no mean +- SD entry and no diamond
                 from matplotlib.collections import LineCollection
                 leg = fig.legends[0]
                 self.assertEqual([t.get_text() for t in leg.get_texts()],
-                                 [figures.D.ENGINE_NAME[e] for e in figures.D.ENGINES] + [figures.VOCAB["rescued"],
-                                                                                         figures.VOCAB["one_percent"]])
+                                 [figures.D.ENGINE_NAME[e] for e in figures.D.ENGINES]
+                                 + ([figures.VOCAB["rescued"]] if figures.D.RESCUE else [])
+                                 + [figures.VOCAB["one_percent"]])
                 self.assertFalse([h for h in leg.legend_handles if isinstance(h, LineCollection)])
                 self.assertFalse([h for h in leg.legend_handles if getattr(h, "get_marker", lambda: "")() == "D"])
                 # the natural-only datasets: no column, no label, no tick label; no "natural" word at all
@@ -1014,10 +1017,10 @@ class FiguresTest(unittest.TestCase):
                     # no empty slot: every column has a dot or a missing mark
                     self.assertEqual({round(ln.get_xdata()[0]) for ln in ax.lines if ln.get_marker() in ("o", "x")},
                                      set(range(len(groups))))
-                    # no open circle but the rescued arm's (design.RESCUE; owner, 2026-12-14), in its column only
+                    # no open circle but the rescued arm's (design.RESCUE, empty since 2026-12-14), in its column only
                     opens = [ln for ln in ax.lines if ln.get_marker() == "o" and ln.get_markerfacecolor() == "white"]
                     rescued_x = {groups.index(g) for g in figures.D.RESCUE if g in groups}
-                    self.assertTrue(opens)
+                    self.assertEqual(bool(opens), bool(rescued_x))
                     self.assertEqual({round(ln.get_xdata()[0]) for ln in opens}, rescued_x)
                     # print size (F2.1): dots 2.6 pt without an edge; the runs of one engine do not touch, and the
                     # gap to the next engine's runs is wider than the step between runs (C-e, D14)
@@ -1682,11 +1685,11 @@ class FiguresTest(unittest.TestCase):
                     dots = [ln for ax in fig.axes for ln in ax.lines if ln.get_marker() == "o"]
                     filled = [ln for ln in dots if ln.get_markerfacecolor() != "white"]
                     self.assertEqual(len(filled), len(want), func.__name__)
-                    # the rescued dots (design.RESCUE, owner 2026-12-14): open, one per O25 run of the group with an
-                    # FDP, decision run included
+                    # the rescued dots (design.RESCUE): open, one per O25 run of the group with an FDP, decision run
+                    # included; none since design.RESCUE is empty (2026-12-14)
                     o25 = [r for r in tabs.read("O25_arm_ion_index0")[1] if r["group"] in figures.D.RESCUE
                            and r["fdp_arm_mean"] not in ("NA", "")]
-                    self.assertTrue(o25)
+                    self.assertEqual(bool(o25), bool(figures.D.RESCUE))
                     self.assertEqual(len(dots) - len(filled), len(o25), func.__name__)
                 finally:
                     plt.close(fig)
@@ -2264,9 +2267,9 @@ class FiguresTest(unittest.TestCase):
         copy_tables(o3)
         with open(os.path.join(o3, "O03_three_datasets.tsv"), "w", encoding="utf-8", newline="") as f:
             f.write("level\tgroup\tn_used\tnote\n"
-                    "psm\tpxd058436_classII\t0\tdropped: no run in the set (DS:897); pxd058436_DN05_Thyroid_classII "
+                    "psm\tpxd058436_classII\t0\tdropped: no run in the set (DS:903); pxd058436_DN05_Thyroid_classII "
                     "sage:failed_memory; pxd058436_DN13_Tongue_classII sage:failed_memory\n"
-                    "peptide\tpxd058436_classII\t0\tdropped: no run in the set (DS:897)\n")
+                    "peptide\tpxd058436_classII\t0\tdropped: no run in the set (DS:903)\n")
         with plt.rc_context(figures.rc_params()):
             fig, _ = figures.fig_immuno(plt, tabs)
             try:
@@ -2489,7 +2492,7 @@ class FiguresTest(unittest.TestCase):
         # the panel titles have the words of the display names (the class I and II panels add "HLA")
         for g, text in figures.PANEL_TITLES.items():
             self.assertEqual(text.replace("\n", " ").replace("HLA ", ""), figures.D.display(g), g)
-        self.assertEqual(figures.note_units("dropped: no run in the set (DS:897); u_1 sage:failed_memory; u_2 zero"),
+        self.assertEqual(figures.note_units("dropped: no run in the set (DS:903); u_1 sage:failed_memory; u_2 zero"),
                          [("u_1", "Sage out of memory"), ("u_2", "zero count")])
         self.assertEqual(figures.note_units(""), [])
 
@@ -2603,6 +2606,7 @@ class RescueRowsTest(unittest.TestCase):
     """design.RESCUE (owner, 2026-12-14): Fig 1, FigS1 and Fig 2 take ProSE's arm runs of the group from O25, without
     decision runs, other engines, groups or levels."""
 
+    @mock.patch.dict(figures.D.RESCUE, {"astral_250pg": "ion_index0"})  # empty since 2026-12-14; the mechanism stays
     def test_rows(self):
         class Tabs:
             def optional(self, name, columns):

@@ -17,7 +17,7 @@ Figure index (SPEC 3.7) and the tables each figure reads
   fig_ids_counts_psm / _peptide  O3       O03_three_runs (R3 units); drawn, but no paper number since 2026-11-28
   fig_electron                   O8       O08_electron_runs: the leads only since 2026-11-28 (the FDP of these runs is
                                           in fig_fdp, FigS4)
-  fig_immuno                     O9       O09_immuno_samples (level peptide, DS:625); FigS13 (Fig 4 until 2026-11-28)
+  fig_immuno                     O9       O09_immuno_samples (level peptide, DS:631); FigS13 (Fig 4 until 2026-11-28)
   fig_fdp                        O11+O12  O11_fdp_runs; arath from O12_fdp_arath where O11_fdp_runs has none
   fig_fdp_main                   O11      O11_fdp_runs: the slim main-text version of fig_fdp (tryptic datasets,
                                           shuffled mean +- SD per run only; natural values in fig_fdp)
@@ -1227,7 +1227,7 @@ class Marks:
 
 
 def cap_line(ax, label=True):
-    """The 200 GiB memory cap (DS:653, 1009) as a dashed line, labelled at the left end: 3 pt right of the y axis
+    """The 200 GiB memory cap (DS:659, 1019) as a dashed line, labelled at the left end: 3 pt right of the y axis
     and 2 pt above the dashes in every panel (an offset in points, not a fraction of the panel width)."""
     ax.axhline(D.CAP_GIB, color="0.35", ls="--", lw=0.7, zorder=1)
     if label:
@@ -1881,7 +1881,7 @@ def panel_title(group):
 
 
 def note_units(note):
-    """[(unit, reason)] of the units an O03_three_datasets note excludes ('dropped: no run in the set (DS:897); u1
+    """[(unit, reason)] of the units an O03_three_datasets note excludes ('dropped: no run in the set (DS:903); u1
     sage:failed_memory; u2 ...' -> [('u1', 'Sage out of memory'), ...]); the reason in words, without ',' or ';'."""
     out = []
     for part in (note or "").split(";"):
@@ -2230,7 +2230,7 @@ def fig_immuno(plt, tabs):
     """O9 figure (SPEC 3.1; F4.1-F4.5), FigS13 (Fig 4 until 2026-11-28, when the owner folded it into Fig 1, which
     now has the class II panels, and the supplement): 2 x 2, rows in design.IMMUNO_ORDER (PXD058436, then PXD019643;
     G13), columns class I and class II, letters A-D row by row; x the samples (donor and tissue); peptides at 1% peptide-level FDR
-    (DS:625). Bars ProSE, Sage, MSFragger (width IMMUNO_BAR, edge 0.5 pt). ProSE's other arrangement is a fourth,
+    (DS:631). Bars ProSE, Sage, MSFragger (width IMMUNO_BAR, edge 0.5 pt). ProSE's other arrangement is a fourth,
     open bar (G7) only when the table has a value for it: with prose_other NA in every row its slot and legend entry
     are dropped (D7), else the bars say "ProSE, <arrangement> (main)" and "ProSE, <other arrangement>". A search
     stopped by the memory cap (Sage on class II) is the engine-coloured x at the bottom of its empty slot, without a
@@ -2250,7 +2250,7 @@ def fig_immuno(plt, tabs):
     rows = tabs.need("O09_immuno_samples", ("group", "grade", "sample", "donor_tissue", "role", "level",
                                             "main_arrangement", "prose_main", "prose_other", "sage", "sage_status",
                                             "msfragger", "mhcquant", "fragpipe", "peaks", "fdr_note", "note"))
-    rows = [r for r in rows if r["level"] == "peptide"]  # peptide level is primary (DS:625)
+    rows = [r for r in rows if r["level"] == "peptide"]  # peptide level is primary (DS:631)
     if not rows:
         raise Skip("O09_immuno_samples has no peptide row")
     main = next((r["main_arrangement"] for r in rows if r["main_arrangement"] not in NA_TEXT), "main")
@@ -2743,7 +2743,7 @@ def fig_time_per_file(plt, tabs):
     value is never drawn as slow or fast: on the time axis every missing value is a label below the
     axis without an x (G15; "<engine>: out of memory" under each category where the engine ran out of memory, on
     three lines when one line is wider than the category); the RSS panel draws failed_memory as one x per engine and
-    category on the 200 GiB cap line (DS:649, 653), a missing RSS of a timed search as an x with its label at the
+    category on the 200 GiB cap line (DS:655, 659), a missing RSS of a timed search as an x with its label at the
     base, and nothing for an untimed search (its label stands between the panels). "Sage: not run" (from O14) under
     the electron block, below the time axis. Letters A, B without headings. No grade row (owner, 2026-11-28; an
     exception to the grade rule, as Fig 2). The immunopeptidomics block is named "immunopeptidomics (per sample)" on
@@ -2779,7 +2779,7 @@ def fig_time_per_file(plt, tabs):
                 xe = x + off[e] + o
                 n_files = num(r["n_files"]) or 1.0
                 wall, rss = num(r["wall_med_s"]), num(r["rss_med_gib"])
-                if state_word(r["state"]) == "failed_memory":  # on the cap line, never "slow" (DS:649, 653)
+                if state_word(r["state"]) == "failed_memory":  # on the cap line, never "slow" (DS:655, 659)
                     if not capped:  # one x per engine and category (index.tsv counts the searches)
                         capped = True
                         ra.plot([x + off[e]], [D.CAP_GIB], ls="none", marker="x", ms=4, mew=0.9, color=D.COLOUR[e],
@@ -2936,7 +2936,7 @@ def fig_scaling(plt, tabs):
     engine in A, y = n in B; without T_1 the relative column speedup_rel is drawn and the ideal from the smallest
     completed n is dotted. A grey band marks 16 threads, the
     main benchmark setting, in every panel. The engine node's per_file run of the same unit (the rows of the other
-    machine, DS:671) is a white square at its own thread count, MAIN_RUN_OFFSET_PT points right of it, but only when
+    machine, DS:677) is a white square at its own thread count, MAIN_RUN_OFFSET_PT points right of it, but only when
     the scaling ran on the same machine as Fig 3 (same_machine: the O18 facts of the role-scaling node, else the
     only node, equal those of the engine node; decided 2026-11-29, owner: "do as you think": on another CPU the
     square is no check of the curve). DS 4.3 puts the scaling on another node than the engine comparison, so the
@@ -3012,7 +3012,7 @@ def fig_scaling(plt, tabs):
             if not absolute and series["speedup"]:
                 sa.plot(ns, [n / n0 for n in ns], ls=dotted, zorder=2, **IDEAL)
         times += [v for _, v in series["wall"]]
-        for r in rows:  # the engine node's per_file run at its own thread count (O17 reference row, DS:671; Q25)
+        for r in rows:  # the engine node's per_file run at its own thread count (O17 reference row, DS:677; Q25)
             if r["engine"] == e and r["machine"] != scaling_machine and same_machine:
                 n_ref = reference_n(r)
                 for key, a in (("wall_med_s", wa), ("rss_med_gib", ma)):

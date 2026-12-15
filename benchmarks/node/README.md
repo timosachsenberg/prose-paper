@@ -6,7 +6,7 @@ login shell:
 
 ```bash
 cd <copy>/prose-paper/benchmarks/node
-bash build_P.sh --prefix <copy>/openms-P --work <copy>/build_P_eaf9175bc7   # P, built on the node (calls sudo for the dependencies)
+bash build_P.sh --prefix <copy>/openms-P --work <copy>/build_P_3d71b4ff96   # P, built on the node (calls sudo for the dependencies)
 bash prepare_node.sh --copy <copy> --mem-gb <N> --role engine --openms-bin <copy>/openms-P/bin
 source <copy>/node_env.sh                                          # then: $B, the driver with the main work folder
 ```
@@ -27,8 +27,8 @@ of this script is emptied and used again, so a build of P replaces the node buil
 
 ## `build_P.sh`: P on the node
 
-P is OpenMS develop `eaf9175bc7`, tag `prose-benchmark-2026-11-26`, version 3.7.0 (DATASETS.md section 4.1; until
-2026-11-26 P was `b2d252b442`, tag `prose-benchmark-2026-11-16`). The
+P is OpenMS develop `3d71b4ff96`, tag `prose-benchmark-2026-12-15`, version 3.7.0 (DATASETS.md section 4.1; until
+2026-12-15 P was `eaf9175bc7`, tag `prose-benchmark-2026-11-26`, and until 2026-11-26 `b2d252b442`). The
 timed runs use P built on the node, so that `/usr/bin/time` and `taskset` measure ProSE on the node's own libraries.
 `build_P.sh` builds it the way OpenMS's `dockerfiles/Dockerfile` builds the image of P (its stages `base` and
 `build`), on Ubuntu 24.04 (x86_64) only.
@@ -56,7 +56,7 @@ timed runs use P built on the node, so that `/usr/bin/time` and `taskset` measur
   records the Arrow apt source and keyring that are installed; apt checks the Arrow packages against that keyring. A
   folder in `/opt` with another version stops the script. `--skip-deps` installs nothing (and checks that everything
   is there). `--deps-only` stops after the dependencies (its log goes to `--work` too, by default
-  `./build_P_eaf9175bc7`: run it from a folder of yours, or give `--work`).
+  `./build_P_3d71b4ff96`: run it from a folder of yours, or give `--work`).
 - **Build:**
   - The source is the tag (commit and tag object checked).
   - As in the Dockerfile's configure step (OpenMS #10928), the managed half of the Thermo bridge comes from the zip of
@@ -74,7 +74,7 @@ timed runs use P built on the node, so that `/usr/bin/time` and `taskset` measur
     - none of the optional packages the image did not have (Arrow Dataset and S3, a system opentims, Thermo bridge or
       HiGHS, Doxygen, an earlier install).
   - **CMake's configure output must then be the image's** (`image_configure.txt`, from
-    `checks/freeze_eaf9175bc7/build.log`):
+    `checks/freeze_3d71b4ff96/build.log`):
     - compiler GNU 13.3.0, the linker, every package found and its version;
     - the Arrow and Parquet targets, the Thermo bridge's .NET host pack 8.0.34, ONNX Runtime;
     - only download progress and the THIRDPARTY tests may differ, and the image's line "Could NOT find Doxygen" is
@@ -98,13 +98,13 @@ timed runs use P built on the node, so that `/usr/bin/time` and `taskset` measur
 - **Checks at the end:**
   - `ProSE`, `FileConverter` and `EntrapmentEvaluator` find every library, none from `/usr/local`, and load
     `libOpenMS.so` from `<prefix>/lib`;
-  - they print version 3.7.0 and `Revision: eaf9175`, and have the image's RUNPATH;
+  - they print version 3.7.0 and `Revision: 3d71b4f`, and have the image's RUNPATH;
   - the three PeptDeep models and the Thermo bridge are installed;
   - `<prefix>/BUILD_P.txt` records the node, CMake call, compiler, configure comparison, dependency versions, package
     differences and CMake cache entries.
 
 The source, build tree and the logs (`build_P.log`, `configure.log`, `configure.diff`) go to `--work` (default
-`./build_P_eaf9175bc7`, about 4 GB). A build at `-j` the number of CPUs (at most one job per 2 GB of free memory) takes
+`./build_P_3d71b4ff96`, about 4 GB). A build at `-j` the number of CPUs (at most one job per 2 GB of free memory) takes
 about 20 minutes on 20 cores. P needs the .NET 8 runtime for Thermo `.raw` files: `DOTNET_ROOT=/usr/share/dotnet`
 (set by `node_env.sh`).
 
@@ -118,11 +118,11 @@ step, `--only <step>[,<step>...]` runs only those. The quick steps come first, s
 |---|---|
 | `machine` | RAM, CPUs, SMT, OS, storage and N into `machine.txt` (task 7); a role, N or `W_node` other than in the `machine.txt` before gets a note. The memory cap must be in force (`systemd-run --user`, 1G and N GB, no swap), and no cgroup above the user's scopes may hold memory lower (`memory.max`, `memory.high`). The CPUs: what `taskset -c 0-<last>` gets in such a scope, which is what the cpusets in force leave (on Ubuntu 24.04 the user's own cgroups have no cpuset, but `user.slice` may), and what a process there gets without `taskset` (this shell's affinity, which the scope keeps). On the scaling node, whose runs `bench.py` pins, CPUs 0–191 must be 192 different cores, all of them got with `taskset`, and no CPU quota above may be lower. On the engine node, whose runs are not pinned, fewer than 16 CPUs without `taskset` get a note. The copy must not be on a `noexec` mount. The file system of the copy and of `W_node` goes into `machine.txt`; a network file system (by its type in the mount table, of the mount in effect: `nfs4`, `fuse.sshfs`, `beegfs`, ...; under an automount the one above `autofs`) gets a warning, as the timed runs should read from a local disk. `machine.txt` also records the role, N, `W_node` and glibc's malloc settings of the shell (`MALLOC_*`, `GLIBC_TUNABLES`; set ones get a note, as they change the memory and time of the timed runs), and, as its mark, `machine: passed` once every check passed |
 | `tools` | the executable bits of Sage and Percolator; `/usr/bin/time -v` and `taskset`; the Percolator build that prints `Percolator version 3.09.0` here (`.deb`, else `.rpm` build; if neither does, why); Sage 0.14.7 (prints `sage 0.14.6`); Java, and MSFragger printing `MSFragger version MSFragger-4.4.1` |
-| `copy` | prose-paper at `PAPER_MIN` of `prepare_node.sh` or later (`1327715`, the commit that brought P = `eaf9175bc7`) and without changed files (a copy from Windows has CRLF line ends: clone afresh); P's tarballs against `tools/openms.sha256`; the two vendor files of `W_node` against `benchmarks/vendor.sha256`, moved from `work/vendor/` to `W_node/vendor/` (for a new `--w-node`, taken from an earlier `W_node`: below); the 92 mzML against `datasets/mzml.sha256` (116 GB to read) |
-| `native` | unpacks P's native copy (`tools/openms-eaf9175bc7-native.tar.gz`) into `tools/`, through a temporary folder (an unpack that stops leaves nothing half-done); every file of the tarball must be there; then the tools, in a subshell with its `env_native.sh` |
+| `copy` | prose-paper at `PAPER_MIN` of `prepare_node.sh` or later (@@PAPER_MIN@@, the commit that brought P = `3d71b4ff96`) and without changed files (a copy from Windows has CRLF line ends: clone afresh); P's tarballs against `tools/openms.sha256`; the two vendor files of `W_node` against `benchmarks/vendor.sha256`, moved from `work/vendor/` to `W_node/vendor/` (for a new `--w-node`, taken from an earlier `W_node`: below); the 92 mzML against `datasets/mzml.sha256` (116 GB to read) |
+| `native` | unpacks P's native copy (`tools/openms-3d71b4ff96-native.tar.gz`) into `tools/`, through a temporary folder (an unpack that stops leaves nothing half-done); every file of the tarball must be there; then the tools, in a subshell with its `env_native.sh` |
 | `build` | the node build, checked in this shell's environment without another OpenMS (`OPENMS_DATA_PATH` cleared, no `libOpenMS.so` on `LD_LIBRARY_PATH`; a set `LD_LIBRARY_PATH` gets a note, as the timed runs keep it too): `BUILD_P.txt` written by `build_P.sh` on this node, with ONNX, Thermo bridge and opentims, and the image's configure output (or the accepted differences, shown); every library found, `libOpenMS.so` from the build, version and revision, PeptDeep models, Thermo bridge, the .NET 8 runtime. Its storage is checked as in `machine` (not `noexec`; a network file system gets a warning), and `machine.txt` gets a line that the untimed checks use it from now on. `--hand-build` accepts a build without `BUILD_P.txt` and records that it was not checked |
 | `params` | the 12 ProSE parameter files written again with P (`datasets/params/make_inis.py`, into `inis/`) against `datasets/params`: [`compare_inis.py`](compare_inis.py) must print `result: PASS` (only the version string and descriptions differ; task 11a). Any other difference stops the run order. Not compared: the order of a string parameter's allowed values. OpenMS lists the 33 enzymes of `Search:enzyme` in the order of their addresses in memory, and that order differs between two builds of P (for `b2d252b442`, the node build's was not the image's) and with glibc's malloc settings; the values are the same (below) |
-| `versions` | `bench.py versions` and `databases` in `work/` (the 34 databases by SHA256 and accessions); in `versions.txt`, the three tools of P's `bin/` must print 3.7.0 and `Revision: eaf9175`, Sage `sage 0.14.6`, MSFragger `MSFragger version MSFragger-4.4.1` and Percolator `Percolator version 3.09.0` (what each printed, not the command) |
+| `versions` | `bench.py versions` and `databases` in `work/` (the 34 databases by SHA256 and accessions); in `versions.txt`, the three tools of P's `bin/` must print 3.7.0 and `Revision: 3d71b4f`, Sage `sage 0.14.6`, MSFragger `MSFragger version MSFragger-4.4.1` and Percolator `Percolator version 3.09.0` (what each printed, not the command) |
 | `smoke` | the smoke test of the README with all three engines, under the memory cap, in a new folder `smoke_build/` (or `smoke_native/`) with the spectra of `smoke_work/vendor/` (about 15 minutes; 9 to 19 here). Each of its 23 commands must exit 0 (the first failure stops it). Then `commands.log` must have no `# FAILED`, `# NOT COUNTED` or `# NO TIMING`. Every search must end `ok`, and every timed run must exit 0, with rows of all three engines in `timings.tsv`. Every search of the run table must be counted in `coverage.tsv` |
 | `env` | writes `<copy>/node_env.sh`, then sources it once in a subshell. The file refuses a shell on another host, a shell in which `env_native.sh` was sourced, a set `LD_PRELOAD`, and a `machine.txt` whose last step `machine` had another N or `W_node` or did not pass. It sources `tools/env.sh` and clears `OPENMS_DATA_PATH`. It sets `OPENMS_BIN` (the node build), `PERCOLATOR` (the build chosen above), `DOTNET_ROOT`, and `B` and `BW`, the driver with the main work folder and with `W_node` (`BW` only while `W_node/vendor/` holds the two vendor files, which the step `env` requires; else it says why; a refused source leaves no `B` or `BW` of an earlier one). It checks that `ProSE` loads the node build's `libOpenMS.so` |
 
@@ -254,9 +254,9 @@ anyone watching (decided 2026-11-30, DATASETS.md section 5). It runs in the user
 closed terminal or a broken SSH connection does not end it, and it can be started again after a stop, a reboot or a
 crash and goes on where it ended.
 
-**Before it** (run order item 2 for P = `eaf9175bc7`; the node may still hold the build of `b2d252b442`):
+**Before it** (run order item 2 for P = `3d71b4ff96`; the node may still hold the build of `eaf9175bc7`):
 - `<copy>/prose-paper` a fresh clone at the commit that has this script (no changed files: the run checks it);
-- `tools/openms-eaf9175bc7-native.tar.gz` in `<copy>/tools/`, P built with `build_P.sh` (`curl` installed by root
+- `tools/openms-3d71b4ff96-native.tar.gz` in `<copy>/tools/`, P built with `build_P.sh` (`curl` installed by root
   first, section "In a systemd container"), and `prepare_node.sh --copy <copy> --mem-gb 200 --role engine
   --openms-bin <prefix>/bin` passed, so that `node_env.sh` loads and sets `B` and `BW`;
 - `work/out` on a disk with room for about 250 GB of results (the trial's `work/out` held 100 GB after the main
@@ -284,7 +284,7 @@ login shell and run `bash paper_run.sh start` again.
 
 **The steps**, each with its own log (`<copy>/paper_run/logs/<step>.log`):
 1. Every start: the clone has no changed files, and `ProSE`, `FileConverter` and `EntrapmentEvaluator` print
-   `Revision: eaf9175`.
+   `Revision: 3d71b4f`.
 2. Item 6, task 5 in `W_node`: `astral250pg_A2` and `ultra2_A2` through `fetch`, `convert`, the timed td and the
    entrapment searches of all three engines, their counts and `collect`.
 3. Items 7 and 8, in the main work folder: `versions`, `databases`; for each engine one timed td search per run or
@@ -355,7 +355,7 @@ O20 uses a run only with all three seeds.
 - [`systemd_container/Dockerfile`](systemd_container/Dockerfile): the image with systemd as PID 1 for the engine node
   (above).
 - [`image_configure.txt`](image_configure.txt): the image's configure output, normalized (made from
-  `checks/freeze_eaf9175bc7/build.log` with `build_P.sh --normalize-configure`; the command is in the header of
+  `checks/freeze_3d71b4ff96/build.log` with `build_P.sh --normalize-configure`; the command is in the header of
   `build_P.sh`).
 - [`image_packages.txt`](image_packages.txt): the 264 packages the image's `base` stage installed, with their versions
   (from the same log, step `[base 2/7]`: the stage was built anew on 2026-11-26, as the Dockerfile's apt list
@@ -377,6 +377,9 @@ O20 uses a run only with all three seeds.
 
 ## Tested (preparation PC: with P = `eaf9175bc7` on 2026-11-26, with `b2d252b442` on 2026-11-17)
 
+- P = `3d71b4ff96` (2026-12-15) was not tested here again: its Dockerfile is that of `eaf9175bc7`, and the engine node
+  builds it with `build_P.sh` and checks it with `prepare_node.sh` (run order item 2), which compare the configure
+  output with `image_configure.txt` of `3d71b4ff96`. The points below are those of the earlier P.
 - With P (2026-11-26), `build_P.sh` as a node runs it, in a fresh `ubuntu:24.04` container (the base of the image,
   `ubuntu@sha256:186072bb…`), as a user with `sudo`, with these scripts (a snapshot: `build_P.sh`,
   `compare_inis.py` and the two `image_*.txt` equal to the files here, `prepare_node.sh` but for the comment and

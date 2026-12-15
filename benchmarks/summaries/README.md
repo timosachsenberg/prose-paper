@@ -2,9 +2,9 @@
 
 `benchmarks/summarize.py` and this package turn the raw tables of a benchmark work folder into every summary
 number, table and figure of the paper. This is the "summaries" step that `datasets/DATASETS.md` §4.5 listed as not
-scripted (DS:812). Citation keys used here and in the docstrings:
+scripted (DS:818). Citation keys used here and in the docstrings:
 - DS = `datasets/DATASETS.md`; a `DS:<line>` number refers to its text at prose-paper `28f1657` (2026-11-24), the
-  version this package was written against (later edits shift the lines; e.g. DS:998 is the list of decision runs)
+  version this package was written against (later edits shift the lines; e.g. DS:1008 is the list of decision runs)
 - B = `benchmarks/bench.py`
 - OT = `benchmarks/overtuning.py`
 - SPEC = the design document of this package (section numbers, outputs O1-O26, checks C1-C25, OPEN questions Qn).
@@ -179,53 +179,53 @@ Exit codes:
 
 ### Tables, by protocol section
 
-Section 4.2, what is counted: identifications (DS §4.2, DS:585-632; held-out datasets DS §2)
+Section 4.2, what is counted: identifications (DS §4.2, DS:591-638; held-out datasets DS §2)
 
 | Table | Output |
 |---|---|
-| `O01_ids_runs`, `O01_ids_runs_wide`, `O01_ids_groups` | O1 identification counts per run and per group (DS:587-590, 608-610) |
-| `O02_pairs_runs`, `O02_pairs_datasets`, `O02_pairs_summary` | O2 ProSE/comparator ratios: per run, per dataset, and the summaries per side/class/grade (DS:621-624) |
-| `O03_three_runs`, `O03_three_datasets`, `O03_three_summary` | O3 the three-engine comparison over R3 (DS:623) |
-| `O08_electron_runs`, `O08_electron_datasets` | O8 electron-based datasets: ProSE/MSFragger and FDP (DS §2.1, DS:881) |
-| `O09_immuno_samples`, `O09_immuno_datasets` | O9 immunopeptidomics: both ProSE arrangements, published tools (DS §2.4, DS:625-631) |
-| `O09b_rule11b` | O9b the pooled-arrangement rule of task 11b (DS:629, 1056); only with `--rule11b-work` |
-| `O10_low_memory` | O10 the low_memory arm: counts identity, time and memory (DS:579-582, 652, 988) |
-| `O14_coverage`, `O14_coverage_paper`, `O14_coverage_summary` | O14 coverage: every search and its state (DS:622, 807) |
+| `O01_ids_runs`, `O01_ids_runs_wide`, `O01_ids_groups` | O1 identification counts per run and per group (DS:593-596, 614-616) |
+| `O02_pairs_runs`, `O02_pairs_datasets`, `O02_pairs_summary` | O2 ProSE/comparator ratios: per run, per dataset, and the summaries per side/class/grade (DS:627-630) |
+| `O03_three_runs`, `O03_three_datasets`, `O03_three_summary` | O3 the three-engine comparison over R3 (DS:629) |
+| `O08_electron_runs`, `O08_electron_datasets` | O8 electron-based datasets: ProSE/MSFragger and FDP (DS §2.1, DS:887) |
+| `O09_immuno_samples`, `O09_immuno_datasets` | O9 immunopeptidomics: both ProSE arrangements, published tools (DS §2.4, DS:631-637) |
+| `O09b_rule11b` | O9b the pooled-arrangement rule of task 11b (DS:635, 1066); only with `--rule11b-work` |
+| `O10_low_memory` | O10 the low_memory arm: counts identity, time and memory (DS:585-588, 658, 998) |
+| `O14_coverage`, `O14_coverage_paper`, `O14_coverage_summary` | O14 coverage: every search and its state (DS:628, 813) |
 | `O23_datasets`, `O23_runs` | O23 the dataset table: instrument, MS2 spectra, database and design (DS §1-2, DS:498-499) |
 | `O24_external_references` | O24 published identification counts next to ours (DS:183, 485) |
-| `O25_arm_<tag>`, `O25_arm_<tag>_datasets` | O25 a generic table for an arm tag that `design.py` does not know (C3 WARN), per run and per dataset (geometric mean of the run ratios arm/main, decision runs out; FDP as the mean of the run means) (DS:652, 811) |
+| `O25_arm_<tag>`, `O25_arm_<tag>_datasets` | O25 a generic table for an arm tag that `design.py` does not know (C3 WARN), per run and per dataset (geometric mean of the run ratios arm/main, decision runs out; FDP as the mean of the run means) (DS:658, 817) |
 
-Section 4.2, entrapment FDP (DS:616-620, 931-939)
+Section 4.2, entrapment FDP (DS:622-626, 937-945)
 
 | Table | Output |
 |---|---|
 | `O11_fdp_results`, `O11_fdp_runs`, `O11_fdp_datasets` | O11 combined entrapment FDP per search, per run (mean ± SD over s1-s3, own and shared) and per dataset |
-| `O12_fdp_arath` | O12 the Arabidopsis-reference FDP next to the shuffled mean (DS:370, 619) |
-| `O13_matched_fdp`, `O13_matched_fdp_searches` | O13 counts at a matched combined FDP of 1% (DS:742, 1052). Built only when `W/counts_qgrid.tsv` exists |
+| `O12_fdp_arath` | O12 the Arabidopsis-reference FDP next to the shuffled mean (DS:370, 625) |
+| `O13_matched_fdp`, `O13_matched_fdp_searches` | O13 counts at a matched combined FDP of 1% (DS:748, 1062). Built only when `W/counts_qgrid.tsv` exists |
 | `O28_qvalue_calibration` | O28 (not in the SPEC; DATASETS.md section 5, 2026-12-14) the q-value calibration of the entrapment FDP: per engine, level, MS2 analyzer class (and `all`) and grid q of `W/counts_qgrid.tsv`, the number of runs and the mean, minimum and maximum run FDP over the non-decision tryptic runs with shuffled entrapment. A run's FDP at q is the mean over the realisations that every engine counted with accepted > 0 at q ≤ 0.01 (the F rule of O11) and that have a qgrid of every engine that is not stale; the combined FDP is recomputed from the integer columns as in O13; a q where a realisation accepted nothing has no run value. Keys `fdp.qcal.<level>.<engine>.<class>.{mean_at_1pct,mean_at_5pct,n_runs}` (class lower case). Built only when `W/counts_qgrid.tsv` exists, under `--only matched` |
 | `O26_pairings` | O26 the natural-entrapment and low-input pairings: set S1, set S2, 250 pg (DS:159, 271, 312) |
 
-Section 4.3, speed and memory (DS:633-672)
+Section 4.3, speed and memory (DS:639-678)
 
 | Table | Output |
 |---|---|
-| `O15_time_runs`, `O15_time_datasets`, `O15_time_summary` | O15 per-file wall, CPU and peak RSS, median of 3 repetitions (DS:643-659) |
-| `O15b_stage_times` | O15b stage times from the engine logs (DS:647-648, 809-810); only with `W/out/` logs |
-| `O16_batch` | O16 the batch arm against the sum of the per-file medians (DS:661-663) |
-| `O17_scaling` | O17 thread scaling: speed-up, efficiency, and the workstation comparison row (DS:665-671) |
-| `O18_machines`, `O18_versions` | O18 machines, versions and the 200 GiB memory cap (DS:638-641, 649-653) |
+| `O15_time_runs`, `O15_time_datasets`, `O15_time_summary` | O15 per-file wall, CPU and peak RSS, median of 3 repetitions (DS:649-665) |
+| `O15b_stage_times` | O15b stage times from the engine logs (DS:653-654, 815-816); only with `W/out/` logs |
+| `O16_batch` | O16 the batch arm against the sum of the per-file medians (DS:667-669) |
+| `O17_scaling` | O17 thread scaling: speed-up, efficiency, and the workstation comparison row (DS:671-677) |
+| `O18_machines`, `O18_versions` | O18 machines, versions and the 200 GiB memory cap (DS:644-647, 655-659) |
 
-Section 4.4, comparison engines: supplements (DS:673-777)
+Section 4.4, comparison engines: supplements (DS:679-783)
 
 | Table | Output |
 |---|---|
-| `O19_calibration_counts` | O19 the calibration arms: ProSE calibration off, MSFragger calibrate_mass 0/1 (DS:756-776) |
-| `O19_settings_msfragger`, `O19_settings_prose`, `O19_settings_sage` | O19 the chosen settings per search (DS:691, 983); filled only from `W/out/` logs |
-| `O20_external_percolator*` | O20 the external Percolator control (DS:613-615, 991); only with `per_file_percolator_s<seed>` rows |
-| `O21_prediction*` | O21 the prediction supplement, PeptDeep/MSBooster (DS:747-754); only with `per_file_peptdeep`/`_msbooster` rows |
+| `O19_calibration_counts` | O19 the calibration arms: ProSE calibration off, MSFragger calibrate_mass 0/1 (DS:762-782) |
+| `O19_settings_msfragger`, `O19_settings_prose`, `O19_settings_sage` | O19 the chosen settings per search (DS:697, 993); filled only from `W/out/` logs |
+| `O20_external_percolator*` | O20 the external Percolator control (DS:619-621, 1001); only with `per_file_percolator_s<seed>` rows |
+| `O21_prediction*` | O21 the prediction supplement, PeptDeep/MSBooster (DS:753-760); only with `per_file_peptdeep`/`_msbooster` rows |
 | `O25_arm_ion_index0`, `_datasets`, `_summary` | O25 the fragment-index supplement (DATASETS.md 4.4, "Supplement: fragment-index ions", decided 2026-11-27): ProSE `min_ion_index 0` against its main arm per run (every run outside the immunopeptidomics samples, searched or not), per dataset, and across the held-out (also per grade A, B and C) and the tuning tryptic datasets (keys `arm.ion_index0.*`, not for the main text; the electron-based datasets per run and per dataset, in no summary); a declared arm of `design.TABLE_ARMS`, no C3 WARN; INFO/WARN O25 counts its searches; only with `per_file_ion_index0` rows |
 
-Section 4.6, over-tuning check (DS:854-913)
+Section 4.6, over-tuning check (DS:860-919)
 
 | Table | Output |
 |---|---|

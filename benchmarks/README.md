@@ -13,9 +13,9 @@ sections 4.2 to 4.5. Status: 2026-11-18.
   `scaling`) and stops if it is not in force. By hand:
   `systemd-run --user --scope -p MemoryMax=1G -p MemorySwapMax=0 -- sh -c 'cat /sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/memory.max'`
   must print 1073741824.
-- An OpenMS build of the frozen commit P, OpenMS develop `eaf9175bc7` (frozen 2026-11-26; DATASETS.md, section 4.1;
-  until then P was `b2d252b442`, tag `prose-benchmark-2026-11-16`), tagged `prose-benchmark-2026-11-26`
-  (`git clone --branch prose-benchmark-2026-11-26 https://github.com/OpenMS/OpenMS`), with
+- An OpenMS build of the frozen commit P, OpenMS develop `3d71b4ff96` (frozen 2026-12-15; DATASETS.md, section 4.1;
+  until then P was `eaf9175bc7`, tag `prose-benchmark-2026-11-26`, and before 2026-11-26 `b2d252b442`), tagged
+  `prose-benchmark-2026-12-15` (`git clone --branch prose-benchmark-2026-12-15 https://github.com/OpenMS/OpenMS`), with
   `WITH_THERMO_RAW` (and a .NET 8 runtime) and `WITH_OPENTIMS`: `ProSE`, `FileConverter`, `EntrapmentEvaluator`.
   The `count` stage computes the PSM- and peptide-level q-values itself, the same way for all three engines, from
   each engine's final score (DATASETS.md, section 4.2), so it needs no q-values from the engines. ProSE's own
@@ -43,7 +43,7 @@ On a benchmark node, [`node/`](node/README.md) does this set-up:
 ## Before the first run
 
 1. **Check the parameter files** against your build: the files in the repository were written with P
-   (`eaf9175bc7`, 2026-11-26; DATASETS.md section 4.1; before, with the first frozen build of 2026-11-11, the four
+   (`3d71b4ff96`, 2026-12-15; DATASETS.md section 4.1; before, with the first frozen build of 2026-11-11, the four
    immunopeptidomics files changed in three values on 2026-11-13). A build without the parameter
    `Search:rescoring:classic_training` (e.g. `b2d252b442`) fails the comparison. Writing them again
    with your build must give the same values:

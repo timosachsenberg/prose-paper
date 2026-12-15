@@ -5,9 +5,9 @@
 -- Detecting CXX compile features
 -- Detecting CXX compile features - done
 -- Building OpenMS 3.7.0
---   - Repository revision eaf9175
+--   - Repository revision 3d71b4f
 --   - Repository branch HEAD
---   - Repository last change date 2026-11-26 05:44:03 +0100
+--   - Repository last change date 2026-12-14 23:35:29 +0100
 --   [CMake is tracking Git commits and branching ('-D GIT_TRACKING=On')]
 -- Dependency provider: system packages and CMAKE_PREFIX_PATH (the CMake presets, see 'cmake --list-presets', build the dependency set CI tests with vcpkg)
 -- OpenMP support requested: ON
@@ -158,7 +158,7 @@ Call Stack (most recent call first):
   /usr/lib/x86_64-linux-gnu/cmake/Arrow/ArrowConfig.cmake:111 (find_dependency)
   /usr/lib/x86_64-linux-gnu/cmake/Arrow/ArrowConfig.cmake:134 (arrow_find_dependencies)
   cmake/cmake_findExternalLibs.cmake:241 (find_package)
-  CMakeLists.txt:763 (include)
+  CMakeLists.txt:795 (include)
 
 
 -- Checking for module 'liblz4'
@@ -183,7 +183,7 @@ Call Stack (most recent call first):
   /usr/lib/x86_64-linux-gnu/cmake/Arrow/ArrowConfig.cmake:111 (find_dependency)
   /usr/lib/x86_64-linux-gnu/cmake/Arrow/ArrowConfig.cmake:134 (arrow_find_dependencies)
   cmake/cmake_findExternalLibs.cmake:241 (find_package)
-  CMakeLists.txt:763 (include)
+  CMakeLists.txt:795 (include)
 
 
 -- Checking for module 're2'
@@ -217,7 +217,7 @@ Call Stack (most recent call first):
   /usr/lib/x86_64-linux-gnu/cmake/Arrow/ArrowConfig.cmake:111 (find_dependency)
   /usr/lib/x86_64-linux-gnu/cmake/Parquet/ParquetConfig.cmake:72 (arrow_find_dependencies)
   cmake/cmake_findExternalLibs.cmake:245 (find_package)
-  CMakeLists.txt:763 (include)
+  CMakeLists.txt:795 (include)
 
 
 -- Checking for module 'thrift'
@@ -284,14 +284,14 @@ Call Stack (most recent call first):
 -- Adding library OpenMS - SUCCESS
 -- Adding library OpenMS_CLI
 -- Adding library OpenMS_CLI - SUCCESS
--- TOPP tool registry: 147 tools -> <BLD>/share/OpenMS/TOOLS/OpenMS.tsv
+-- TOPP tool registry: 139 tools -> <BLD>/share/OpenMS/TOOLS/OpenMS.tsv
 -- Searching for third party tools...
 -- Documentation is built (-D ENABLE_DOCS=On).
 -- Doxygen not found. Disabling all documentation targets!
 -- Note that no documentation will be installed alongside OpenMS.
 -- Build C++ tutorials: ON (-DBUILD_EXAMPLES=ON/OFF);
 --  --> Tutorials in '<SRC>/doc/code_examples' will be built!
--- THIRD-PARTY-NOTICES.txt: 18 license, copyright and notice files
+-- THIRD-PARTY-NOTICES.txt: 23 license, copyright and notice files
 --
 -- -----------------------------------------------------------------
 --

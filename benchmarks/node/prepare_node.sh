@@ -42,7 +42,7 @@
 #   native    unpacks P's native copy into tools/ (through a temporary folder) and checks it: every file of the tarball,
 #             and the tools in a subshell with its env_native.sh
 #   build     the node build: made by build_P.sh on this node, every library found, libOpenMS from the build, version
-#             3.7.0 and Revision: eaf9175, the PeptDeep models, the Thermo bridge, the .NET 8 runtime, and no trace of
+#             3.7.0 and Revision: 3d71b4f, the PeptDeep models, the Thermo bridge, the .NET 8 runtime, and no trace of
 #             the native copy or of another OpenMS in its environment; its storage (as in machine), noted in machine.txt
 #   params    the 12 ProSE parameter files written again with P: compare_inis.py must print result: PASS (task 11a;
 #             the order of a string parameter's allowed values, which differs between two builds of P, is not compared)
@@ -56,13 +56,13 @@
 # section 5).
 set -Eeuo pipefail
 
-P_COMMIT=eaf9175bc745f92af82b2384fba23a412d72f665
-P_SHORT=eaf9175bc7
-P_REV=eaf9175
-# the commit of prose-paper (1327715, 2026-11-26) with datasets/mzml.sha256 (the five PXD065289 lines of eaf9175)
-# and P = eaf9175 (build_P.sh, image_configure.txt, image_packages.txt, systemd_container/Dockerfile); P's tarballs
+P_COMMIT=3d71b4ff96235f9baea5c41f375e0dc519a4e359
+P_SHORT=3d71b4ff96
+P_REV=3d71b4f
+# the commit of prose-paper (2026-12-15) with P = 3d71b4f (build_P.sh, image_configure.txt, image_packages.txt,
+# datasets/params; datasets/mzml.sha256 is that of 1327715, 2026-11-26); P's tarballs
 # are checked against <copy>/tools/openms.sha256, which is not in prose-paper
-PAPER_MIN=1327715c0690dce0e13a0b2db4e26b9bcfacc205
+PAPER_MIN=0000000000000000000000000000000000000000   # TODO: the full SHA of the commit that brings P = 3d71b4ff96
 NATIVE_NAME=openms-$P_SHORT
 NODE_VENDOR=(LFQ_Astral_DDA_15min_250pg_Condition_A_REP2.raw LFQ_Ultra2_PASEF_15min_50ng_Condition_A_REP2.d.zip)
 TOOL_NAMES=(ProSE FileConverter EntrapmentEvaluator)

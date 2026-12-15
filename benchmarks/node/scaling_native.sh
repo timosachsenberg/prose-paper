@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The thread scaling (FigS7; datasets/DATASETS.md section 4.3, benchmark 3) on a node without the node build of P and
-# without sudo: P is its native copy (tools/openms-eaf9175bc7, unpacked from tools/openms-eaf9175bc7-native.tar.gz),
+# without sudo: P is its native copy (tools/openms-3d71b4ff96, unpacked from tools/openms-3d71b4ff96-native.tar.gz),
 # with the system libraries that the node lacks in tools/syslib_node/ (taken from P's Ubuntu 24.04 image, recorded with
 # their SHA256 in the record). Decided 2026-12-12 (DATASETS.md section 5). Unattended: `start` runs everything in a
 # user systemd unit, which an SSH disconnect does not stop (the user needs Linger=yes).
@@ -8,7 +8,7 @@
 # usage: scaling_native.sh <root> start|run|status|record [--mem-gb N] [--grid 64,32,16,8,4,2,1]
 #                          [--engines prose,sage,msfragger]
 #   <root>   a folder of its own (a work folder of another run is refused); holds prose-paper/ (the repository),
-#            tools/ (env.sh, sage-v0.14.7/, msfragger/, percolator-3.09/, openms-eaf9175bc7/, syslib_node/) and
+#            tools/ (env.sh, sage-v0.14.7/, msfragger/, percolator-3.09/, openms-3d71b4ff96/, syslib_node/) and
 #            work/ (mzml/hfx_A2.mzML, db/hye_td.fasta); the record goes to
 #            <root>/scaling_run/ (log, progress.log, machine.txt, done/), the results to <root>/work (out/, timings.tsv,
 #            coverage.tsv, versions.txt, commands.log)
@@ -34,7 +34,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 L=$R/scaling_run W=$R/work REPO=$R/prose-paper T=$R/tools
-NATIVE=$T/openms-eaf9175bc7 LIBS=$T/syslib_node UNIT=prose-scaling
+NATIVE=$T/openms-3d71b4ff96 LIBS=$T/syslib_node UNIT=prose-scaling
 mkdir -p "$L/done"
 progress() { echo "$(date -u '+%F %T') $*" >> "$L/progress.log"; echo "$*"; }
 
@@ -125,7 +125,7 @@ for t in ProSE FileConverter EntrapmentEvaluator; do
 done
 lib=$(ldd "$OPENMS_BIN/ProSE" | awk '$1 == "libOpenMS.so" {print $3}')
 [ "$(realpath "$lib")" = "$(realpath "$NATIVE/OpenMS/lib/libOpenMS.so")" ] || die "ProSE loads libOpenMS.so from $lib"
-"$OPENMS_BIN/ProSE" --help 2>&1 | grep -q "Revision: eaf9175" || die "ProSE is not revision eaf9175"
+"$OPENMS_BIN/ProSE" --help 2>&1 | grep -q "Revision: 3d71b4f" || die "ProSE is not revision 3d71b4f"
 
 # the inputs against the repository's lists
 (cd "$W/mzml" && grep -E ' \*?(\./)?hfx_A2\.mzML$' "$REPO/datasets/mzml.sha256" | sed 's#  .*#  hfx_A2.mzML#' | sha256sum -c --strict -) \
