@@ -5,8 +5,8 @@ Citation keys as in the SPEC: DS = datasets/DATASETS.md, B = benchmarks/bench.py
 OT = benchmarks/overtuning.py, PI = datasets/params/<name>.ini, EE-lib = EntrapmentEvaluation.cpp.
 
 Outputs (--only keywords: calibration -> O19, percolator -> O20, prediction -> O21)
-  O19  tables/O19_calibration_counts.tsv   the CAL_RUNS, every engine-arm and level (DS:777-782; RM:154-171)
-       tables/O19_settings_msfragger.tsv   the settings MSFragger chose, per counted MSFragger per_file* search (DS:697)
+  O19  tables/O19_calibration_counts.tsv   the CAL_RUNS, every engine-arm and level (DS:785-790; RM:154-171)
+       tables/O19_settings_msfragger.tsv   the settings MSFragger chose, per counted MSFragger per_file* search (DS:705)
        tables/O19_settings_prose.tsv       ProSE's fragment tolerance per input of every counted ProSE search (OPEN Q28)
        tables/O19_settings_sage.tsv        Sage's configured fragment tolerance per counted Sage search (SPEC O19)
        keys cal.<tag>.<level>.{lead,n_runs} (main_text_allowed no: mostly tuning runs, SPEC O19 "Text")
@@ -27,7 +27,7 @@ Decisions taken here where the SPEC leaves a choice
   it averages the realisations with N > 0 in the main arm and in every arm of that engine that ran on the unit (has a
   coverage row), so the main row has one value. When every arm counted the same realisations (both trials), each arm
   row and the main row average the same set; otherwise the main row's set is the smaller one, and fdp_shuffled_n
-  shows it. Sage has no arm (DS:780): its own counted realisations. The natural database (velos, DS:394) follows the
+  shows it. Sage has no arm (DS:788): its own counted realisations. The natural database (velos, DS:394) follows the
   same rule. FDP values are fractions (EE's combined_fdp, EE-lib:30-34), as in counts.tsv. They are computed with
   fdp.py's "FDP as O11" (fdp.fdp_as_o11 with shared_with = the (engine, benchmark) pairs above; fdp.search_fdp per
   search for O20 and O21), so O11 and the supplements share one definition.
@@ -78,9 +78,9 @@ from . import fdp
 from . import tables as T
 
 # ---------------------------------------------------------------- O19 constants (SPEC 2.2 ARMS, O19)
-CAL_TAGS = ("cal_off", "cal1", "cal0")  # RM:163-165, DS:777-779
+CAL_TAGS = ("cal_off", "cal1", "cal0")  # RM:163-165, DS:785-787
 # the engines of the counts table in the order of SPEC O19 "Arms": ProSE main, cal_off; MSFragger main, cal1, cal0;
-# Sage main only, the "no arm" reference (DS:780)
+# Sage main only, the "no arm" reference (DS:788)
 CAL_ENGINE_ORDER = ("prose", "msfragger", "sage")
 COUNTS_COLUMNS = ("unit", "class", "grade", "group", "engine", "arm", "level", "accepted_td", "ratio_to_main",
                   "fdp_shuffled_mean", "fdp_shuffled_sd", "fdp_shuffled_n", "fdp_natural", "status")
@@ -100,7 +100,7 @@ SAGE_COLUMNS = ("engine", "benchmark", "unit", "database", "log", "source", "fra
 # give the configured values (SPEC O19).
 MSF_BANNER = "MASS CALIBRATION AND PARAMETER OPTIMIZATION"
 MSF_NEW = re.compile(r"^New (\w+) = (.+?)\s*$")
-# the keys reported (SPEC O19; DS:782: fragment tolerance, max_fragment_charge, remove_precursor_peak, peak processing)
+# the keys reported (SPEC O19; DS:790: fragment tolerance, max_fragment_charge, remove_precursor_peak, peak processing)
 MSF_KEYS = ("fragment_mass_tolerance", "use_topN_peaks", "minimum_ratio", "intensity_transform",
             "remove_precursor_peak", "max_fragment_charge")
 MSF_TOL = re.compile(r"^([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)\s*([A-Za-z]+)?$")
@@ -114,7 +114,7 @@ PROSE_KEPT = "the configured fragment tolerance is kept"
 PROSE_INSUFFICIENT = re.compile(r"^\[ProSE\]\s+Calibration:\s+insufficient PSMs")
 
 # ---------------------------------------------------------------- O20 / O21 constants (SPEC O20, O21; OPEN Q37, Q38)
-PERCOLATOR_BENCHMARKS = tuple(f"per_file_percolator_s{s}" for s in design.PERCOLATOR_SEEDS)  # DS:619
+PERCOLATOR_BENCHMARKS = tuple(f"per_file_percolator_s{s}" for s in design.PERCOLATOR_SEEDS)  # DS:626
 PRED_BENCHMARKS = ("per_file_peptdeep", "per_file_msbooster")
 # MSFragger's rescoring arms run no search: they rescore the .pin of the main arm (paper_run.sh: --pin-from
 # per_file for every Percolator seed and for MSBooster), so their settings are those of that search (C23)
@@ -224,7 +224,7 @@ def cal_arms(engine):
 
 
 def build_counts(ctx, cal_runs):
-    """tables/O19_calibration_counts.tsv (SPEC O19 "Counts file"): per CAL_RUNS unit (RM:160-161, DS:781), engine-arm
+    """tables/O19_calibration_counts.tsv (SPEC O19 "Counts file"): per CAL_RUNS unit (RM:160-161, DS:789), engine-arm
     and level: the td accepted count at q <= 0.01, the ratio arm/main of the same engine (both counted, > 0; zero
     counts are out of every ratio, OT:113-116), the shuffled FDP mean, SD (n - 1, OPEN Q14) and n, and the natural FDP
     (velos_125_R1, DS:394), over the realisations described in the module docstring. Arms are searched on td and
@@ -289,7 +289,7 @@ def build_counts(ctx, cal_runs):
                         ("fdp_shuffled_n", n_shared), ("fdp_natural", natural),
                         ("status", status_text(ctx, engine, b, u))]))
     ctx.write_table("O19_calibration_counts", COUNTS_COLUMNS, rows,
-                    header_note="O19 calibration supplement (SPEC 3.4; DS:777-782; RM:154-171): accepted_td at "
+                    header_note="O19 calibration supplement (SPEC 3.4; DS:785-790; RM:154-171): accepted_td at "
                                 "q <= 0.01 on the plain database; ratio_to_main = arm/main of the same engine (both "
                                 "counted, > 0); FDP = combined entrapment FDP as a fraction; an arm row over the "
                                 "realisations with N > 0 in both the arm and the engine's main arm (SPEC O19), the "
@@ -301,9 +301,9 @@ def build_counts(ctx, cal_runs):
             ld = T.lead(T.gmean([r for _, r in pairs]))
             side = source_side([u for u, _ in pairs])
             ctx.number(f"cal.{tag}.{level}.lead", ld, text=T.fmt(ld, T.FMT_LEAD), unit="%", output="O19",
-                       protocol_ref="DS:777-782", source_side=side, main_text_allowed="no")
+                       protocol_ref="DS:785-790", source_side=side, main_text_allowed="no")
             ctx.number(f"cal.{tag}.{level}.n_runs", len(pairs), unit="runs", output="O19",
-                       protocol_ref="DS:781", source_side=side, main_text_allowed="no")
+                       protocol_ref="DS:789", source_side=side, main_text_allowed="no")
     arm_coverage_check(ctx, units)
 
 
@@ -943,7 +943,7 @@ def collect_settings(ctx):
 
 
 # The rule that INFO O19 and C23 (checks.py) share: the value columns a settings row must fill (parsed or
-# configured) to count as a settings row (C23; DS:697): every MSFragger setting; ProSE's tolerance (offset, sigma and
+# configured) to count as a settings row (C23; DS:705): every MSFragger setting; ProSE's tolerance (offset, sigma and
 # covered % exist only with a Fragment line); Sage's tolerance (max_fragment_charge NA is Sage's default)
 VALUE_COLUMNS = {"msfragger": ("fragment_tol", "fragment_tol_unit", "use_topN_peaks", "minimum_ratio",
                                "intensity_transform", "remove_precursor_peak", "max_fragment_charge"),
@@ -987,7 +987,7 @@ def search_lacks_value(engine, rows, need):
     return bool(inputs_without_value(rows, need))
 
 
-MSF_NOTE = ("one row per counted MSFragger per_file* search (DS:697); log: search.r3.log for the timed td search "
+MSF_NOTE = ("one row per counted MSFragger per_file* search (DS:705); log: search.r3.log for the timed td search "
             "(B:911-922), else search.log (an untimed rerun's search.log wins in a stale_timing folder, note "
             "'stale_timing: ...'); values from the 'New <key> = <value>' lines of the MASS CALIBRATION AND PARAMETER "
             "OPTIMIZATION block; source chosen = every key from a New line, configured = fragger.params only "
@@ -1088,7 +1088,7 @@ def side_fdp(ctx, side, unit, level, stem):
 
 def compare_run(ctx, num, den, unit, level):
     """One run of a comparison: both values, the ratio (when both sides are counted with every count > 0; decision
-    runs keep it, as in the per-run tables, DS:864), used (in the set: also role != decision), reason, and the FDP of
+    runs keep it, as in the per-run tables, DS:872), used (in the set: also role != decision), reason, and the FDP of
     both sides as the mean over the shuffled realisations both have (SPEC 2.7 F, O11)."""
     pv, pn, pp = side_count(ctx, num, unit, level)
     cv, cn, cp = side_count(ctx, den, unit, level)
@@ -1147,7 +1147,7 @@ def dataset_values(group, results, with_sums):
 def scope_values(datasets, results):
     """Per scope (SPEC O2 step 3): E = gmean of G_d over the datasets with n_used >= 1 (equal weight), W = gmean of
     every used run ratio (OPEN Q3), Sigma = fsum(P)/fsum(C) over the used runs (OPEN Q2); Missing('empty') without a
-    dataset; the datasets without a used run are listed as dropped (DS:903)."""
+    dataset; the datasets without a used run are listed as dropped (DS:911)."""
     kept = [(g, d) for g, d in datasets if d["n_used"] >= 1]
     used = [r for _, r in results if r["used"]]
     e = T.gmean([d["gmean"] for _, d in kept]) if kept else T.Missing("empty")
@@ -1168,7 +1168,7 @@ def rows_of(ctx, benchmarks):
 
 # ================================================================ O20 external Percolator (SPEC O20; OPEN Q37)
 def build_percolator(ctx):
-    """O20 (SPEC O20; DS:79, 619-621, 924, 936, 1001): counts of per_file_percolator_s{1,42,137} for all three engines;
+    """O20 (SPEC O20; DS:79, 626-628, 932, 944, 1009): counts of per_file_percolator_s{1,42,137} for all three engines;
     per (engine, unit, td, level) the mean over the 3 seeds with n_seeds; a unit enters a pair only with all 3 seeds
     counted (> 0) for both engines; then O2's formulas and sets per run, dataset and scope (heldout, tuning); FDP as
     O11 on the seed means. Units: the tryptic per_file units (OPEN Q37) and any other unit with seed rows.
@@ -1180,7 +1180,7 @@ def build_percolator(ctx):
         return
     units = [u for u in ctx.units if u.kind in ("tuning", "heldout") or u.name in with_rows]
     run_rows, ds_rows, sum_rows = [], [], []
-    ref = "DS:619-621, 1001"
+    ref = "DS:626-628, 1009"
     for p, c in design.PAIRS:
         num, den = Side(p, PERCOLATOR_BENCHMARKS, p), Side(c, PERCOLATOR_BENCHMARKS, c)
         pair, pair_units = f"{p}/{c}", [u for u in units if p in u.expected and c in u.expected]
@@ -1219,7 +1219,7 @@ def build_percolator(ctx):
     ctx.write_table("O20_external_percolator", O20_RUN_COLUMNS, run_rows,
                     formats={"prose": FMT_COUNT_MEAN, "comparator": FMT_COUNT_MEAN},
                     header_note="O20 external Percolator (SPEC 3.4): td counts are means over the seeds 1, 42, 137 "
-                                "(DS:619); a run is used only with all 3 seeds counted (> 0) for both engines; FDP "
+                                "(DS:626); a run is used only with all 3 seeds counted (> 0) for both engines; FDP "
                                 "= mean over the shared realisations of the seed-mean combined FDP (fraction)")
     ctx.write_table("O20_external_percolator_datasets", O20_DATASET_COLUMNS, ds_rows)
     ctx.write_table("O20_external_percolator_summary", O20_SUMMARY_COLUMNS, sum_rows)
@@ -1228,9 +1228,9 @@ def build_percolator(ctx):
 
 # ================================================================ O21 prediction supplement (SPEC O21; OPEN Q38, Q57)
 def read_instruments(ctx):
-    """The PeptDeep instrument setting per unit (DS:757) from the ProSE command lines in W/commands.log (bench.py
+    """The PeptDeep instrument setting per unit (DS:765) from the ProSE command lines in W/commands.log (bench.py
     logs every command, B:252): a ProSE line whose -summary_out lies in out/prose/per_file_peptdeep/<unit>/<db>/.
-    The value of '-Search:peptdeep:instrument <X>' (DS:756-757), else the parameter file's Search:peptdeep:instrument
+    The value of '-Search:peptdeep:instrument <X>' (DS:764-765), else the parameter file's Search:peptdeep:instrument
     (PI ini:97; the -ini file of the line, or <params_dir>/<unit params>.ini). The last line per (unit, db) is kept (a
     rerun appends, B:199-203). Returns ({unit: [(value or None, source)]}, path); ({}, None) without commands.log."""
     path = os.path.join(ctx.work, "commands.log") if ctx.work else None
@@ -1274,7 +1274,7 @@ def read_instruments(ctx):
 
 
 def msbooster_version(ctx):
-    """MSBooster's version text from versions.txt (DS:758; B:357), or None: the driver's versions stage does not
+    """MSBooster's version text from versions.txt (DS:766; B:357), or None: the driver's versions stage does not
     cover MSBooster now (B:347-349)."""
     for cmd, text in (ctx.versions or []):
         if "msbooster" in (cmd + " " + text).lower():
@@ -1298,11 +1298,11 @@ def unit_instrument(instruments, unit):
 
 
 def build_prediction(ctx, pred_groups):
-    """O21 (SPEC O21; DS:753-760, 940, 1076): per_file_peptdeep (prose) and per_file_msbooster (msfragger) on td and,
+    """O21 (SPEC O21; DS:761-768, 948, 1084): per_file_peptdeep (prose) and per_file_msbooster (msfragger) on td and,
     if searched, s1-s3 (OPEN Q57). Per run and comparison: the counts, the ratio (O2's rule: both counted, > 0), FDP
     as O11 over the shuffled realisations both sides have; per dataset the gmean; overall the equal weight over the
     pred_groups datasets with a used run (design.PRED_GROUPS, OPEN Q38), decision runs excluded. The instrument per
-    dataset from commands.log (DS:757); the MSBooster version from versions.txt, else NA with a WARN (DS:758).
+    dataset from commands.log (DS:765); the MSBooster version from versions.txt, else NA with a WARN (DS:766).
     Not built without prediction rows (SPEC 4)."""
     with_rows = rows_of(ctx, PRED_BENCHMARKS)
     if not with_rows:
@@ -1312,14 +1312,14 @@ def build_prediction(ctx, pred_groups):
     units = [u for u in ctx.units if u.group in pred_groups or u.name in with_rows]
     instruments, log_path = read_instruments(ctx)
     if log_path is None:
-        ctx.check("WARN", "O21", "no commands.log in W: the PeptDeep instrument setting per dataset is NA (DS:757)")
+        ctx.check("WARN", "O21", "no commands.log in W: the PeptDeep instrument setting per dataset is NA (DS:765)")
     version = msbooster_version(ctx)
     if version is None:
         ctx.check("WARN", "O21", "MSBooster version not in versions.txt (the versions stage does not cover it, "
-                                 "B:347-349): NA (DS:758)")
+                                 "B:347-349): NA (DS:766)")
     inst = {u.name: unit_instrument(instruments, u) for u in units}
     run_rows, ds_rows, sum_rows = [], [], []
-    ref = "DS:753-760"
+    ref = "DS:761-768"
     for name, num, den in PRED_COMPARISONS:
         cmp_units = [u for u in units if num.engine in u.expected and den.engine in u.expected]
         for level in ctx.levels:

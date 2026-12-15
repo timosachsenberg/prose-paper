@@ -5,9 +5,9 @@
 -- Detecting CXX compile features
 -- Detecting CXX compile features - done
 -- Building OpenMS 3.7.0
---   - Repository revision 3d71b4f
+--   - Repository revision 6f3484e
 --   - Repository branch HEAD
---   - Repository last change date 2026-12-14 23:35:29 +0100
+--   - Repository last change date 2026-12-15 11:33:54 +0100
 --   [CMake is tracking Git commits and branching ('-D GIT_TRACKING=On')]
 -- Dependency provider: system packages and CMAKE_PREFIX_PATH (the CMake presets, see 'cmake --list-presets', build the dependency set CI tests with vcpkg)
 -- OpenMP support requested: ON

@@ -854,7 +854,7 @@ class FiguresTest(unittest.TestCase):
             copy_tables(edited, edit=edit)
             with open(os.path.join(edited, "O03_three_datasets.tsv"), "w", encoding="utf-8", newline="") as f:
                 f.write("level\tgroup\tn_used\tnote\n"
-                        "psm\thfx\t0\tdropped: no run in the set (DS:903); hfx_A2 sage:failed_memory; hfx_B1 "
+                        "psm\thfx\t0\tdropped: no run in the set (DS:911); hfx_A2 sage:failed_memory; hfx_B1 "
                         "sage:failed_memory; hfx_B3 sage:failed_memory\n"
                         "psm\tups1_control\t2\tUPS1_500amol_R2 sage:zero\n")
             fig, _ = figures.fig_ids_panels(plt, figures.Tables(edited), "psm")
@@ -886,7 +886,7 @@ class FiguresTest(unittest.TestCase):
                 if name == "O09_immuno_samples" else text)
             with open(os.path.join(two, "O03_three_datasets.tsv"), "w", encoding="utf-8", newline="") as f:
                 f.write("level\tgroup\tn_used\tnote\n"
-                        "psm\tpxd058436_classII\t0\tdropped: no run in the set (DS:903); "
+                        "psm\tpxd058436_classII\t0\tdropped: no run in the set (DS:911); "
                         "pxd058436_DN05_Thyroid_classII sage:failed_memory\n")
             fig, _ = figures.fig_ids_panels(plt, figures.Tables(two), "psm")
             try:
@@ -2267,9 +2267,9 @@ class FiguresTest(unittest.TestCase):
         copy_tables(o3)
         with open(os.path.join(o3, "O03_three_datasets.tsv"), "w", encoding="utf-8", newline="") as f:
             f.write("level\tgroup\tn_used\tnote\n"
-                    "psm\tpxd058436_classII\t0\tdropped: no run in the set (DS:903); pxd058436_DN05_Thyroid_classII "
+                    "psm\tpxd058436_classII\t0\tdropped: no run in the set (DS:911); pxd058436_DN05_Thyroid_classII "
                     "sage:failed_memory; pxd058436_DN13_Tongue_classII sage:failed_memory\n"
-                    "peptide\tpxd058436_classII\t0\tdropped: no run in the set (DS:903)\n")
+                    "peptide\tpxd058436_classII\t0\tdropped: no run in the set (DS:911)\n")
         with plt.rc_context(figures.rc_params()):
             fig, _ = figures.fig_immuno(plt, tabs)
             try:
@@ -2492,7 +2492,7 @@ class FiguresTest(unittest.TestCase):
         # the panel titles have the words of the display names (the class I and II panels add "HLA")
         for g, text in figures.PANEL_TITLES.items():
             self.assertEqual(text.replace("\n", " ").replace("HLA ", ""), figures.D.display(g), g)
-        self.assertEqual(figures.note_units("dropped: no run in the set (DS:903); u_1 sage:failed_memory; u_2 zero"),
+        self.assertEqual(figures.note_units("dropped: no run in the set (DS:911); u_1 sage:failed_memory; u_2 zero"),
                          [("u_1", "Sage out of memory"), ("u_2", "zero count")])
         self.assertEqual(figures.note_units(""), [])
 

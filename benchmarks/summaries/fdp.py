@@ -4,19 +4,19 @@ for the other modules.
 Citation keys as in the SPEC: DS = datasets/DATASETS.md, B = benchmarks/bench.py, EE-lib = EntrapmentEvaluation.cpp
 and EE-tool = EntrapmentEvaluator.cpp at P.
 
-Estimator (SPEC O11; DS:622-626; EE-lib:30-34, 90-93)
+Estimator (SPEC O11; DS:629-633; EE-lib:30-34, 90-93)
   The combined entrapment FDP N_E / N * (1 + T/E) of one entrapment search at q <= 0.01 (B:1311), i.e. the
   combined_fdp column of counts.tsv. EE prints 0 when nothing is accepted (EE-lib:32); the package carries that as
   Missing('none_accepted') in every mean, SD and maximum, and the raw 0 only in O11_fdp_results (SPEC 2.6, T10).
   Shuffled designs have three realisations s1-s3, each searched separately; reported is the mean +- sample SD (n-1)
-  over them (DS:626, 937; OPEN Q14). Natural and Arabidopsis designs have one database: the single value, no SD
-  (DS:626; OPEN Q15-Q17).
+  over them (DS:633, 945; OPEN Q14). Natural and Arabidopsis designs have one database: the single value, no SD
+  (DS:633; OPEN Q15-Q17).
 
-Shared-run rule (SPEC 2.7 F; DS:627-629): the shared realisations of a unit are those that every engine of E(u)
+Shared-run rule (SPEC 2.7 F; DS:634-636): the shared realisations of a unit are those that every engine of E(u)
   counted with accepted > 0. The run's shared value is the mean over them; a unit is in F (the set of every summary)
   when it is not a decision unit and has at least one. Own values (over the engine's own counted realisations) appear
   only in the per-run tables, in the columns labelled _own, never in numbers.tsv (OPEN Q62). Decision runs get their
-  per-run values with note 'decision' and are in no summary (DS:96, 864, 1008; OPEN Q9).
+  per-run values with note 'decision' and are in no summary (DS:96, 872, 1016; OPEN Q9).
 
 Outputs
   O11  tables/O11_fdp_results.tsv, O11_fdp_runs.tsv, O11_fdp_datasets.tsv; keys fdp.<level>.<engine>.*   --only fdp
@@ -103,7 +103,7 @@ class FdpRun:
     values: {stem: combined FDP (float) or Missing(reason)} for every designed database of the design, in unit order;
     statuses: {stem: coverage status text}; own: the stems with a value; shared: the stems every (engine, benchmark)
     of shared_with counted with accepted > 0. For the single-database designs (natural, arath) value is the engine's
-    own value (DS:626); for shuffled it is Missing('not_single'). ran: the engine ran a search of the design.
+    own value (DS:633); for shuffled it is Missing('not_single'). ran: the engine ran a search of the design.
     run_mean is the run's value in every summary: mean_shared, Missing('decision') for a decision unit."""
     engine: str
     benchmark: str
@@ -147,7 +147,7 @@ def designs_of(unit):
 def main_design(unit):
     """The design of a unit's main FDP value: natural where the unit has a natural database (velos: natural is the
     main value and s1-s3 the check, DS:393-394; ups1_control DS:288; astral_s1 and ultra2_s2 DS:160, 313), else
-    shuffled; None for a unit without entrapment (immunopeptidomics, DS:637)."""
+    shuffled; None for a unit without entrapment (immunopeptidomics, DS:644)."""
     if unit.stems_of("natural"):
         return "natural"
     if unit.stems_of("shuffled"):
@@ -193,7 +193,7 @@ def _counted_positive(v):
 
 def shared_stems(ctx, unit, level, design_name, shared_with=None, benchmark="per_file", stems=None):
     """The stems of a design that every (engine, benchmark) of shared_with counted with accepted > 0 (SPEC 2.7 F;
-    DS:629: "completed for an engine and database"). Default shared_with: every engine of E(u) on benchmark.
+    DS:636: "completed for an engine and database"). Default shared_with: every engine of E(u) on benchmark.
     The decision rule is not applied here (FdpRun.in_f applies it)."""
     u = ctx.unit(unit)
     pairs = list(shared_with) if shared_with is not None else [(e, benchmark) for e in u.expected]
@@ -205,11 +205,11 @@ def shared_stems(ctx, unit, level, design_name, shared_with=None, benchmark="per
 
 
 def fdp_as_o11(ctx, engine, benchmark, unit, level, design_name=None, shared_with=None, stems=None):
-    """FDP as O11 for one (engine, benchmark, unit, level) and one design (SPEC O11 "Per run"; DS:622-626).
+    """FDP as O11 for one (engine, benchmark, unit, level) and one design (SPEC O11 "Per run"; DS:629-633).
 
     shuffled: own n, mean, sample SD (n-1), min, max over the engine's counted realisations with accepted > 0; shared
     n, mean, SD over the realisations every engine of E(u) counted with accepted > 0 (SPEC 2.7 F; OPEN Q13-Q15).
-    natural / arath: the single value (DS:626; OPEN Q16) in value, with n_own and n_shared 0 or 1 (several databases
+    natural / arath: the single value (DS:633; OPEN Q16) in value, with n_own and n_shared 0 or 1 (several databases
     of one design would give the own mean). A realisation an engine did not count is left out of its own values with
     note 'incomplete' and dropped from the shared values of every engine (OPEN Q15).
     Missing values: Missing(<coverage reason>) per database (failed, failed_memory, not_run, ...), none_accepted
@@ -378,7 +378,7 @@ def o11_results(ctx):
     in the unit's entrap or ref list) and level that the engine ran, counted or not (an engine that did not run the
     search gets no row). The FDP columns are copied from counts.tsv; an N = 0 search keeps EE's raw 0 with note
     none_accepted (T10); combined_recomputed = entrapment/accepted*(1+te_ratio) (checked by C8). The two counts are
-    entrapment-search counts, not identification numbers (DS:616). Returns (rows, n searches, n rows with N = 0)."""
+    entrapment-search counts, not identification numbers (DS:623). Returns (rows, n searches, n rows with N = 0)."""
     searches = OrderedDict()
     for c in ctx.coverage:
         if c.benchmark == "per_file" and c.scope == "unit" and c.design in DESIGNS and c.state not in NOT_RAN:
@@ -427,7 +427,7 @@ def o11_results(ctx):
                     header_note="FDP columns are fractions; lower_bound_fdp, combined_fdp, paired_fdp and te_ratio as "
                                 "printed by EntrapmentEvaluator (4 significant digits); combined_recomputed = "
                                 "entrapment/accepted*(1+te_ratio). n_accepted_entrap_search and n_entrapment_hits are "
-                                "entrapment-search counts, not identification numbers (DS:616).")
+                                "entrapment-search counts, not identification numbers (DS:623).")
     return rows, len(searches), n_zero
 
 
@@ -509,9 +509,9 @@ def o11_numbers(ctx):
                                                                                       (natural if it has one, else
                                                                                       shuffled; main_design())
       fdp.<level>.<engine>.<design>.{max_run_mean, n_runs_mean_above_1pct, n_runs}   per design
-    A run mean is the shared mean of a unit of F (decision units out, DS:1008); an empty set gives NA. Not an
+    A run mean is the shared mean of a unit of F (decision units out, DS:1016); an empty set gives NA. Not an
     identification ratio, so main_text_allowed is yes (OPEN Q59); source_side from the units used."""
-    ref = "DS:622-626; SPEC O11; OPEN Q13, Q53"
+    ref = "DS:629-633; SPEC O11; OPEN Q13, Q53"
     for level in ctx.levels:
         for e in ENGINES:
             sets = OrderedDict([(None, [])] + [(d, []) for d in DESIGNS])
@@ -540,7 +540,7 @@ def o11_numbers(ctx):
 
 # ---------------------------------------------------------------- O12
 def o12(ctx):
-    """tables/O12_fdp_arath.tsv (SPEC O12; DS:370, 625, 941): the units with an Arabidopsis reference database (the 9
+    """tables/O12_fdp_arath.tsv (SPEC O12; DS:370, 632, 949): the units with an Arabidopsis reference database (the 9
     runs of hfx, astral, eclipse_tmtpro), per engine of E(u) and level: the arath value next to the shuffled shared
     mean +- SD of the same run (OPEN Q18); difference_pp = 100 * (arath - shuffled shared mean), table only (OPEN
     Q52); in_shared_set: every engine of E(u) counted the arath search with accepted > 0 and the unit is not a
@@ -591,7 +591,7 @@ def o26(ctx):
     shuffled), and the 250 pg runs next to astral (td counts and FDP per run; counterpart astral250pg_X <->
     astral_X). FDP as O11 at the given design (natural: the single value in mean_own / mean_shared, SD NA).
     accepted_td is the identification count on td; no ratio of identifications from this table enters numbers.tsv
-    (astral is a tuning dataset, DS:900). An engine that ran neither the td nor an entrapment search of the run gets
+    (astral is a tuning dataset, DS:908). An engine that ran neither the td nor an entrapment search of the run gets
     no row (as O11; its status is in O14)."""
     rows = []
     usort = _unit_sort(ctx)
@@ -616,7 +616,7 @@ def o26(ctx):
                         rows.append(row)
     ctx.write_table("O26_pairings", O26_COLUMNS, rows,
                     header_note="FDP columns are fractions (natural: the single value, no SD); accepted_td is the "
-                                "td identification count; no ratio from this table enters numbers.tsv (DS:900).")
+                                "td identification count; no ratio from this table enters numbers.tsv (DS:908).")
     return rows
 
 
@@ -745,12 +745,12 @@ def qgrid_state(ctx, engine, unit, db, lost=None):
 
 
 def o13(ctx, path=None):
-    """O13, counts at a matched combined entrapment FDP (task 9; DS:1062, 748; SPEC O13; OPEN Q19, Q55, Q56), from
+    """O13, counts at a matched combined entrapment FDP (task 9; DS:1070, 756; SPEC O13; OPEN Q19, Q55, Q56), from
     W/counts_qgrid.tsv when it exists (else skipped with INFO). Returns the run rows or None.
 
     tables/O13_matched_fdp_searches.tsv, per search and level: q_match, the FDP and N there, monotone_ok, next to N
-    and the combined FDP at q <= 0.01 from counts.tsv. The count is N, EE's accepted of the entrapment search (DS:748),
-    an entrapment-search count (DS:616). A stale qgrid (C2) gives NA; a qgrid file that cannot be read leaves the
+    and the combined FDP at q <= 0.01 from counts.tsv. The count is N, EE's accepted of the entrapment search (DS:756),
+    an entrapment-search count (DS:623). A stale qgrid (C2) gives NA; a qgrid file that cannot be read leaves the
     search unverified, with the note '<file> not read: <error>' and a WARN O13.
     tables/O13_matched_fdp.tsv, per run, pair and design: the realisations that every engine of E(u) counted with
     accepted > 0 (F) and matched (a valid qgrid with a q_match); per engine the mean N over them at the matched FDP
@@ -802,7 +802,7 @@ def o13(ctx, path=None):
         search_rows.append(row)
     ctx.write_table("O13_matched_fdp_searches", O13_SEARCH_COLUMNS, search_rows, formats={"q_match": ".6g"},
                     header_note="n_entrap_* are entrapment-search counts (EE's accepted N), not identification "
-                                "numbers (DS:616); FDP columns are fractions.")
+                                "numbers (DS:623); FDP columns are fractions.")
 
     def valid(engine, u, db, level):
         m = matches.get((engine, "per_file", u.name, db, level))
@@ -844,7 +844,7 @@ def o13(ctx, path=None):
                     per_run.append((u, comp, level, d, row))
     ctx.write_table("O13_matched_fdp", O13_COLUMNS, rows,
                     header_note="n_entrap_* are mean entrapment-search counts over the shared realisations, not "
-                                "identification numbers (DS:616).")
+                                "identification numbers (DS:623).")
     o13_numbers(ctx, per_run)
     n_stale = sum(1 for s in states.values() if s == "stale_qgrid")
     ctx.check("INFO", "O13", f"counts_qgrid.tsv: {len(search_rows)} search rows, {len(rows)} run rows; excluded rows: "
@@ -870,8 +870,8 @@ def o13_numbers(ctx, per_run):
     fdp.matched.<scope>.<level>.<comparator>.{lead_matched, lead_q01, lead_plain, n_runs, n_datasets}, over the
     non-decision runs of scope heldout / tuning at their main design with all three ratios, aggregated as O2
     (geometric mean per dataset, then equal weight over datasets, SPEC O2 step 2-3); leads 100(x-1) with 1 decimal.
-    main_text_allowed only for heldout (DS:900)."""
-    ref = "DS:1062, 748; SPEC O13; OPEN Q19, Q55, Q56"
+    main_text_allowed only for heldout (DS:908)."""
+    ref = "DS:1070, 756; SPEC O13; OPEN Q19, Q55, Q56"
     for scope in ("heldout", "tuning"):
         allowed = "yes" if scope == "heldout" else "no"
         for level in ctx.levels:
