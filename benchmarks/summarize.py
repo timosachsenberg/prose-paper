@@ -77,7 +77,7 @@ def parse_args(argv):
                                   "commands.log, overtuning_<level>.tsv, counts_qgrid.tsv")
     p.add_argument("--runs", default=os.path.join(HERE, "runs.tsv"), help="run table (default benchmarks/runs.tsv); "
                    "benchmarks/smoke/runs.tsv needs --design none")
-    p.add_argument("--runs-11b", help="the task-11b run table (DS:1074); default benchmarks/pooled_rule_runs.tsv if it "
+    p.add_argument("--runs-11b", help="the task-11b run table (DS:1076); default benchmarks/pooled_rule_runs.tsv if it "
                                       "exists")
     p.add_argument("--rule11b-work", help="work folder of task 11b, for O9b (OPEN Q45)")
     p.add_argument("--out", help="output folder (default W/summary)")

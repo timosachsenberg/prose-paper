@@ -9,12 +9,12 @@ What is here
 - CLASS, GRADE, INSTRUMENT, DISPLAY_NAME per group; the lookups kind(), cls(), grade(), side(), instrument(),
   display() also answer for groups outside the design ('other', '-') as --design none needs (SPEC section 1, CLI).
 - Orders: CLASS_BLOCKS, FIGURE_ORDER (17 tryptic datasets), ELECTRON_ORDER, IMMUNO_ORDER, BATCH_ORDER.
-- DECISION (13 run ids, DS:1016), ENGINES, ENGINE_NAME, COLOUR, PAIRS, LEVELS.
+- DECISION (13 run ids, DS:1018), ENGINES, ENGINE_NAME, COLOUR, PAIRS, LEVELS.
 - ARMS (benchmark -> Arm) and arm_of(benchmark); TABLE_ARMS (tag -> TableArm: declared arms reported in the O25
   format); other_arrangement_tag(); read_pooled_arrangement() (the reader of
   POOLED_ARRANGEMENT, Search:rescore_reuse:mode of the immunopeptidomics parameter files, PI pxd019643_classI.ini:154).
-- CAL_RUNS (RM:160-161, DS:789), PRED_GROUPS (OPEN Q38 default), REFERENCE_MAP and EXPECTED_TOOLS (OPEN Q12, Q46,
-  Q47), CAP_GIB (DS:666).
+- CAL_RUNS (RM:160-161, DS:791), PRED_GROUPS (OPEN Q38 default), REFERENCE_MAP and EXPECTED_TOOLS (OPEN Q12, Q46,
+  Q47), CAP_GIB (DS:668).
 """
 import importlib.util
 import os
@@ -33,15 +33,15 @@ if BENCH not in sys.path:
 import overtuning as OT  # noqa: E402  (import-safe: main is guarded at OT:189-190)
 
 # ---------------------------------------------------------------- kinds (SPEC 2.2 "Kind")
-TUNING = OT.TUNING  # the 7 tuning datasets, DS:876-882, in OT's order (OT:26)
-HELDOUT = OT.HELDOUT  # the 10 held-out tryptic datasets, DS:883-892, in OT's order (OT:27-28)
+TUNING = OT.TUNING  # the 7 tuning datasets, DS:878-884, in OT's order (OT:26)
+HELDOUT = OT.HELDOUT  # the 10 held-out tryptic datasets, DS:885-894, in OT's order (OT:27-28)
 TRYPTIC = TUNING + HELDOUT  # used by O15, O16
-ELECTRON = ("pxd011695_EThcD", "pxd011695_ETciD", "pxd011695_ETD", "pxd011695_AI-ETD", "pxd065289_etcid")  # DS:895
-IMMUNO = ("pxd058436_classI", "pxd058436_classII", "pxd019643_classI", "pxd019643_classII")  # DS:895; runs.tsv 40-75
+ELECTRON = ("pxd011695_EThcD", "pxd011695_ETciD", "pxd011695_ETD", "pxd011695_AI-ETD", "pxd065289_etcid")  # DS:897
+IMMUNO = ("pxd058436_classI", "pxd058436_classII", "pxd019643_classI", "pxd019643_classII")  # DS:897; runs.tsv 40-75
 ALL_GROUPS = TRYPTIC + ELECTRON + IMMUNO
 KINDS = ("tuning", "heldout", "electron", "immuno", "other")
 
-# ---------------------------------------------------------------- class (SPEC 2.2 "Class"; DS:874-892, 120, 134-135, 201, 210)
+# ---------------------------------------------------------------- class (SPEC 2.2 "Class"; DS:876-894, 120, 134-135, 201, 210)
 CLASS = {
     "velos": "IT", "lumos_tmt": "IT", "hfx": "OT", "lumos_lfq": "OT", "eclipse_tmtpro": "OT", "astral": "Astral",
     "tims_plasma": "timsTOF",
@@ -51,7 +51,7 @@ CLASS = {
     # electron: pxd011695_* ion-trap MS2 (DS:120), pxd065289_etcid Orbitrap MS2 (DS:134-135)
     "pxd011695_EThcD": "IT", "pxd011695_ETciD": "IT", "pxd011695_ETD": "IT", "pxd011695_AI-ETD": "IT",
     "pxd065289_etcid": "OT",
-    # immuno: timsTOF Pro 2 (DS:201); Fusion Lumos with Orbitrap MS2 at 20 ppm fragments (DS:210, 590)
+    # immuno: timsTOF Pro 2 (DS:201); Fusion Lumos with Orbitrap MS2 at 20 ppm fragments (DS:210, 592)
     "pxd058436_classI": "timsTOF", "pxd058436_classII": "timsTOF", "pxd019643_classI": "OT", "pxd019643_classII": "OT",
 }
 CLASS_BLOCKS = ("IT", "OT", "Astral", "timsTOF")
@@ -77,7 +77,7 @@ IMMUNO_ORDER = IMMUNO  # run-table order, runs.tsv lines 40-75
 # block with pxd065289_etcid; 17 groups, 16 for Sage (pxd065289_etcid is bycz) (SPEC 2.1 "Batch groups", 2.2)
 BATCH_ORDER = tuple(g for g in FIGURE_ORDER if g != "pxd011695_HCD") + ("pxd065289_etcid",)
 
-# ---------------------------------------------------------------- decision runs (DS:1016; runs.tsv 23, 25, 37, 46-48, 64-66, 76-78, 82)
+# ---------------------------------------------------------------- decision runs (DS:1018; runs.tsv 23, 25, 37, 46-48, 64-66, 76-78, 82)
 DECISION = (
     "pxd011695_EThcD", "pxd011695_ETD", "iprg2015_1A",
     "DN13_Tongue_classI_techRep1", "DN13_Tongue_classI_techRep2", "DN13_Tongue_classI_techRep3",
@@ -93,7 +93,7 @@ ENGINE_NAME = {"prose": "ProSE", "sage": "Sage", "msfragger": "MSFragger"}
 COLOUR = {"prose": "#0072B2", "sage": "#009E73", "msfragger": "#D55E00"}  # Okabe-Ito
 PAIRS = (("prose", "msfragger"), ("prose", "sage"))  # the main comparison (SPEC O2)
 LEVELS = ("psm", "peptide")
-CAP_GIB = 200  # memory cap N = 200 GiB (DS:666, 1027)
+CAP_GIB = 200  # memory cap N = 200 GiB (DS:668, 1029)
 
 # ---------------------------------------------------------------- arms (SPEC 2.2 ARMS; OPEN Q36-Q38, Q49, Q57)
 Arm = namedtuple("Arm", "benchmark tag engines label known")
@@ -141,12 +141,12 @@ if not all(f"per_file_{t}" in ARMS for t in TABLE_ARMS):  # not an assert: it mu
     raise ValueError("design.TABLE_ARMS: every tag must be an arm of ARMS")
 if not all(t in TABLE_ARMS for t in RESCUE.values()):
     raise ValueError("design.RESCUE: every tag must be a declared arm of TABLE_ARMS")
-PERCOLATOR_SEEDS = (1, 42, 137)  # DS:626
+PERCOLATOR_SEEDS = (1, 42, 137)  # DS:628
 
 
 def arm_of(benchmark):
     """The Arm of a per_file benchmark name ('per_file' or 'per_file_<tag>'), or None for another name.
-    A tag outside ARMS gives a generic arm (known False, every engine allowed): further arms are allowed (DS:665, 825;
+    A tag outside ARMS gives a generic arm (known False, every engine allowed): further arms are allowed (DS:667, 827;
     OPEN Q49) and go to O25 with a WARN."""
     if benchmark in ARMS:
         return ARMS[benchmark]
@@ -157,7 +157,7 @@ def arm_of(benchmark):
 
 
 def other_arrangement_tag(mode):
-    """The tag of ProSE's other pooled arrangement (DS:642; OPEN Q36): 'mode_joint' when the main arrangement is
+    """The tag of ProSE's other pooled arrangement (DS:644; OPEN Q36): 'mode_joint' when the main arrangement is
     per_file, 'mode_per_file' when it is joint, None otherwise."""
     return {"per_file": "mode_joint", "joint": "mode_per_file"}.get(mode)
 
@@ -166,7 +166,7 @@ def other_arrangement_tag(mode):
 CAL_RUNS = ("hfx_A2", "astral_A2", "velos_125_R1", "lumos_lfq_5192", "lumos_tmt_5058", "eclipse_tmtpro_10855",
             "tims_plasma_30min", "2015_12_21_12_42_Orbitrap-Fusion-Lumos_FSN20115", "pxd011695_HCD")  # RM:160-161
 PRED_GROUPS = ("hfx", "astral", "lumos_lfq", "eclipse_tmtpro", "tims_plasma", "iprg2015", "astral_s1",
-               "astral_250pg")  # OPEN Q38 default (DS:763, 956)
+               "astral_250pg")  # OPEN Q38 default (DS:765, 958)
 
 # ---------------------------------------------------------------- instruments (DS sections 1 and 2; OPEN Q42)
 INSTRUMENT = {
@@ -220,7 +220,7 @@ def cls(group):
 
 
 def grade(group):
-    """'A' | 'B' | 'C'; '-' for tuning datasets (DS:876-882 have no grade) and outside the design."""
+    """'A' | 'B' | 'C'; '-' for tuning datasets (DS:878-884 have no grade) and outside the design."""
     return GRADE.get(group, "-")
 
 
@@ -305,8 +305,8 @@ POOLED_KEY = "Search:rescore_reuse:mode"
 def read_pooled_arrangement(paths):
     """POOLED_ARRANGEMENT: ProSE's main arrangement of the immunopeptidomics replicates, Search:rescore_reuse:mode
     of the parameter files of the immuno groups (PI pxd019643_classI.ini:154). The main searches run untagged with
-    these files (DS:1106; --extra needs --tag, DS:825), so this is the arrangement of the per_file rows whatever task
-    11b decides (DS:642). The files must agree, else the run stops (exit 2).
+    these files (DS:1108; --extra needs --tag, DS:827), so this is the arrangement of the per_file rows whatever task
+    11b decides (DS:644). The files must agree, else the run stops (exit 2).
     paths: the parameter files (in run-table order). Returns (mode, [(path, mode), ...]); (None, []) without files."""
     from .tables import ValidationStop  # late import: tables imports this module
     found = []

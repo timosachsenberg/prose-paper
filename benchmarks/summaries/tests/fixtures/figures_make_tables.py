@@ -370,7 +370,7 @@ for u in units:
                 per_file_wall[(e, u["name"])] = r["wall_med_s"]
         rows.append(r)
 write("O15_time_runs", cols, rows,
-      note="MSFragger's RSS includes its JVM heap of up to 196 GiB (DS:664, 666)",
+      note="MSFragger's RSS includes its JVM heap of up to 196 GiB (DS:666, 668)",
       formats={c: ".2f" for c in cols if c.endswith("_s") or c.startswith(("wall_r", "cpu_r"))}
       | {c: ".3f" for c in cols if c.endswith("_gib")})
 
@@ -433,7 +433,7 @@ for e, t1, alpha in (("prose", 3600.0, 0.93), ("sage", 5400.0, 0.9), ("msfragger
     ref.update({"engine": e, "machine": "engine node", "threads": 64, "state": "ok", "n_reps": 3,
                 "wall_med_s": t[16] * 0.92, "cpu_med_s": t[16] * 13, "rss_med_gib": {"prose": 18, "sage": 25,
                                                                                     "msfragger": 70}[e] * 1.05,
-                "note": "workstation comparison (DS:685): per_file hfx_A2 on the engine node; per_file ran "
+                "note": "workstation comparison (DS:687): per_file hfx_A2 on the engine node; per_file ran "
                         "at 64 threads"})
     rows.append(ref)
 write("O17_scaling", cols, rows)

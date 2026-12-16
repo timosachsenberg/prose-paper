@@ -17,6 +17,7 @@ Material for the publication on ProSE, the database search engine of [OpenMS](ht
 | [`datasets/pxd058436_db_check.py`](datasets/pxd058436_db_check.py), [`.tsv`](datasets/pxd058436_db_check.tsv) | How many published PXD058436 peptides (MHCquant2, FragPipe, PEAKS) are missing from the database ProSE uses: under 0.1%. |
 | [`datasets/build_plain_td_dbs.sh`](datasets/build_plain_td_dbs.sh) | Writes the seven plain target-decoy databases (counts and timings) from the entrapment databases, without OpenMS. |
 | [`datasets/entrapment_dbs.sha256`](datasets/entrapment_dbs.sha256), [`datasets/section2_dbs.sha256`](datasets/section2_dbs.sha256), [`datasets/plain_td_dbs.sha256`](datasets/plain_td_dbs.sha256) | SHA256 of the uncompressed databases. |
+| [archive.openms.de](https://archive.openms.de/openms/benchmarks/prose-paper/) | The inputs as the benchmark searches them: the 92 converted mzML ([`mzml/`](https://archive.openms.de/openms/benchmarks/prose-paper/mzml/), uncompressed, 116 GB, with [`mzml.sha256`](datasets/mzml.sha256)) and the 34 built databases ([`db/`](https://archive.openms.de/openms/benchmarks/prose-paper/db/), uncompressed, with the three SHA256 lists). |
 | [`datasets/databases/`](datasets/databases/) | All 34 built databases (`.fasta.gz`): 16 for the main benchmark and set S1, 18 for the held-out datasets. [`SHA256SUMS.gz.txt`](datasets/databases/SHA256SUMS.gz.txt) has the SHA256 of the `.gz` files. |
 
 ## Rebuilding the databases
