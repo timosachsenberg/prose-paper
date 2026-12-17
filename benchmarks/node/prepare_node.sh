@@ -62,7 +62,7 @@ P_REV=3c26b9c
 # the commit of prose-paper (2026-12-17) with P = 3c26b9c (build_P.sh, image_configure.txt, image_packages.txt,
 # datasets/params; datasets/mzml.sha256 is that of 1327715, 2026-11-26); P's tarballs
 # are checked against <copy>/tools/openms.sha256, which is not in prose-paper
-PAPER_MIN=3ece5a7b4732004a3196c0ad36a117acdb5d6ec5
+PAPER_MIN=f30db3a46f9fc7cd7aa36a39979c1d4ed40329f0
 NATIVE_NAME=openms-$P_SHORT
 NODE_VENDOR=(LFQ_Astral_DDA_15min_250pg_Condition_A_REP2.raw LFQ_Ultra2_PASEF_15min_50ng_Condition_A_REP2.d.zip)
 TOOL_NAMES=(ProSE FileConverter EntrapmentEvaluator)
