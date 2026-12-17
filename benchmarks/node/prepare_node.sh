@@ -42,7 +42,7 @@
 #   native    unpacks P's native copy into tools/ (through a temporary folder) and checks it: every file of the tarball,
 #             and the tools in a subshell with its env_native.sh
 #   build     the node build: made by build_P.sh on this node, every library found, libOpenMS from the build, version
-#             3.7.0 and Revision: 6f3484e, the PeptDeep models, the Thermo bridge, the .NET 8 runtime, and no trace of
+#             3.7.0 and Revision: 3c26b9c, the PeptDeep models, the Thermo bridge, the .NET 8 runtime, and no trace of
 #             the native copy or of another OpenMS in its environment; its storage (as in machine), noted in machine.txt
 #   params    the 12 ProSE parameter files written again with P: compare_inis.py must print result: PASS (task 11a;
 #             the order of a string parameter's allowed values, which differs between two builds of P, is not compared)
@@ -56,10 +56,10 @@
 # section 5).
 set -Eeuo pipefail
 
-P_COMMIT=6f3484e52a4357751f7568a851a1380488cceb69
-P_SHORT=6f3484e52a
-P_REV=6f3484e
-# the commit of prose-paper (2026-12-15) with P = 6f3484e (build_P.sh, image_configure.txt, image_packages.txt,
+P_COMMIT=3c26b9c2036cdfd12983b5f89ca6c7eb59231ddb
+P_SHORT=3c26b9c203
+P_REV=3c26b9c
+# the commit of prose-paper (2026-12-17) with P = 3c26b9c (build_P.sh, image_configure.txt, image_packages.txt,
 # datasets/params; datasets/mzml.sha256 is that of 1327715, 2026-11-26); P's tarballs
 # are checked against <copy>/tools/openms.sha256, which is not in prose-paper
 PAPER_MIN=3ece5a7b4732004a3196c0ad36a117acdb5d6ec5

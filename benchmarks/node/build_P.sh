@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Builds P, the frozen OpenMS of the ProSE benchmark, on a benchmark node, the way OpenMS's dockerfiles/Dockerfile
-# builds it (its stages base and build; the image prose-bench/openms-tools:3.7.0-6f3484e52a of 2026-12-15).
+# builds it (its stages base and build; the image prose-bench/openms-tools:3.7.0-3c26b9c203 of 2026-12-17).
 # datasets/DATASETS.md section 4.1 and section 5, task 2; benchmarks/node/README.md.
 #
-#   P = OpenMS develop 6f3484e52a4357751f7568a851a1380488cceb69 (2026-12-15), tag prose-benchmark-2026-12-15b, version
-#   3.7.0. Earlier on 2026-12-15 P was 3d71b4ff96 (tag prose-benchmark-2026-12-15), until 2026-12-15 eaf9175bc7
+#   P = OpenMS develop 3c26b9c2036cdfd12983b5f89ca6c7eb59231ddb (2026-12-17), tag prose-benchmark-2026-12-17, version
+#   3.7.0. Until 2026-12-17 P was 6f3484e52a (tag prose-benchmark-2026-12-15b), earlier on 2026-12-15 3d71b4ff96
+#   (tag prose-benchmark-2026-12-15), until 2026-12-15 eaf9175bc7
 #   (tag prose-benchmark-2026-11-26), until 2026-11-26 b2d252b442.
 #
 # usage: build_P.sh --prefix <install folder> [--work <folder>] [--jobs <N>] [--skip-deps | --deps-only]
@@ -12,7 +13,7 @@
 #
 #   --prefix     where P is installed (bin/, lib/, share/): a new or empty folder of this node, or an earlier install of
 #                this script on this node (it is emptied before each build)
-#   --work       source, build tree and the logs build_P.log and configure.log (default: ./build_P_6f3484e52a; about
+#   --work       source, build tree and the logs build_P.log and configure.log (default: ./build_P_3c26b9c203; about
 #                4 GB; best on a local disk of the node). Not the --work of a build of another commit: its source is
 #                at that commit, and the script stops
 #   --jobs       parallel build jobs (default: the CPUs, at most one per 2 GB of available memory)
@@ -56,7 +57,7 @@
 # /opt/cmake/bin, /usr/share/dotnet and the system folders, without /usr/local, so that ld and as are Ubuntu's): as in
 # the Dockerfile's configure step, first the managed half of the Thermo bridge from the bridge's release zip
 # (tools/ci/fetch_thermo_assets.sh --managed-only, OpenMS #10928) into <build tree>/thermo-managed, then the CMake
-# call of the Dockerfile (checks/freeze_6f3484e52a/build.log, step [build 5/9]) with --prefix as the install folder,
+# call of the Dockerfile (checks/freeze_3c26b9c203/build.log, step [build 5/9]) with --prefix as the install folder,
 # plus what the image's call found or chose on its own, pinned: /usr/bin/gcc and /usr/bin/c++, the toolchain's default linker, ONNX
 # Runtime and dotnet from /opt/onnxruntime and /usr/share/dotnet, and none of the optional packages the image did not
 # have (Arrow Dataset and S3, a system opentims, Thermo bridge or HiGHS, Doxygen, anything in the install folder).
@@ -69,7 +70,7 @@
 # dependency files are read after make all), so none from /usr/local, and no library of P may be loaded from
 # /usr/local. Hence --work and --prefix may not be under /usr/local.
 # At the end ProSE, FileConverter and EntrapmentEvaluator must find every library, load libOpenMS.so from
-# <prefix>/lib, print version 3.7.0 and Revision: 6f3484e, and have the image's RUNPATH; <prefix>/BUILD_P.txt records
+# <prefix>/lib, print version 3.7.0 and Revision: 3c26b9c, and have the image's RUNPATH; <prefix>/BUILD_P.txt records
 # the build.
 #
 # Running P on Thermo .raw files needs the .NET 8 runtime: DOTNET_ROOT=/usr/share/dotnet (prepare_node.sh sets it).
@@ -78,7 +79,7 @@
 # start, so take the numbers from the log (they vary from build to build): c is that of "[build 5/9] RUN" (the
 # configure step), b that of "[base 2/7] RUN" (the only step of the base stage that installs packages; BuildKit prints
 # its output in parts):
-#   L=checks/freeze_6f3484e52a/build.log
+#   L=checks/freeze_3c26b9c203/build.log
 #   c=$(sed -n 's/^#\([0-9]*\) \[build 5\/9\] RUN.*/\1/p' $L | head -1); b=$(sed -n 's/^#\([0-9]*\) \[base 2\/7\] RUN.*/\1/p' $L | head -1)
 #   awk -v s="#$c" '$1 == s && $3 == "+" && $4 == "cmake" {on = 1; next} on && $1 == s && sub(/^#[0-9]+ [0-9.]+ /, "") {print}
 #     on && /Build files have been written/ {exit}' $L | bash build_P.sh --normalize-configure /tmp/OpenMS/bld /tmp/OpenMS /opt/OpenMS
@@ -87,10 +88,10 @@
 #     | sed -E 's/^#[0-9]+ [0-9.]+ Setting up ([^ ]+) \(([^)]+)\).*/\1 \2/; s/:amd64 / /' | sort -u
 set -Eeuo pipefail
 
-COMMIT=6f3484e52a4357751f7568a851a1380488cceb69
-REVISION=6f3484e
-TAG=prose-benchmark-2026-12-15b
-TAG_OBJECT=777485fff37c97f26189b380d416447c1e5548ae
+COMMIT=3c26b9c2036cdfd12983b5f89ca6c7eb59231ddb
+REVISION=3c26b9c
+TAG=prose-benchmark-2026-12-17
+TAG_OBJECT=280a94413d451878c237a9dc58ceafd8a6517f4c
 REPO_URL=https://github.com/OpenMS/OpenMS
 CMAKE_VERSION=3.28.1
 CMAKE_SHA256=ada6a46be9da5f8cbeb00b9523ffe45ee6b36172eb81aaa5bdc6a2a8231b677c   # Kitware's cmake-3.28.1-SHA-256.txt

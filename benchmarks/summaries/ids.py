@@ -12,11 +12,11 @@ Conventions
 - Main selection (SPEC 3 "Common rules"): benchmark per_file, database = the unit's td, the levels of ctx.levels.
 - Every value is a number or T.Missing(reason) (SPEC 2.6); the tables write NA and say why in their note columns.
 - Comparison sets are those of SPEC 2.7 (ctx.R, ctx.R3, ctx.C, ctx.F). Decision runs are shown in the per-run tables
-  and enter no summary (DS:96, 874, 1018; DATASETS.md 4.6, amendment of 2026-11-28). The one exception is O27, which
+  and enter no summary (DS:96, 883, 1027; DATASETS.md 4.6, amendment of 2026-11-28). The one exception is O27, which
   counts them to show how far they would move the leads (write_o27). No identification lead, mean or median outside
   O27 uses them; the per-run tables, O9b (the DN13 class I pools), O14's search counts and O23 list them.
 - Per dataset: geometric mean of the per-run ratios; across datasets: geometric mean with equal weight, the
-  run-weighted value and the ratio of sums next to it (DS:639, 1017; OPEN Q2, Q3). Floats are summed with math.fsum
+  run-weighted value and the ratio of sums next to it (DS:648, 1026; OPEN Q2, Q3). Floats are summed with math.fsum
   (inside T.gmean / T.sum_ratio / T.fmean); integer counts with sum (exact).
 - Per-run tables are in design order (design.order_key of the group, then run-table order); per-dataset tables in
   design order (FIGURE_ORDER, ELECTRON_ORDER, IMMUNO_ORDER, then other groups).
@@ -52,7 +52,7 @@ SUMMARY_COLUMNS = ["pair", "level", "scope", "n_datasets", "n_runs", "equal_weig
                    "rw_lead_pct", "sum_ratio", "sum_lead_pct", "dropped_datasets"]  # SPEC O2
 FDP_DESIGN = "shuffled"  # O8: per engine its own shuffled realisations, F shared (SPEC O8)
 OT_HEADER = ("engine", "side", "dataset", "run", "ratio", "dataset_value")  # OT:147
-FDP_MARGIN = 0.001  # O9b: 0.1 percentage points as a fraction (DS:644)
+FDP_MARGIN = 0.001  # O9b: 0.1 percentage points as a fraction (DS:653)
 
 
 # ================================================================ entry point
@@ -166,7 +166,7 @@ def _entries(ctx, num, den, level, units, set_engines=None, benchmarks=None, lab
     """SPEC O2 step 1: per unit P_u, C_u, r_u = P_u / C_u and whether the unit is in the comparison set.
     set_engines: the engines of the set (default the pair, i.e. R(pair) of SPEC 2.7; ENGINES for R3). benchmarks and
     labels: (numerator, denominator) benchmarks of a cross-arm ratio (O9 other arrangement / main).
-    The ratio is shown for decision units too (per-run tables), but they are never used (DS:1018)."""
+    The ratio is shown for decision units too (per-run tables), but they are never used (DS:1027)."""
     out = []
     for u in units:
         if benchmarks is None:
@@ -190,7 +190,7 @@ def _dataset(entries):
     if n_units == 0:
         note = "decision only" if entries else "no unit"
     elif not used:
-        note = _join(["dropped: no run in the set (DS:913)", excluded])
+        note = _join(["dropped: no run in the set (DS:922)", excluded])
     else:
         note = excluded
     return {"entries": entries, "used": used, "n_units": n_units, "n_used": len(used),
@@ -213,7 +213,7 @@ def _scope(datasets):
 
 def _scope_groups(ctx, scope):
     """The datasets of a scope (SPEC O2 "Scopes"): heldout = the 10 held-out tryptic datasets (the headline,
-    DS:639, 910), tuning = the 7, heldout_grade_X = the held-out tryptic datasets of grade X (DS:114; OPEN Q50).
+    DS:648, 919), tuning = the 7, heldout_grade_X = the held-out tryptic datasets of grade X (DS:114; OPEN Q50).
     Only groups of the run table, in design order."""
     if scope == "tuning":
         gs = design.TUNING
@@ -259,9 +259,9 @@ def _scope_numbers(ctx, prefix, s, output, ref, side, allowed=None):
 
 # ================================================================ O1 identification counts
 def write_o1(ctx):
-    """O1 (SPEC 3.1; DS:602-605, 623-625, 944, 955): td accepted counts per unit x engine x level (long and wide),
+    """O1 (SPEC 3.1; DS:611-614, 632-634, 953, 964): td accepted counts per unit x engine x level (long and wide),
     and the group sums over C(g) and the pair sets (OPEN Q1: the sum of per-file counts over the units every
-    compared engine counted, zero allowed, decision runs excluded; no group sums for immuno, DS:640)."""
+    compared engine counted, zero allowed, decision runs excluded; no group sums for immuno, DS:649)."""
     cols = ["kind", "class", "grade", "group", "unit", "pooled", "n_files", "role", "engine", "level", "accepted",
             "status", "counted", "note"]
     wide_cols = ["kind", "class", "grade", "group", "unit", "pooled", "n_files", "role", "level"] + list(ENGINES) + \
@@ -295,7 +295,7 @@ def write_o1(ctx):
     for g in _groups_in_order(ctx):
         grp = ctx.groups[g]
         if grp.kind == "immuno":
-            continue  # per-sample counts are the unit (DS:640)
+            continue  # per-sample counts are the unit (DS:649)
         units = _units_of(ctx, g)
         nondec = [u for u in units if not u.is_decision]
         expected = tuple(e for e in ENGINES if any(e in u.expected for u in units))
@@ -326,7 +326,7 @@ def write_o1(ctx):
 
 # ================================================================ O2 pairwise ratios and the headline
 def write_o2(ctx):
-    """O2 (SPEC 3.1; DS:636-639, 1006, 1017): per-run ratios over R(pair), per-dataset gmeans and sums, scope values
+    """O2 (SPEC 3.1; DS:645-648, 1015, 1026): per-run ratios over R(pair), per-dataset gmeans and sums, scope values
     (heldout = the headline, tuning, heldout_grade_A/B/C) and the keys ids.<scope>.<level>.<comparator>.*
     (main_text_allowed yes only for heldout; the grade scopes are supplement only, OPEN Q50)."""
     run_cols = ["pair", "level", "kind", "class", "grade", "group", "unit", "role", "prose", "comparator", "ratio",
@@ -362,15 +362,15 @@ def write_o2(ctx):
     for pair in design.PAIRS:
         for level in ctx.levels:
             for scope, s in pair_data[(pair, level)]["scopes"].items():
-                _scope_numbers(ctx, f"ids.{scope.lower()}.{level}.{pair[1]}", s, "O2", "DS:639, 910, 1017; SPEC O2",
+                _scope_numbers(ctx, f"ids.{scope.lower()}.{level}.{pair[1]}", s, "O2", "DS:648, 919, 1026; SPEC O2",
                                "tuning" if scope == "tuning" else "heldout", "yes" if scope == "heldout" else "no")
 
 
 # ================================================================ O3 three engines
 def write_o3(ctx):
-    """O3 (SPEC 3.1; DS:638, 1006): the three-engine set R3 (it excludes every electron run, Sage
+    """O3 (SPEC 3.1; DS:647, 1015): the three-engine set R3 (it excludes every electron run, Sage
     not_run_by_design, and Sage's failed searches), per-run counts, per-dataset gmeans of the three ratios (tryptic
-    and immuno; immuno per dataset only, DS:897) with the per-dataset gmean of the counts for fig_ids_counts (OPEN
+    and immuno; immuno per dataset only, DS:906) with the per-dataset gmean of the counts for fig_ids_counts (OPEN
     Q54: gmean(P)/gmean(C) = gmean(P/C) over the same units), and the scope values (heldout, tuning). Keys three.*,
     main_text_allowed yes only for heldout (C19)."""
     run_cols = ["kind", "class", "grade", "group", "unit", "level", "prose", "sage", "msfragger"]
@@ -409,7 +409,7 @@ def write_o3(ctx):
             for scope in ("heldout", "tuning"):
                 s = _scope([(g, per_pair[pair][g]) for g in _scope_groups(ctx, scope)])
                 sums.append(_summary_row("_".join(pair), level, scope, s))
-                _scope_numbers(ctx, f"three.{scope}.{level}.{'_'.join(pair)}", s, "O3", "DS:638, 1006; SPEC O3",
+                _scope_numbers(ctx, f"three.{scope}.{level}.{'_'.join(pair)}", s, "O3", "DS:647, 1015; SPEC O3",
                                "tuning" if scope == "tuning" else "heldout")
     note = None if ctx.design_mode == "paper" else "scope summaries skipped: --design none (SPEC 1, CLI)"
     ctx.write_table("O03_three_runs", run_cols, runs)
@@ -488,7 +488,7 @@ def _write_overtuning(ctx, level, entry, text, stdout):
             row["lead_" + e] = T.lead(v) if v is not None else T.Missing("dropped")
         drows.append(row)
     ctx.write_table(f"O04_overtuning_{level}_datasets", dcols, drows,
-                    header_note="from OT.load (OT:90-124); a dataset dropped for a comparator is NA (DS:913)")
+                    header_note="from OT.load (OT:90-124); a dataset dropped for a comparator is NA (DS:922)")
     scols = ["comparator", "n_tuning", "L_T", "n_heldout", "L_H", "gap", "within_margin"]
     srows = [{"comparator": e, "n_tuning": entry["n_t"][e], "L_T": full[e][0], "n_heldout": entry["n_h"][e],
               "L_H": full[e][1], "gap": full[e][2], "within_margin": full[e][2] <= OT.MARGIN} for e in OT.ENGINES]
@@ -520,7 +520,7 @@ def _write_overtuning(ctx, level, entry, text, stdout):
     ctx.write_file(f"sentence_overtuning_{level}.txt", text + "\n")
     ctx.write_file(f"sentence_overtuning_{level}_display.txt", display + "\n")
     ctx.write_file(f"tables/O04_overtuning_{level}.stdout.txt", stdout)
-    ref = "DS:909-914; OT:51-87; SPEC 3.5"
+    ref = "DS:918-923; OT:51-87; SPEC 3.5"
     k, out = f"overtuning.{level}", ("O4" if level == "psm" else "O7")
     ctx.number(f"{k}.version", version, output=out, protocol_ref=ref, source_side="mixed")
     ctx.number(f"{k}.dataset_b", best if best else T.Missing("not_version_b"), output=out, protocol_ref=ref,
@@ -529,8 +529,8 @@ def _write_overtuning(ctx, level, entry, text, stdout):
                protocol_ref=ref + "; OPEN Q30", source_side="mixed")
     for e in OT.ENGINES:
         lt, lh, gap = full[e]
-        # OT's format (OPEN Q30): signed L_T, L_H without its sign ("more"/"fewer", DS:909), 1 decimal
-        ctx.number(f"{k}.lt_{e}", lt, f"{lt:+.1f}", unit="%", output=out, protocol_ref=ref + "; DS:919",
+        # OT's format (OPEN Q30): signed L_T, L_H without its sign ("more"/"fewer", DS:918), 1 decimal
+        ctx.number(f"{k}.lt_{e}", lt, f"{lt:+.1f}", unit="%", output=out, protocol_ref=ref + "; DS:928",
                    source_side="tuning")
         ctx.number(f"{k}.lh_{e}", lh, f"{abs(lh):.1f}", unit="%", output=out, protocol_ref=ref,
                    source_side="heldout")
@@ -557,7 +557,7 @@ def _overtuning_na_keys(ctx, level):
 
 # ================================================================ O8 electron-based datasets
 def write_o8(ctx):
-    """O8 (SPEC 3.1; DS:897, 916, 734, 513): the kind electron units with ProSE and MSFragger (Sage is
+    """O8 (SPEC 3.1; DS:906, 925, 743, 513): the kind electron units with ProSE and MSFragger (Sage is
     not_run_by_design, C4). The FDP columns are FDP as O11 (fdp.run_of, design shuffled; the same cached runs that
     O11_fdp_runs is written from, so they agree with it and exist without --only fdp): per engine its own
     realisations (_own), fdp_shared_n = the realisations both engines counted with accepted > 0 (F). Per group: gmean
@@ -601,7 +601,7 @@ def write_o8(ctx):
             row["note"] = d["note"]
             dsets.append(row)
             if ctx.design_mode == "paper":
-                ref = "DS:897, 916; SPEC O8"
+                ref = "DS:906, 925; SPEC O8"
                 key = f"ids.electron.{_key_part(g)}.{level}.msfragger"
                 ctx.number(f"{key}.lead", T.lead(d["gmean"]), _fmt_lead(T.lead(d["gmean"])), unit="%", output="O8",
                            protocol_ref=ref, source_side="heldout")
@@ -718,12 +718,12 @@ def _donor_tissue(u):
 
 
 def write_o9(ctx, refs):
-    """O9 (SPEC 3.1; DS:640-646, 255-265, 486, 897, 1031): the immuno samples, peptide level primary (DS:640), PSM
+    """O9 (SPEC 3.1; DS:649-655, 255-265, 486, 906, 1040): the immuno samples, peptide level primary (DS:649), PSM
     in the table only. ProSE main = per_file (its arrangement POOLED_ARRANGEMENT, SPEC 2.2), ProSE other =
-    per_file_mode_<other> (DS:644; OPEN Q36; NA until run), Sage and MSFragger per_file. Published values of
+    per_file_mode_<other> (DS:653; OPEN Q36; NA until run), Sage and MSFragger per_file. Published values of
     REFERENCE_MAP at the peptide level, fdr_note 'local' for pxd019643 (OPEN Q46), REF's comparability text per tool.
     O09_immuno_datasets: per group and pair the gmean over non-decision samples (DN13 class I are decision samples,
-    DS:1018). Keys ids.immuno.<group>.peptide.<comparator>.{lead, n_samples}: peptide level only, the PSM values stay
+    DS:1027). Keys ids.immuno.<group>.peptide.<comparator>.{lead, n_samples}: peptide level only, the PSM values stay
     in the tables (SPEC O9: "PSM goes into the table only")."""
     other = ctx.other_arrangement_tag
     other_bench = f"per_file_{other}" if other else None
@@ -765,7 +765,7 @@ def write_o9(ctx, refs):
                                  f"sage:{_why(sage)}" if _why(sage) else "",
                                  f"msfragger:{_why(msf)}" if _why(msf) else "",
                                  f"other arrangement ({other or '?'}): {_why(alt)}" if _why(alt) else "",
-                                 "decision sample (DS:1018)" if u.is_decision else ""])
+                                 "decision sample (DS:1027)" if u.is_decision else ""])
             rows.append(row)
         for g in _groups_in_order(ctx, kinds=("immuno",)):
             grp = ctx.groups[g]
@@ -782,11 +782,11 @@ def write_o9(ctx, refs):
                               "n_units": d["n_units"], "n_used": d["n_used"], "gmean": d["gmean"],
                               "lead_pct": T.lead(d["gmean"]), "sum_ratio": d["sum_ratio"],
                               "sum_lead_pct": T.lead(d["sum_ratio"]), "note": d["note"]})
-                # keys at the peptide level only: "Level peptide is primary (DS:640); PSM goes into the table only"
+                # keys at the peptide level only: "Level peptide is primary (DS:649); PSM goes into the table only"
                 # (SPEC O9)
                 if ctx.design_mode == "paper" and name != "prose_other_main" and level == "peptide":
                     key = f"ids.immuno.{_key_part(g)}.{level}.{name.split('_')[1]}"
-                    ref = "DS:640, 897; SPEC O9"
+                    ref = "DS:649, 906; SPEC O9"
                     ctx.number(f"{key}.lead", T.lead(d["gmean"]), _fmt_lead(T.lead(d["gmean"])), unit="%",
                                output="O9", protocol_ref=ref, source_side="heldout")
                     ctx.number(f"{key}.n_samples", d["n_used"], unit="samples", output="O9", protocol_ref=ref,
@@ -803,7 +803,7 @@ def write_o9(ctx, refs):
                         + (f" ({m['flag']} FDR)" if m["flag"] else ""))
     ctx.write_table("O09_immuno_samples", cols, rows, header_note="; ".join(note))
     ctx.write_table("O09_immuno_datasets", dcols, dsets,
-                    header_note="gmean over non-decision samples; DN13 class I samples are decision samples (DS:1018)")
+                    header_note="gmean over non-decision samples; DN13 class I samples are decision samples (DS:1027)")
 
 
 # ================================================================ O9b task 11b
@@ -835,13 +835,13 @@ def _rule11b_rows(ctx, pools):
 
 
 def write_o9b(ctx):
-    """O9b (SPEC 3.1; DS:644, 1076; OPEN Q45): the pooled-arrangement rule on the DN13 class I pools (the decision
+    """O9b (SPEC 3.1; DS:653, 1085; OPEN Q45): the pooled-arrangement rule on the DN13 class I pools (the decision
     samples of the class I immuno groups). Per pool and arrangement: peptides at 1% on td, and the peptide-level FDP
     on the pool's class I entrapment database. 'joint' is chosen only if on both pools it accepts more peptides than
     'per_file' and its FDP is at most per_file's + max(0.1 percentage points, 1 Poisson SE), SE = sqrt(N_E)(1+T/E)/N
-    of per_file's estimate (OPEN Q45); without both databases per_file stays (DS:644). The arrangement of the per_file
+    of per_file's estimate (OPEN Q45); without both databases per_file stays (DS:653). The arrangement of the per_file
     rows is POOLED_ARRANGEMENT; per_file_mode_<x> is the arrangement x (OPEN Q36). Decision samples: reported, in no
-    summary (DS:874). Not built without --rule11b-work or rule11b rows (INFO)."""
+    summary (DS:883). Not built without --rule11b-work or rule11b rows (INFO)."""
     pools = OrderedDict((u.name, u) for u in _units_in_order(ctx, kinds=("immuno",))
                         if u.is_decision and u.group.endswith("classI"))
     if not ctx.rule11b_work and not ctx.counts_rule11b:
@@ -906,15 +906,15 @@ def write_o9b(ctx):
             "more_peptides", "fdp_ok", "chosen", "equals_pooled_arrangement", "note"]
     ctx.write_table("O09b_rule11b", cols, table,
                     header_note="joint only if on both pools more peptides at 1% and FDP <= per_file's + max(0.1 "
-                                "points, 1 Poisson SE) (DS:644); FDP as a fraction; decision samples (DS:874)")
+                                "points, 1 Poisson SE) (DS:653); FDP as a fraction; decision samples (DS:883)")
     ctx.shared["rule11b_chosen"] = chosen
 
 
 # ================================================================ O10 counts part
 def o10_counts(ctx):
-    """O10 counts part (SPEC 3.1, 3.3; DS:597, 667, 1008; RA:121-123): per sample with a per_file_low_memory td search
+    """O10 counts part (SPEC 3.1, 3.3; DS:606, 676, 1017; RA:121-123): per sample with a per_file_low_memory td search
     (coverage row), the prose td accepted counts of per_file and per_file_low_memory at both levels, and 'identical'
-    when all four are counts and pairwise equal (DS:1008; the data of C10). Passed in ctx.shared['O10_counts'] to
+    when all four are counts and pairwise equal (DS:1017; the data of C10). Passed in ctx.shared['O10_counts'] to
     timing.py (joint table O10_low_memory.tsv) and checks.py (C10); key lowmem.identical_all over the non-decision
     samples (OPEN Q27; decision samples enter no summary)."""
     out = []
@@ -941,7 +941,7 @@ def o10_counts(ctx):
         value = T.Missing("incomplete")
     else:
         value = all(r["identical"] for r in use)
-    ctx.number("lowmem.identical_all", value, output="O10", protocol_ref="DS:1008; SPEC O10",
+    ctx.number("lowmem.identical_all", value, output="O10", protocol_ref="DS:1017; SPEC O10",
                source_side="heldout" if use else "none")
 
 
@@ -958,7 +958,7 @@ def _bench_order(bench):
 
 
 def write_o14(ctx):
-    """O14 (SPEC 3.1; DS:637, 823; B:1346-1369): every coverage row, inside and outside the design, with its database
+    """O14 (SPEC 3.1; DS:646, 832; B:1346-1369): every coverage row, inside and outside the design, with its database
     design (td, shuffled, natural, arath, rule11b, outside_design), sorted by benchmark (per_file, arms, batch,
     scaling), kind, group, unit, database, engine; the summary per engine x benchmark x state x counted; the paper
     table per engine x kind of the main per_file td searches, each search in exactly one of the columns counted ..
@@ -1030,7 +1030,7 @@ def write_o14(ctx):
     ctx.write_table("O14_coverage_paper", pcols, prows,
                     header_note="main per_file td searches of every unit; expected = units with the engine in E(u) "
                                 "(B:1357); each search is in exactly one of counted .. other")
-    ref = "DS:637; B:1346-1369; SPEC O14"
+    ref = "DS:646; B:1346-1369; SPEC O14"
     for e in ENGINES:
         ctx.number(f"coverage.{e}.expected", expected_all[e], unit="searches", output="O14", protocol_ref=ref,
                    source_side="mixed")
@@ -1226,7 +1226,7 @@ def _declared_coverage(ctx, tag, bench, planned):
 
 
 def write_o25(ctx):
-    """O25 (SPEC 3.1; DS:667, 827; OPEN Q49): for every tag outside ARMS (ctx.unknown_tags), and for the declared
+    """O25 (SPEC 3.1; DS:676, 836; OPEN Q49): for every tag outside ARMS (ctx.unknown_tags), and for the declared
     arms of design.TABLE_ARMS that have rows, per (engine, unit, level) with a search of the arm: the arm's td count
     next to the main arm's, ratio arm/main (both counted, > 0), the FDP over the shuffled (else natural) realisations
     counted with accepted > 0 by the engine in both the arm and the main arm (mean and SD of combined_fdp, as O11), the median
@@ -1249,7 +1249,7 @@ def write_o25(ctx):
             _declared_coverage(ctx, tag, bench, planned)
             what, src = "declared arm", design.TABLE_ARMS[tag].ref
         else:
-            what, src = "further arm", "DS:667, 827; OPEN Q49"
+            what, src = "further arm", "DS:676, 836; OPEN Q49"
         settings = _arm_settings(ctx, tag)
         rows = []
         for u in _units_in_order(ctx):
@@ -1315,7 +1315,7 @@ def _write_o25_datasets(ctx, tag, bench, what, src, keys):
                              "note": d["note"]})
     ctx.write_table(f"O25_arm_{tag}_datasets", cols, rows,
                     header_note=f"{what} {bench} per dataset ({src}): geometric mean of the per-run ratios arm/main, "
-                                "decision runs excluded (DS:1018); FDP: mean of the run means over the shared shuffled "
+                                "decision runs excluded (DS:1027); FDP: mean of the run means over the shared shuffled "
                                 "(else natural) realisations of the non-decision runs; FDP as a fraction")
     return per_group
 
@@ -1341,7 +1341,7 @@ def _write_o25_summary(ctx, tag, bench, what, src, per_group):
     note = None if ctx.design_mode == "paper" else "scope summaries skipped: --design none (SPEC 1, CLI)"
     ctx.write_table(f"O25_arm_{tag}_summary", cols, rows,
                     header_note=note or f"{what} {bench} across datasets ({src}): 'pair' is the engine; equal weight "
-                                        "over the datasets, run-weighted next to it, decision runs excluded (DS:1018); "
+                                        "over the datasets, run-weighted next to it, decision runs excluded (DS:1027); "
                                         "not for the main text")
 
 

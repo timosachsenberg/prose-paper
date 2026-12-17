@@ -113,7 +113,7 @@ Ctx attributes
   scaling_runs (run ids with scaling == '1', B:985-993)
   pooled_arrangement ('per_file'|'joint'|... or None without immuno groups); pooled_arrangement_files [(path, mode)]
   other_arrangement_tag ('mode_joint'|'mode_per_file'|None)
-  rule11b_pairs {(unit name, stem)} from --runs-11b (DS:1076); rule11b_work
+  rule11b_pairs {(unit name, stem)} from --runs-11b (DS:1085); rule11b_work
   counts [CountRow] inside the design (per_file and every arm); counts_outside [CountRow] (excluded, listed in O14);
   counts_rule11b [CountRow] (for O9b); count_index {(engine, benchmark, unit, db, level): CountRow}
   tags (sorted tags seen in counts/coverage/timings); unknown_tags (tags not in design.ARMS: generic arms, O25)
@@ -230,7 +230,7 @@ COVERAGE_HEADER = ["engine", "benchmark", "run", "database", "status", "counted"
 TIMINGS_HEADER = ["engine", "benchmark", "run", "database", "stage", "threads", "repetition", "wall_s", "cpu_s",
                   "max_rss_kb", "exit"]  # B:329, 340
 STATES = ("ok", "failed", "failed_memory", "interrupted", "running", "not_run", "not_run_by_design", "unknown",
-          "over_limit")  # B:905-937, 1357-1363; DS:637
+          "over_limit")  # B:905-937, 1357-1363; DS:646
 TIMING_EXITS = ("over_limit", "not_run_over_limit", "no_timing")  # B:298-313, 996-999
 ROLES = ("tuned", "heldout", "decision")
 SETS = ("tuned", "heldout")
@@ -349,7 +349,7 @@ def mean_sd(xs):
 
 
 def gib(kb):
-    """kB -> GiB, kb / 2**20 (SPEC 2.7; OPEN Q26: the cap is in GiB, DS:668)."""
+    """kB -> GiB, kb / 2**20 (SPEC 2.7; OPEN Q26: the cap is in GiB, DS:677)."""
     if is_missing(kb):
         return kb if isinstance(kb, Missing) else Missing("NA")
     return kb / 2 ** 20
@@ -1215,11 +1215,11 @@ class Ctx:
         return self.units if units is None else [self.unit(u) for u in units]
 
     def R(self, pair, level, units=None, benchmark="per_file"):
-        """Units with role != decision, both engines counted on td, both accepted > 0 (DS:636-638, 1006; OT:113-116)."""
+        """Units with role != decision, both engines counted on td, both accepted > 0 (DS:645-647, 1015; OT:113-116)."""
         return [u for u in self._units_arg(units) if self.reason(u, pair, level, benchmark=benchmark) is None]
 
     def R3(self, level, units=None, benchmark="per_file"):
-        """R with all three engines (DS:638)."""
+        """R with all three engines (DS:647)."""
         return self.R(ENGINES, level, units, benchmark)
 
     def C(self, group, level, engines=None):
@@ -1500,7 +1500,7 @@ class Ctx:
         stop(path, line, "entrap", stem + ".fasta", "<db>_entrap_s{1,2,3}_td.fasta or <name>_natural_td.fasta")
 
     def _load_rule11b(self):
-        """--runs-11b (DS:1076): its (sample, database) pairs are accepted as design rule11b. The file is a run
+        """--runs-11b (DS:1085): its (sample, database) pairs are accepted as design rule11b. The file is a run
         table like runs.tsv (the six DN13 class I rows with the class I entrapment databases); its database names
         are not pattern-checked."""
         path = self.options.runs_11b

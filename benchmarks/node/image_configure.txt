@@ -5,9 +5,9 @@
 -- Detecting CXX compile features
 -- Detecting CXX compile features - done
 -- Building OpenMS 3.7.0
---   - Repository revision 6f3484e
+--   - Repository revision 3c26b9c
 --   - Repository branch HEAD
---   - Repository last change date 2026-12-15 11:33:54 +0100
+--   - Repository last change date 2026-12-17 23:04:31 +0100
 --   [CMake is tracking Git commits and branching ('-D GIT_TRACKING=On')]
 -- Dependency provider: system packages and CMAKE_PREFIX_PATH (the CMake presets, see 'cmake --list-presets', build the dependency set CI tests with vcpkg)
 -- OpenMP support requested: ON
@@ -235,7 +235,7 @@ Call Stack (most recent call first):
 -- Performing Test OPENMS_ARROW_S3_LINKS
 -- Performing Test OPENMS_ARROW_S3_LINKS - Failed
 -- S3 support (s3:// URIs, via Arrow): OFF
--- opentims: system installation not found, fetching from git
+-- opentims: fetching from git
 -- opentims: built from source (<BLD>/_deps/opentims-src)
 -- openms-thermo-bridge: system installation not found, fetching from git
 -- Found DotNetHost: /usr/share/dotnet/packs/Microsoft.NETCore.App.Host.linux-x64/8.0.34/runtimes/linux-x64/native
@@ -282,6 +282,11 @@ Call Stack (most recent call first):
 -- Fetching PeptDeep model: peptdeep_rt_dynamic.onnx from archive...
 -- Adding library OpenMS
 -- Adding library OpenMS - SUCCESS
+-- Performing Test OPENMS_LINKS_INLINE_ATOMIC16
+-- Performing Test OPENMS_LINKS_INLINE_ATOMIC16 - Failed
+-- Performing Test OPENMS_LINKS_LIBATOMIC16
+-- Performing Test OPENMS_LINKS_LIBATOMIC16 - Success
+-- FragmentIndex: peptides sorted with ips4o
 -- Adding library OpenMS_CLI
 -- Adding library OpenMS_CLI - SUCCESS
 -- TOPP tool registry: 139 tools -> <BLD>/share/OpenMS/TOOLS/OpenMS.tsv
@@ -291,7 +296,7 @@ Call Stack (most recent call first):
 -- Note that no documentation will be installed alongside OpenMS.
 -- Build C++ tutorials: ON (-DBUILD_EXAMPLES=ON/OFF);
 --  --> Tutorials in '<SRC>/doc/code_examples' will be built!
--- THIRD-PARTY-NOTICES.txt: 23 license, copyright and notice files
+-- THIRD-PARTY-NOTICES.txt: 24 license, copyright and notice files
 --
 -- -----------------------------------------------------------------
 --
