@@ -252,7 +252,7 @@ class TestT11(unittest.TestCase):
         self.assertEqual(r.value, value)
         self.assertEqual(r.sd_own, T.Missing("n<2"))
         self.assertFalse(rows_of(c, "O11_fdp_runs", unit="ups1_r1", design="shuffled"))
-        # velos has both: natural (main) and s1-s3 (check), DS:394-395
+        # velos has both: natural (main) and s1-s3 (check), DS:393-394
         self.assertEqual({r["design"] for r in rows_of(c, "O11_fdp_runs", unit="velos_r1", engine="prose")},
                          {"shuffled", "natural"})
 

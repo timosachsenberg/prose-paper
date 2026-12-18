@@ -37,7 +37,7 @@ SHOW_REPS = ("ok", "incomplete", "no_timing")  # states whose complete repetitio
 ENGINE_NODE = "engine node"
 SCALING_NODE = "scaling node"
 LOW_MEMORY = "per_file_low_memory"
-JVM_NOTE = ("MSFragger's RSS includes its JVM heap of up to 196 GiB (DS:675, 677); gc_heap_gib is filled only once "
+JVM_NOTE = ("MSFragger's RSS includes its JVM heap of up to 196 GiB (DS:651, 653); gc_heap_gib is filled only once "
             "task 12 defines the GC-log measurement (OPEN Q48)")
 
 # ---------------------------------------------------------------- columns (SPEC 3.3)
@@ -292,7 +292,7 @@ def per_file_timings(ctx):
 
 
 def build_o15(ctx):
-    """O15 (DS:667-672, 682-684, 966): O15_time_runs (one row per unit and expected engine), O15_time_datasets,
+    """O15 (DS:643-648, 657-659, 941): O15_time_runs (one row per unit and expected engine), O15_time_datasets,
     O15_time_summary and the keys time.<kind>.<pair>.ratio, time.<kind>.<pair>.<engine>.total_h,
     mem.<kind>.<pair>.<engine>.max_gib and mem.tryptic.three.<engine>.max_gib (OPEN Q23, Q62)."""
     timed = per_file_timings(ctx)
@@ -323,7 +323,7 @@ def build_o15(ctx):
             })
     _write(ctx, "O15_time_runs", O15_RUNS, rows,
            header_note=JVM_NOTE + "; medians over repetitions 1-3 per metric (OPEN Q21), repetition 0 never used "
-                                  "(DS:666, 829); failed searches NA, never slow (DS:673)")
+                                  "(DS:642, 804); failed searches NA, never slow (DS:649)")
     states = {}
     for r in rows:
         by = states.setdefault(r["state"], {})
@@ -457,13 +457,13 @@ def _o15_summary(ctx, timed):
                 side = _source_side(u.kind for _, cand, _ in per_group for u in cand)
                 key = f"{kind}.{comp}_{base}"
                 _number(ctx, f"time.{key}.ratio", row["equal_weight"], _sig3(row["equal_weight"]),
-                        unit="ratio", output="O15", protocol_ref="DS:645, 667-672", source_side=side)
+                        unit="ratio", output="O15", protocol_ref="DS:621, 643-648", source_side=side)
                 for e, hours, mx in ((base, hours_b, row["max_rss_gib_prose"]),
                                      (comp, hours_c, row["max_rss_gib_comparator"])):
                     _number(ctx, f"time.{key}.{e}.total_h", hours, _sig3(hours), unit="h", output="O15",
-                            protocol_ref="DS:667-672", source_side=side)
+                            protocol_ref="DS:643-648", source_side=side)
                     _number(ctx, f"mem.{key}.{e}.max_gib", mx, T.fmt(mx, T.FMT_GIB), unit="GiB", output="O15",
-                            protocol_ref="DS:671, 677", source_side=side)
+                            protocol_ref="DS:647, 653", source_side=side)
     three = [r for r in rows if r["kind"] == "tryptic" and r["set"] == "three"]
     if three:  # mem.tryptic.three.<engine>.max_gib over T3 (OPEN Q23)
         maxima = {"prose": three[0]["max_rss_gib_prose"]}
@@ -472,7 +472,7 @@ def _o15_summary(ctx, timed):
         for e in ENGINES:
             v = maxima.get(e, T.Missing("empty"))
             _number(ctx, f"mem.tryptic.three.{e}.max_gib", v, T.fmt(v, T.FMT_GIB), unit="GiB", output="O15",
-                    protocol_ref="DS:647, 671, 677", source_side="mixed")
+                    protocol_ref="DS:623, 647, 653", source_side="mixed")
     _write(ctx, "O15_time_summary", O15_SUMMARY, rows,
            header_note="equal_weight = gmean over datasets of the per-dataset gmeans of comparator/ProSE wall over "
                        "T(pair) (or T3); run_weighted = gmean over all units of the set (OPEN Q23)")
@@ -586,8 +586,8 @@ FDR_OFF_NOTE = ("fdr_applied false: ProSE's FDR step did not run, and Percolator
 
 
 def build_o15b(ctx):
-    """O15b (DS:671-672, 834-835; OPEN Q22): stage times of every per_file td search whose coverage is ok: from the
-    engine logs under W/out (median over r1-r3 per stage; DS:672), ProSE's summary.yaml (r3 only, as it is
+    """O15b (DS:647-648, 809-810; OPEN Q22): stage times of every per_file td search whose coverage is ok: from the
+    engine logs under W/out (median over r1-r3 per stage; DS:648), ProSE's summary.yaml (r3 only, as it is
     overwritten every repetition, B:761) and, for MSFragger, the stage medians of timings.tsv (search, join,
     rescoring). Needs W/out: skipped without it (the loader writes the INFO LOGS line).
     A stale_timing search (SPEC 2.5: an untimed <stage>.log in the timed folder) gets NA in every row, as in O15
@@ -676,7 +676,7 @@ def build_o15b(ctx):
                     rows.append(dict(base, stage=stage, seconds=v, source="summary.yaml", reps_used="r3",
                                      note="; ".join(x for x in note if x)))
     _write(ctx, "O15b_stage_times", O15B, rows,
-           header_note="logs: median over r1-r3 per stage (DS:672); summary.yaml: r3 only (B:761); MSFragger "
+           header_note="logs: median over r1-r3 per stage (DS:648); summary.yaml: r3 only (B:761); MSFragger "
                        "search/join/rescoring: stage medians of timings.tsv. ProSE all.r<rep>.log: index from "
                        "'Fragment idx ... (build x s)', total/search/output from '[Total time :] total x s | search "
                        "of the file(s) x s | outputs x s' (the label only in multi-input reports); its search is the "
@@ -703,7 +703,7 @@ def _batch_groups_in_order(ctx):
 
 
 def build_o16(ctx):
-    """O16 (DS:686-688, 822; B:974-980): per engine and batch group the batch medians (wall and CPU: median over r of
+    """O16 (DS:661-663, 797; B:974-980): per engine and batch group the batch medians (wall and CPU: median over r of
     the summed invocations; RSS: median over r of the maximum; MSFragger 1 search + n_files rescoring, RM:178), the
     batch time per file = batch_wall / n_files (n_files = the group's rows with sample == '-', decision runs included;
     OPEN Q24), the sum of the files' per_file medians (O15; NA if a file lacks one), ratio = batch / sum for wall and
@@ -744,7 +744,7 @@ def build_o16(ctx):
         v = T.median(ratios)
         side = _source_side(g.kind for g in groups if g.name in b3 and e in g.expected)
         _number(ctx, f"batch.{e}.median_ratio", v, _sig3(v), unit="ratio", output="O16",
-                protocol_ref="DS:686-688", source_side=side)
+                protocol_ref="DS:661-663", source_side=side)
     _write(ctx, "O16_batch", O16, rows,
            header_note="ratio = batch median / sum of the files' per_file medians (O15); n_files includes decision "
                        "runs, which the batch contains (OPEN Q24); in_B3: the batch ratio exists for every engine of "
@@ -779,12 +779,12 @@ def scaling_points(ctx):
 
 
 def build_o17(ctx):
-    """O17 (DS:664, 690-696, 1035, 1045; B:983-1001). Per (engine, n): T_n = median over r of the summed wall
+    """O17 (DS:640, 665-671, 1006, 1016; B:983-1001). Per (engine, n): T_n = median over r of the summed wall
     (MSFragger search + rescoring, OPEN Q25; search alongside), C_n, M_n; S_n = T_1/T_n and E_n = S_n/n when T_1
     exists, else the relative S_rel_n = T_n0/T_n and E_rel_n = S_rel_n/(n/n0) with n0 the smallest completed n;
     cores_used = C_n/T_n (table only, OPEN Q51). over_limit points carry only the lower bound min(completed
     repetitions, L) (SPEC 2.5); not_run_over_limit points are NA. Per engine one workstation comparison row: the
-    engine node's per_file timing of the scaling run's unit (O15), next to the scaling node's 16-thread point (DS:696;
+    engine node's per_file timing of the scaling run's unit (O15), next to the scaling node's 16-thread point (DS:671;
     OPEN Q25)."""
     timed = per_file_timings(ctx)
     grid = scaling_points(ctx)
@@ -854,7 +854,7 @@ def build_o17(ctx):
         source = "W (no --scaling-work: the scaling rows were read from W)"
     _write(ctx, "O17_scaling", O17, rows,
            header_note=f"scaling rows from {source}; scaling run(s): {', '.join(runs) or 'none'}; machine "
-                       f"'{ENGINE_NODE}' = the workstation comparison row (per_file, O15; DS:696); MSFragger wall = "
+                       f"'{ENGINE_NODE}' = the workstation comparison row (per_file, O15; DS:671); MSFragger wall = "
                        "search + rescoring (OPEN Q25)")
     _scaling_numbers(ctx, first)
     ctx.check("INFO", "O17", f"O17_scaling: {len(rows)} rows; grid points per engine " + "/".join(
@@ -862,14 +862,14 @@ def build_o17(ctx):
 
 
 def _workstation_row(ctx, timed, engine, run):
-    """The engine node's per_file timing of the scaling run's unit (O15), as the workstation comparison (DS:696)."""
+    """The engine node's per_file timing of the scaling run's unit (O15), as the workstation comparison (DS:671)."""
     u = ctx.unit_of_run.get(run)
     if u is None or engine not in u.expected:
         state, t = "no_unit", None
     else:
         state, t = timed[(engine, u.name)]
     m = _metrics(state, t)
-    note = [f"workstation comparison (DS:696): per_file {u.name if u else run} on the engine node (O15), next to "
+    note = [f"workstation comparison (DS:671): per_file {u.name if u else run} on the engine node (O15), next to "
             "the scaling node's 16-thread point"]
     if state == "ok" and m["threads"] != 16:
         note.append(f"per_file ran at {m['threads']} threads, not 16")
@@ -913,7 +913,7 @@ def _scaling_numbers(ctx, first):
         )
         for name, v, unit in values:
             _number(ctx, f"scaling.{e}.{name}", v, _sig3(v), unit=unit, output="O17",
-                    protocol_ref="DS:690-696", source_side=side)
+                    protocol_ref="DS:665-671", source_side=side)
 
 
 # ================================================================ O10 low_memory arm, joint table
@@ -923,7 +923,7 @@ COUNT_COLUMNS = ("psm_std", "psm_lm", "pep_std", "pep_lm")
 def _identical_all(flags):
     """lowmem.identical_all over the non-decision samples, as ids.py computes it (it owns the key, SPEC 1 module
     map: ids.py the O10 counts part): Missing('empty') without samples, Missing('incomplete') if a sample is not
-    counted, else whether all are identical (DS:1017; OPEN Q27)."""
+    counted, else whether all are identical (DS:988; OPEN Q27)."""
     if not flags:
         return T.Missing("empty")
     if any(T.is_missing(x) for x in flags):
@@ -932,8 +932,8 @@ def _identical_all(flags):
 
 
 def build_o10(ctx):
-    """O10 (DS:603-606, 676, 1017; RA:121-123): per sample with a per_file_low_memory td search, ProSE's td counts of
-    both arms (identical expected, DS:1017; the verdict is C10's), the wall, CPU and RSS medians of both arms (timing
+    """O10 (DS:579-582, 652, 988; RA:121-123): per sample with a per_file_low_memory td search, ProSE's td counts of
+    both arms (identical expected, DS:988; the verdict is C10's), the wall, CPU and RSS medians of both arms (timing
     as O15; a ratio lm/std only when both are complete), and a summary row (group 'summary') with the median of each
     ratio over the non-decision samples (OPEN Q27). The counts part is ids.py's ctx.shared['O10_counts'] when ids.py
     ran (it also writes lowmem.identical_all); else it is read from ctx here and the key is written here. Keys
@@ -989,7 +989,7 @@ def build_o10(ctx):
             "group": "summary", "class": "-", "grade": "-", "sample": f"median over {n_ratio} non-decision samples",
             "role": "-", "identical": identical_all,
             "note": "median of each ratio over the non-decision samples with both arms complete (OPEN Q27); "
-                    "identical over the non-decision samples (DS:1017)"})
+                    "identical over the non-decision samples (DS:988)"})
         summary.update(medians)
         rows.append(summary)
     _write(ctx, "O10_low_memory", O10, rows,
@@ -997,12 +997,12 @@ def build_o10(ctx):
                        "summary) holds the medians over the non-decision samples")
     side = "heldout" if used else "none"
     _number(ctx, "lowmem.median_rss_ratio", medians["rss_ratio"], _sig3(medians["rss_ratio"]), unit="ratio",
-            output="O10", protocol_ref="DS:606, 676", source_side=side)
+            output="O10", protocol_ref="DS:582, 652", source_side=side)
     _number(ctx, "lowmem.median_wall_ratio", medians["wall_ratio"], _sig3(medians["wall_ratio"]),
-            unit="ratio", output="O10", protocol_ref="DS:606, 676", source_side=side)
+            unit="ratio", output="O10", protocol_ref="DS:582, 652", source_side=side)
     written = [n for n in ctx.numbers if n.key == "lowmem.identical_all"]
     if not written:  # ids.py did not run: the key is written here
-        ctx.number("lowmem.identical_all", identical_all, output="O10", protocol_ref="DS:1017", source_side=side)
+        ctx.number("lowmem.identical_all", identical_all, output="O10", protocol_ref="DS:988", source_side=side)
     elif written[0].value != identical_all:
         ctx.check("WARN", "O10", f"lowmem.identical_all of ids.py is {T.fmt(written[0].value)}, the joint table's "
                                  f"summary row {T.fmt(identical_all)}")
@@ -1040,7 +1040,7 @@ def version_text(tool, text):
 
 
 def machine_rows(label, path):
-    """node_prep/machine.txt (PN:30; DS:665, 1078) -> ([(node, section, item, value)], summary dict). First a
+    """node_prep/machine.txt (PN:30; DS:641, 1049) -> ([(node, section, item, value)], summary dict). First a
     'summary' block (host, role, memory cap, RAM in GiB, CPUs, CPU model, sockets, OS, kernel, memory.max of the cap
     check), then the record: the key/value lines of the head, RAM and the CPU keys of CPU_KEYS, and every other
     section line by line (loop devices left out). Read line by line here rather than with T.read_machine, as a value
@@ -1091,10 +1091,10 @@ def machine_rows(label, path):
 
 
 def build_o18(ctx):
-    """O18 (DS:662-665, 673-677, 1038-1046, task 7): W/versions.txt and S/versions.txt into O18_versions (B:357, with
+    """O18 (DS:638-641, 649-653, 1009-1017, task 7): W/versions.txt and S/versions.txt into O18_versions (B:357, with
     a node column; the strings are checked by C13 in checks.py); every --machine LABEL=PATH (PN:30) into O18_machines;
-    WARN(s) if no machine file is given for W, or for a separate scaling folder S (DS:665: "Recorded for both"); a
-    WARN if a machine's cap is not 200 GiB; the keys cap.gib = 200 (DS:677) and versions.<tool> of W."""
+    WARN(s) if no machine file is given for W, or for a separate scaling folder S (DS:641: "Recorded for both"); a
+    WARN if a machine's cap is not 200 GiB; the keys cap.gib = 200 (DS:653) and versions.<tool> of W."""
     separate = _separate_scaling(ctx)
     sources = [(ENGINE_NODE, ctx.versions, ctx.options.versions)]
     if separate:
@@ -1118,7 +1118,7 @@ def build_o18(ctx):
     for r in rows:
         if r["node"] == ENGINE_NODE and r["tool"] in VERSION_TOOLS:
             _number(ctx, f"versions.{r['tool']}", r["version"], r["version"], output="O18",
-                    protocol_ref="DS:754; B:347-357", source_side="none")
+                    protocol_ref="DS:729; B:347-357", source_side="none")
     mrows = []
     for label, path in ctx.machines:
         out, summary = machine_rows(label, path)
@@ -1127,19 +1127,19 @@ def build_o18(ctx):
         m = re.search(r"--mem-gb\s+(\d+)", cap)
         if m and int(m.group(1)) != design.CAP_GIB:
             ctx.check("WARN", "O18", f"machine {label}: memory cap --mem-gb {m.group(1)}, not {design.CAP_GIB} "
-                                     "(DS:677)")
+                                     "(DS:653)")
         mx = summary.get("memory_max_bytes")
         if mx and int(mx) != design.CAP_GIB * 2 ** 30:
-            ctx.check("WARN", "O18", f"machine {label}: memory.max {mx} bytes, not {design.CAP_GIB} GiB (DS:677)")
+            ctx.check("WARN", "O18", f"machine {label}: memory.max {mx} bytes, not {design.CAP_GIB} GiB (DS:653)")
     _write(ctx, "O18_machines", O18_MACHINES, mrows,
            header_note="node_prep/machine.txt per --machine LABEL=PATH (PN:30); what backs the virtual disks is "
-                       "recorded by hand (task 7, DS:1078)")
+                       "recorded by hand (task 7, DS:1049)")
     if not ctx.machines:
-        ctx.check("WARN", "O18", "no machine file (--machine LABEL=PATH) for the engine node W (DS:665)", strict=True)
+        ctx.check("WARN", "O18", "no machine file (--machine LABEL=PATH) for the engine node W (DS:641)", strict=True)
     elif separate and len(ctx.machines) < 2:
         ctx.check("WARN", "O18", "one machine file for W and a separate scaling folder S: no machine file for the "
-                                 "scaling node (DS:665)", strict=True)
+                                 "scaling node (DS:641)", strict=True)
     else:
         ctx.check("INFO", "O18", f"O18: {len(ctx.machines)} machine file(s), {len(sources)} versions file(s)")
-    _number(ctx, "cap.gib", design.CAP_GIB, str(design.CAP_GIB), unit="GiB", output="O18", protocol_ref="DS:677",
+    _number(ctx, "cap.gib", design.CAP_GIB, str(design.CAP_GIB), unit="GiB", output="O18", protocol_ref="DS:653",
             source_side="none")

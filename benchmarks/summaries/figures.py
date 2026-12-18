@@ -17,7 +17,7 @@ Figure index (SPEC 3.7) and the tables each figure reads
   fig_ids_counts_psm / _peptide  O3       O03_three_runs (R3 units); drawn, but no paper number since 2026-11-28
   fig_electron                   O8       O08_electron_runs: the leads only since 2026-11-28 (the FDP of these runs is
                                           in fig_fdp, FigS4)
-  fig_immuno                     O9       O09_immuno_samples (level peptide, DS:649); FigS13 (Fig 4 until 2026-11-28)
+  fig_immuno                     O9       O09_immuno_samples (level peptide, DS:625); FigS13 (Fig 4 until 2026-11-28)
   fig_fdp                        O11+O12  O11_fdp_runs; arath from O12_fdp_arath where O11_fdp_runs has none
   fig_fdp_main                   O11      O11_fdp_runs: the slim main-text version of fig_fdp (tryptic datasets,
                                           shuffled mean +- SD per run only; natural values in fig_fdp)
@@ -1227,7 +1227,7 @@ class Marks:
 
 
 def cap_line(ax, label=True):
-    """The 200 GiB memory cap (DS:677, 1038) as a dashed line, labelled at the left end: 3 pt right of the y axis
+    """The 200 GiB memory cap (DS:653, 1009) as a dashed line, labelled at the left end: 3 pt right of the y axis
     and 2 pt above the dashes in every panel (an offset in points, not a fraction of the panel width)."""
     ax.axhline(D.CAP_GIB, color="0.35", ls="--", lw=0.7, zorder=1)
     if label:
@@ -1881,7 +1881,7 @@ def panel_title(group):
 
 
 def note_units(note):
-    """[(unit, reason)] of the units an O03_three_datasets note excludes ('dropped: no run in the set (DS:922); u1
+    """[(unit, reason)] of the units an O03_three_datasets note excludes ('dropped: no run in the set (DS:897); u1
     sage:failed_memory; u2 ...' -> [('u1', 'Sage out of memory'), ...]); the reason in words, without ',' or ';'."""
     out = []
     for part in (note or "").split(";"):
@@ -1986,7 +1986,8 @@ def fig_ids_panels(plt, tabs, level):
     development, held-out, grade or decision word anywhere. A class II group without an R3 unit whose Sage searches
     all ran out of memory (stopped_units, O09_immuno_samples) is drawn with ProSE and MSFragger over the samples both
     counted and Sage's x at the bottom of its empty slot, named by the legend entry "Sage: out of memory (200 GiB
-    cap)": an exception to the R3 rule for this figure only (owner, 2026-11-28; README). Any other dataset without an
+    cap)": an exception to the R3 rule for this figure only (owner, 2026-11-28; README). A dataset whose runs are all
+    decision runs has no panel and is named in left_out ("decision runs only"). Any other dataset without an
     R3 unit is an empty panel with "not counted by all three engines" (G15, no x) and is named in left_out; nothing
     drops out silently. Exception to G4, recorded in README: no panel letters (a faceted figure of 21 like panels; the
     titles name them). The legend stands on top in two rows (legend_rows: the engines, then the encodings), in the
@@ -2014,12 +2015,14 @@ def fig_ids_panels(plt, tabs, level):
     # HLA class II next to class I (owner, 2026-11-28): Sage ran out of memory on every class II sample, so a class
     # II group without an R3 unit is drawn with ProSE and MSFragger over the samples both counted and Sage's x
     # (stopped_units; an exception to the R3 rule for this figure only, README)
-    shown = list(D.FIGURE_ORDER) + list(D.IMMUNO_ORDER)
+    notes = {r["group"]: r["note"] for r in tabs.optional("O03_three_datasets", ("level", "group", "note"))
+             if r["level"] == level}
+    # a dataset whose runs are all decision runs (since 2026-12-15 astral_250pg, DATASETS.md 4.6) has no panel
+    decision_only = [g for g in D.FIGURE_ORDER if notes.get(g) == "decision only" and not units.get(g)]
+    shown = [g for g in list(D.FIGURE_ORDER) + list(D.IMMUNO_ORDER) if g not in decision_only]
     two, two_samples, stopped = stopped_units(
         tabs, level, [g for g in shown if g.endswith("classII") and not units.get(g)])
     units.update(two)
-    notes = {r["group"]: r["note"] for r in tabs.optional("O03_three_datasets", ("level", "group", "note"))
-             if r["level"] == level}
     for g in shown:
         for unit, why in note_units(notes.get(g)):
             if unit not in two_samples.get(g, ()):  # a class II sample drawn with the two engines is not dropped
@@ -2116,7 +2119,8 @@ def fig_ids_panels(plt, tabs, level):
         "dropped_runs": ", ".join(f"{u} ({why})" for u, (g, why) in sorted(
             dropped.items(), key=lambda kv: (D.order_key(kv[1][0]), kv[0])) if g in shown) or "none",
         "left_out": left_out_fact(
-            [(g, engine_reasons(notes.get(g)) or (sage if g in not_run else VOCAB["not_counted_all"])) for g in gone]
+            [(g, "decision runs only" if g in decision_only else
+              engine_reasons(notes.get(g)) or (sage if g in not_run else VOCAB["not_counted_all"])) for g in gone]
             + [(g, REASON_LABEL["outside_design"]) for g in others]),
     }
     return fig, f"{len(shown)} panels, {len(empty)} empty"
@@ -2230,7 +2234,7 @@ def fig_immuno(plt, tabs):
     """O9 figure (SPEC 3.1; F4.1-F4.5), FigS13 (Fig 4 until 2026-11-28, when the owner folded it into Fig 1, which
     now has the class II panels, and the supplement): 2 x 2, rows in design.IMMUNO_ORDER (PXD058436, then PXD019643;
     G13), columns class I and class II, letters A-D row by row; x the samples (donor and tissue); peptides at 1% peptide-level FDR
-    (DS:649). Bars ProSE, Sage, MSFragger (width IMMUNO_BAR, edge 0.5 pt). ProSE's other arrangement is a fourth,
+    (DS:625). Bars ProSE, Sage, MSFragger (width IMMUNO_BAR, edge 0.5 pt). ProSE's other arrangement is a fourth,
     open bar (G7) only when the table has a value for it: with prose_other NA in every row its slot and legend entry
     are dropped (D7), else the bars say "ProSE, <arrangement> (main)" and "ProSE, <other arrangement>". A search
     stopped by the memory cap (Sage on class II) is the engine-coloured x at the bottom of its empty slot, without a
@@ -2250,7 +2254,7 @@ def fig_immuno(plt, tabs):
     rows = tabs.need("O09_immuno_samples", ("group", "grade", "sample", "donor_tissue", "role", "level",
                                             "main_arrangement", "prose_main", "prose_other", "sage", "sage_status",
                                             "msfragger", "mhcquant", "fragpipe", "peaks", "fdr_note", "note"))
-    rows = [r for r in rows if r["level"] == "peptide"]  # peptide level is primary (DS:649)
+    rows = [r for r in rows if r["level"] == "peptide"]  # peptide level is primary (DS:625)
     if not rows:
         raise Skip("O09_immuno_samples has no peptide row")
     main = next((r["main_arrangement"] for r in rows if r["main_arrangement"] not in NA_TEXT), "main")
@@ -2530,7 +2534,8 @@ ENTRAPMENT_DESIGNS = ("shuffled", "natural", "arath")  # O14_coverage db_design 
 def fdp_left_out(tabs, fdp, drawn, natural_only=()):
     """index.tsv's left_out of Fig 2 and FigS4 (left_out_fact): every design group (D.ALL_GROUPS) not in drawn, with
     the reason. First a group of natural_only (Fig 2): 'natural entrapment only: in FigS4' (the number of fig_fdp in
-    PAPER_FIGURES; 'natural entrapment only' when fig_fdp has none). Else a group with an O11 row is left out when it
+    PAPER_FIGURES; 'natural entrapment only' when fig_fdp has none). A tryptic group with an O11 row that is not drawn
+    has decision runs only (Fig 2: 'decision runs only: in FigS4'). Else a group with an O11 row is left out when it
     is electron-based (Fig 2: 'electron-based: in FigS4'; 'in the full FDP figure' when fig_fdp has no number) or
     immunopeptidomics ('immunopeptidomics: not drawn'). An immunopeptidomics group without an O11 row: 'no
     entrapment search' when O14_coverage (optional, read only then) has no entrapment search of it, 'no row in O11'
@@ -2544,10 +2549,13 @@ def fdp_left_out(tabs, fdp, drawn, natural_only=()):
     full = paper_name("fig_fdp")  # where the electron-based groups are drawn; no code name in a caption fact
     electron = f"electron-based: in {full[1]}" if full else "electron-based: in the full FDP figure"
     natural = f"natural entrapment only: in {full[1]}" if full else "natural entrapment only"
+    decision = f"decision runs only: in {full[1]}" if full else "decision runs only"
 
     def why(g):
         if g in natural_only:
             return natural
+        if g in in_o11 and g in D.FIGURE_ORDER:
+            return decision
         if g in in_o11:
             return electron if D.kind(g) == "electron" else "immunopeptidomics: not drawn"
         if D.kind(g) == "immuno" and o14 and g not in entrapment:
@@ -2583,6 +2591,8 @@ def fig_fdp_main(plt, tabs):
     levels = [lv for lv in D.LEVELS if any(k[2] == lv and fdp[k]["group"] in groups for k in fdp)]
     natural_only = natural_only_groups(fdp, groups, levels)
     groups = [g for g in groups if g not in natural_only]  # no shuffled value to draw: no column (owner, 2026-11-28)
+    # nor has a dataset whose runs are all decision runs (since 2026-12-15 astral_250pg, DATASETS.md 4.6)
+    groups = [g for g in groups if any(rec["group"] == g and rec["role"] != "decision" for rec in fdp.values())]
     if not groups:
         raise Skip("O11_fdp_runs has no tryptic dataset with a shuffled design")
     engines = engines_in(rows)
@@ -2743,7 +2753,7 @@ def fig_time_per_file(plt, tabs):
     value is never drawn as slow or fast: on the time axis every missing value is a label below the
     axis without an x (G15; "<engine>: out of memory" under each category where the engine ran out of memory, on
     three lines when one line is wider than the category); the RSS panel draws failed_memory as one x per engine and
-    category on the 200 GiB cap line (DS:673, 677), a missing RSS of a timed search as an x with its label at the
+    category on the 200 GiB cap line (DS:649, 653), a missing RSS of a timed search as an x with its label at the
     base, and nothing for an untimed search (its label stands between the panels). "Sage: not run" (from O14) under
     the electron block, below the time axis. Letters A, B without headings. No grade row (owner, 2026-11-28; an
     exception to the grade rule, as Fig 2). The immunopeptidomics block is named "immunopeptidomics (per sample)" on
@@ -2779,7 +2789,7 @@ def fig_time_per_file(plt, tabs):
                 xe = x + off[e] + o
                 n_files = num(r["n_files"]) or 1.0
                 wall, rss = num(r["wall_med_s"]), num(r["rss_med_gib"])
-                if state_word(r["state"]) == "failed_memory":  # on the cap line, never "slow" (DS:673, 677)
+                if state_word(r["state"]) == "failed_memory":  # on the cap line, never "slow" (DS:649, 653)
                     if not capped:  # one x per engine and category (index.tsv counts the searches)
                         capped = True
                         ra.plot([x + off[e]], [D.CAP_GIB], ls="none", marker="x", ms=4, mew=0.9, color=D.COLOUR[e],
@@ -2936,7 +2946,7 @@ def fig_scaling(plt, tabs):
     engine in A, y = n in B; without T_1 the relative column speedup_rel is drawn and the ideal from the smallest
     completed n is dotted. A grey band marks 16 threads, the
     main benchmark setting, in every panel. The engine node's per_file run of the same unit (the rows of the other
-    machine, DS:696) is a white square at its own thread count, MAIN_RUN_OFFSET_PT points right of it, but only when
+    machine, DS:671) is a white square at its own thread count, MAIN_RUN_OFFSET_PT points right of it, but only when
     the scaling ran on the same machine as Fig 3 (same_machine: the O18 facts of the role-scaling node, else the
     only node, equal those of the engine node; decided 2026-11-29, owner: "do as you think": on another CPU the
     square is no check of the curve). DS 4.3 puts the scaling on another node than the engine comparison, so the
@@ -3012,7 +3022,7 @@ def fig_scaling(plt, tabs):
             if not absolute and series["speedup"]:
                 sa.plot(ns, [n / n0 for n in ns], ls=dotted, zorder=2, **IDEAL)
         times += [v for _, v in series["wall"]]
-        for r in rows:  # the engine node's per_file run at its own thread count (O17 reference row, DS:696; Q25)
+        for r in rows:  # the engine node's per_file run at its own thread count (O17 reference row, DS:671; Q25)
             if r["engine"] == e and r["machine"] != scaling_machine and same_machine:
                 n_ref = reference_n(r)
                 for key, a in (("wall_med_s", wa), ("rss_med_gib", ma)):

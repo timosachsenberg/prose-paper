@@ -854,7 +854,7 @@ class FiguresTest(unittest.TestCase):
             copy_tables(edited, edit=edit)
             with open(os.path.join(edited, "O03_three_datasets.tsv"), "w", encoding="utf-8", newline="") as f:
                 f.write("level\tgroup\tn_used\tnote\n"
-                        "psm\thfx\t0\tdropped: no run in the set (DS:922); hfx_A2 sage:failed_memory; hfx_B1 "
+                        "psm\thfx\t0\tdropped: no run in the set (DS:897); hfx_A2 sage:failed_memory; hfx_B1 "
                         "sage:failed_memory; hfx_B3 sage:failed_memory\n"
                         "psm\tups1_control\t2\tUPS1_500amol_R2 sage:zero\n")
             fig, _ = figures.fig_ids_panels(plt, figures.Tables(edited), "psm")
@@ -886,7 +886,7 @@ class FiguresTest(unittest.TestCase):
                 if name == "O09_immuno_samples" else text)
             with open(os.path.join(two, "O03_three_datasets.tsv"), "w", encoding="utf-8", newline="") as f:
                 f.write("level\tgroup\tn_used\tnote\n"
-                        "psm\tpxd058436_classII\t0\tdropped: no run in the set (DS:922); "
+                        "psm\tpxd058436_classII\t0\tdropped: no run in the set (DS:897); "
                         "pxd058436_DN05_Thyroid_classII sage:failed_memory\n")
             fig, _ = figures.fig_ids_panels(plt, figures.Tables(two), "psm")
             try:
@@ -1128,6 +1128,47 @@ class FiguresTest(unittest.TestCase):
                     plt.close(fig)
 
     @needs_matplotlib
+    def test_decision_only_dataset_has_no_panel_and_no_column(self):
+        """A dataset whose runs are all decision runs (astral_250pg since 2026-12-15) has no panel in Fig 1 and FigS1
+        and no column in Fig 2, and the facts name it with the reason; nothing says that an engine did not count it."""
+        plt = self.pyplot()
+        for name in os.listdir(FX):
+            shutil.copy(os.path.join(FX, name), self.tmp)
+        g0 = "astral_250pg"
+
+        def edit(name, change):
+            path = os.path.join(self.tmp, name)
+            with open(path, newline="") as f:
+                lines = [line for line in f.read().split("\n") if line]
+            n = next(i for i, line in enumerate(lines) if not line.startswith("#"))
+            head, out = lines[n].split("\t"), lines[:n + 1]
+            for line in lines[n + 1:]:
+                r = dict(zip(head, line.split("\t")))
+                if r["group"] != g0 or change(r):
+                    out.append("\t".join(r[c] for c in head))
+            with open(path, "w", newline="") as f:
+                f.write("\n".join(out) + "\n")
+        edit("O03_three_runs.tsv", lambda r: False)
+        with open(os.path.join(self.tmp, "O03_three_datasets.tsv"), "w", newline="") as f:  # not in the fixture
+            f.write(f"level\tgroup\tnote\npsm\t{g0}\tdecision only\n")
+        edit("O11_fdp_runs.tsv", lambda r: r.update(role="decision") or True)
+        with plt.rc_context(figures.rc_params()):
+            fig, _ = figures.fig_ids_panels(plt, figures.Tables(self.tmp), "psm")
+            try:
+                titles = [ax.get_title(loc="center") for ax in fig.axes]
+                self.assertEqual(len(titles), len(figures.D.FIGURE_ORDER) + len(figures.D.IMMUNO_ORDER) - 1)
+                self.assertNotIn(figures.panel_title(g0), titles)
+                self.assertIn(f"{g0} (decision runs only)", fig.facts["left_out"])
+                self.assertNotIn(g0, fig.facts["empty_panels"])
+            finally:
+                plt.close(fig)
+            fig, _ = figures.fig_fdp_main(plt, figures.Tables(self.tmp))
+            try:
+                self.assertNotIn(figures.D.display(g0), [t.get_text() for t in fig.axes[-1].get_xticklabels()])
+                self.assertIn(f"{g0} (decision runs only: in FigS4)", fig.facts["left_out"])
+            finally:
+                plt.close(fig)
+
     def test_fdp_main_shuffled_design_without_shared_mean(self):
         """Fig 2: a dataset with a shuffled design whose shuffled means are all missing (here: counted, but no
         realization shared by every engine) is not natural-only: it keeps its column, with no diamond, and each
@@ -2267,9 +2308,9 @@ class FiguresTest(unittest.TestCase):
         copy_tables(o3)
         with open(os.path.join(o3, "O03_three_datasets.tsv"), "w", encoding="utf-8", newline="") as f:
             f.write("level\tgroup\tn_used\tnote\n"
-                    "psm\tpxd058436_classII\t0\tdropped: no run in the set (DS:922); pxd058436_DN05_Thyroid_classII "
+                    "psm\tpxd058436_classII\t0\tdropped: no run in the set (DS:897); pxd058436_DN05_Thyroid_classII "
                     "sage:failed_memory; pxd058436_DN13_Tongue_classII sage:failed_memory\n"
-                    "peptide\tpxd058436_classII\t0\tdropped: no run in the set (DS:922)\n")
+                    "peptide\tpxd058436_classII\t0\tdropped: no run in the set (DS:897)\n")
         with plt.rc_context(figures.rc_params()):
             fig, _ = figures.fig_immuno(plt, tabs)
             try:
@@ -2492,7 +2533,7 @@ class FiguresTest(unittest.TestCase):
         # the panel titles have the words of the display names (the class I and II panels add "HLA")
         for g, text in figures.PANEL_TITLES.items():
             self.assertEqual(text.replace("\n", " ").replace("HLA ", ""), figures.D.display(g), g)
-        self.assertEqual(figures.note_units("dropped: no run in the set (DS:922); u_1 sage:failed_memory; u_2 zero"),
+        self.assertEqual(figures.note_units("dropped: no run in the set (DS:897); u_1 sage:failed_memory; u_2 zero"),
                          [("u_1", "Sage out of memory"), ("u_2", "zero count")])
         self.assertEqual(figures.note_units(""), [])
 

@@ -608,7 +608,7 @@ class TestOutputs(TempDir):
             c.write_table("O99_test_runs", ["a"], [])
         with self.assertRaises(ValueError):
             c.write_table("O98_bad", ["a"], [{"b": 1}])
-        c.number("ids.heldout.psm.msfragger.lead", 12.345, "12.3%", "%", "O2", "DS:648", "heldout")
+        c.number("ids.heldout.psm.msfragger.lead", 12.345, "12.3%", "%", "O2", "DS:624", "heldout")
         c.number("ids.tuning.psm.msfragger.lead", 1.0, "1.0%", source_side="tuning")
         c.number("scaling.prose.speedup_t16", 12.8)
         self.assertEqual([n.main_text_allowed for n in c.numbers], ["yes", "no", "yes"])

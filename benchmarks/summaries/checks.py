@@ -49,20 +49,21 @@ DECISION_MAIN_TEXT = ("decision.lead_change_pp", "decision.lead_change_direction
 PAPER = {
     # SPEC 2.1 "Batch groups": the 16 tryptic groups with >= 2 files plus pxd065289_etcid; 16 for Sage (bycz)
     "batch_groups": design.BATCH_ORDER,
-    # DS:1027 (runs.tsv lines 23, 25, 37, 46-48, 64-66, 76, 82)
+    # DS:998 (runs.tsv lines 23, 25, 37, 46-48, 64-66, 76, 82)
     "decision": design.DECISION,
-    # DS:885-903 "Runs used": non-decision runs per tryptic dataset, in OT's order
-    "runs_used": OrderedDict(zip(TRYPTIC, (3, 3, 3, 3, 3, 3, 2, 3, 2, 1, 2, 3, 3, 3, 2, 3, 2))),
+    # DS:860-878 "Runs used": non-decision runs per tryptic dataset, in OT's order (astral_250pg 0 since
+    # 2026-12-15: B1 and B3 are decision runs too)
+    "runs_used": OrderedDict(zip(TRYPTIC, (3, 3, 3, 3, 3, 3, 2, 3, 2, 1, 2, 3, 3, 3, 0, 3, 2))),
     # DS:16: MS2 spectra of the 20 tuning runs
     "ms2_tuned": 1509392,
-    # DS:1040 (decision of 2026-11-23): Sage is expected to fail for memory on the class II samples
+    # DS:1011 (decision of 2026-11-23): Sage is expected to fail for memory on the class II samples
     "failed_memory_expected": (("sage", "pxd058436_classII"), ("sage", "pxd019643_classII")),
-    # C13: (tool, regular expression on the command of versions.txt, required text) (DS:754, 1030; B:346-357)
+    # C13: (tool, regular expression on the command of versions.txt, required text) (DS:729, 1001; B:346-357)
     "versions": (
         ("ProSE", r"(^|/)ProSE(\s|$)", "Revision: 3c26b9c"),
         ("FileConverter", r"(^|/)FileConverter(\s|$)", "Revision: 3c26b9c"),
         ("EntrapmentEvaluator", r"(^|/)EntrapmentEvaluator(\s|$)", "Revision: 3c26b9c"),
-        ("Sage", r"(^|/)sage(\s|$)", "sage 0.14.6"),  # the v0.14.7 binary reports 0.14.6 (DS:754)
+        ("Sage", r"(^|/)sage(\s|$)", "sage 0.14.6"),  # the v0.14.7 binary reports 0.14.6 (DS:729)
         ("MSFragger", r"MSFragger[^/\s]*\.jar", "MSFragger-4.4.1"),
         ("Percolator", r"(^|/)percolator(\s|$)", "Percolator version 3.09"),
     ),
@@ -315,7 +316,7 @@ def c03_coverage(ctx, exp, state):
 
 def c04_states(ctx, exp, state):
     """C4: states (SPEC 2.4, 2.6). not_run_by_design <=> Sage on a bycz unit (B:1357), both directions; Sage
-    failed_memory on the class II samples is expected (PASS with a note, DS:1040); any other failed / failed_memory,
+    failed_memory on the class II samples is expected (PASS with a note, DS:1011); any other failed / failed_memory,
     and not_run, running, interrupted, unknown, over_limit on per_file* -> WARN(s); ok with counted = no on per_file*
     -> WARN(s) (not_counted). Batch and scaling are counted = no by construction (B:1365) and not checked for it; their
     other states WARN(s), except scaling over_limit (an INFO of C12). accepted == 0 on a per_file td result: INFO (kept
@@ -356,7 +357,7 @@ def c04_states(ctx, exp, state):
     for label, keys in problems.items():
         ctx.check("WARN", "C4", f"{len(keys)} search(es) {label} ({_by(keys)}): {_list(map(_key, keys))}",
                   strict=True)
-    note = (f"{len(fm_ok)} expected failed_memory (Sage on the class II samples, DS:1040): "
+    note = (f"{len(fm_ok)} expected failed_memory (Sage on the class II samples, DS:1011): "
             f"{_list(sorted({k[2] for k in fm_ok}))}" if fm_ok else "")
     if not problems:
         ctx.check("PASS", "C4", f"every other per_file* search ok and counted ({n_ok}); batch and scaling ok"
@@ -589,7 +590,7 @@ def _c06c(ctx, loaded):
                 ctx.check("INFO", "C6c", f"SKIP {level}: no W/{name}; OT.rule cannot run on this input (C25)")
             else:
                 ctx.check("WARN", "C6c", f"{level}: W/{name} missing (the kept output of overtuning.py, "
-                                         "DS:1101-1103)", strict=True)
+                                         "DS:1072-1074)", strict=True)
             continue
         with open(path, encoding="utf-8") as f:
             lines = f.read().splitlines()
@@ -743,7 +744,7 @@ def c09_realisations(ctx, exp, state):
 
 
 def c10_low_memory(ctx, exp, state):
-    """C10: per sample, the low_memory arm gives the standard counts at every level (prose, td; DS:1017), else WARN.
+    """C10: per sample, the low_memory arm gives the standard counts at every level (prose, td; DS:988), else WARN.
     No blind sealing (lead's decision of 2026-11-24)."""
     units = list(OrderedDict.fromkeys(
         c.unit.name for c in ctx.coverage if c.engine == "prose" and c.benchmark == "per_file_low_memory"
@@ -766,19 +767,19 @@ def c10_low_memory(ctx, exp, state):
                 differ.append(f"{name} {level}")
     if differ:
         ctx.check("WARN", "C10", f"low_memory counts differ from the standard counts in {len(differ)} of "
-                                 f"{len(units) * len(ctx.levels)} sample-levels (DS:1017): {_list(differ)}")
+                                 f"{len(units) * len(ctx.levels)} sample-levels (DS:988): {_list(differ)}")
     if missing:
         ctx.check("WARN", "C10", f"{len(missing)} sample-level(s) not comparable: {_list(missing)}")
     if not differ and not missing:
         ctx.check("PASS", "C10", f"low_memory counts == standard counts on {len(units)} samples x "
-                                 f"{len(ctx.levels)} level(s) (DS:1017)")
+                                 f"{len(ctx.levels)} level(s) (DS:988)")
 
 
 # ---------------------------------------------------------------- C11-C13: arms, threads, scaling, versions
 def c11_batch_threads(ctx, exp, state):
     """C11: batch groups == the SPEC 2.1 list (17; 16 for Sage, B:974-977); a batch search per expected engine and
     group in coverage, WARN(s); one thread count across per_file, the per_file arms and batch (the used attempts;
-    DS:682, 1044), equal to --expect-threads when given (strict default 16), WARN(s) (T30); no timing with more
+    DS:657, 1015), equal to --expect-threads when given (strict default 16), WARN(s) (T30); no timing with more
     threads than the CPUs of the engine machine (--machine, role engine), WARN(s); without a machine file a WARN."""
     groups = list(ctx.batch_groups)
     if ctx.design_mode == "paper":
@@ -944,7 +945,7 @@ def c12_scaling(ctx, exp, state):
             ctx.check("INFO", "C12", f"{run}: no scaling rows for {', '.join(without)}")
     if over or not_run:
         ctx.check("INFO", "C12", f"over_limit (lower bound only, SPEC 2.5): {_list(over) or 'none'}; "
-                                 f"not_run_over_limit (NA, DS:694): {_list(not_run) or 'none'}")
+                                 f"not_run_over_limit (NA, DS:669): {_list(not_run) or 'none'}")
     if ctx.unflagged_scaling:
         keys = sorted({(c.engine, c.run) for c in ctx.unflagged_scaling})
         ctx.check("WARN", "C12", f"scaling rows of {len(keys)} (engine, run) not flagged scaling == 1 in the run table "
@@ -984,7 +985,7 @@ def _versions(ctx, label, entries, rules, need_msbooster):
 
 def c13_versions(ctx, exp, state):
     """C13: W/versions.txt and S/versions.txt (B:357): ProSE, FileConverter and EntrapmentEvaluator 'Revision: 3c26b9c'
-    (the paper build P), 'sage 0.14.6' (DS:754), 'MSFragger-4.4.1', 'Percolator version 3.09'; MSBooster when the
+    (the paper build P), 'sage 0.14.6' (DS:729), 'MSFragger-4.4.1', 'Percolator version 3.09'; MSBooster when the
     msbooster arm ran (O21). A missing file: WARN(s); a missing or other version: FAIL."""
     need = "msbooster" in ctx.tags
     separate = ctx.scaling_versions is not ctx.versions
@@ -1018,7 +1019,7 @@ def c14_mzml_counts(ctx, exp, state):
 
 def c15_design(ctx, exp, state):
     """C15: the design (SPEC 2.2): groups of the run table within design.py; TUNING/HELDOUT equal OT's (OT:26-28); the
-    role=decision runs equal the DS:1027 list; the non-decision runs per tryptic dataset equal DS:885-903 "Runs used".
+    role=decision runs equal the DS:998 list; the non-decision runs per tryptic dataset equal DS:860-878 "Runs used".
     Skipped with --design none; the tests pass the fixture's expected values."""
     if ctx.design_mode != "paper":
         ctx.check("INFO", "C15", "SKIP: --design none")
@@ -1032,17 +1033,17 @@ def c15_design(ctx, exp, state):
     decision = {r.id for r in ctx.runs if r.role == "decision"}
     want = set(exp["decision"])
     if decision != want:
-        problems.append(f"role=decision differs from DS:1027: only in the run table "
+        problems.append(f"role=decision differs from DS:998: only in the run table "
                         f"{_list(sorted(decision - want)) or 'none'}; missing {_list(sorted(want - decision)) or 'none'}")
     used = Counter(r.group for r in ctx.runs if r.role != "decision")
     wrong = [f"{g} {used.get(g, 0)} (DS {n})" for g, n in exp["runs_used"].items() if used.get(g, 0) != n]
     if wrong:
-        problems.append(f"non-decision runs per dataset differ from DS:885-903: {_list(wrong)}")
+        problems.append(f"non-decision runs per dataset differ from DS:860-878: {_list(wrong)}")
     if problems:
         ctx.check("FAIL", "C15", "; ".join(problems))
     else:
         ctx.check("PASS", "C15", f"{len({r.group for r in ctx.runs})} groups within design.py; TUNING/HELDOUT == OT; "
-                                 f"{len(decision)} decision runs as DS:1027; runs used per dataset as DS:885-903 "
+                                 f"{len(decision)} decision runs as DS:998; runs used per dataset as DS:860-878 "
                                  f"({sum(exp['runs_used'].values())} runs)")
 
 
@@ -1146,7 +1147,7 @@ def c19_numbers(ctx, exp, state):
     """C19: numbers.tsv (SPEC 3.8; OPEN Q59, Q62): every identification-ratio key (ids., three., cal., percolator.,
     prediction., the O13 leads fdp.matched. and the declared-arm leads arm., tables.ID_RATIO_FAMILIES) with
     main_text_allowed = yes has
-    source_side = heldout (overtuning.* is another family, exempt, DS:919, 928); no own-set value is a key. The
+    source_side = heldout (overtuning.* is another family, exempt, DS:894, 903); no own-set value is a key. The
     decision.* keys of O27 count the decision runs, so none of them may go into the main text, except exactly the two
     of DECISION_MAIN_TEXT (DATASETS.md 4.6, amendment of 2026-11-28)."""
     if not ctx.numbers:
@@ -1294,7 +1295,7 @@ def c21_references(ctx, exp, state):
 
 def c22_arrangement(ctx, exp, state):
     """C22: POOLED_ARRANGEMENT is the same in the immuno parameter files (SPEC 2.2; the loader stops otherwise); with
-    O9b (task 11b), it equals the arrangement the rule chose (O09b_rule11b column chosen; DS:653, 1085)."""
+    O9b (task 11b), it equals the arrangement the rule chose (O09b_rule11b column chosen; DS:629, 1056)."""
     if ctx.pooled_arrangement is None:
         ctx.check("INFO", "C22", "no immunopeptidomics group in the run table: no POOLED_ARRANGEMENT")
         return
@@ -1320,14 +1321,14 @@ def c22_arrangement(ctx, exp, state):
         ctx.check("INFO", "C22", "O9b: no arrangement chosen")
     elif chosen != {str(ctx.pooled_arrangement)}:
         ctx.check("FAIL", "C22", f"O9b chose {_list(sorted(chosen))}, POOLED_ARRANGEMENT is "
-                                 f"{ctx.pooled_arrangement} (DS:653)")
+                                 f"{ctx.pooled_arrangement} (DS:629)")
     else:
         ctx.check("PASS", "C22", f"O9b chose {ctx.pooled_arrangement} = POOLED_ARRANGEMENT")
 
 
 def c23_settings(ctx, exp, state):
     """C23 (with logs): every counted MSFragger per_file* search has a row in O19_settings_msfragger with a source
-    and every setting (parsed or configured, DS:716, 1012), WARN(s); every counted ProSE per_file* search has one such
+    and every setting (parsed or configured, DS:691, 983), WARN(s); every counted ProSE per_file* search has one such
     row (source and tolerance) for each file of the run table, by its name (column input), in O19_settings_prose
     (OPEN Q28), and no row without a value (e.g. an input of its inputs file that the log did not search), WARN. A row
     whose fragment tolerance or another setting is NA (or '' or '-') counts as no settings row, so a value-less row
