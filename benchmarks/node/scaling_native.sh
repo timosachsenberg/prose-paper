@@ -6,7 +6,7 @@
 # user systemd unit, which an SSH disconnect does not stop (the user needs Linger=yes).
 #
 # usage: scaling_native.sh <root> start|run|status|record [--mem-gb N]
-#                          [--grid 256,192,128,96,64,32,16,8,4,2,1]
+#                          [--grid 192,128,96,64,32,16,8,4,2,1]
 #                          [--engines prose,sage,msfragger]
 #   <root>   a folder of its own (a work folder of another run is refused); holds prose-paper/ (the repository),
 #            tools/ (env.sh, sage-v0.14.7/, msfragger/, percolator-3.09/, openms-0331f7eff4/, syslib_node/, and java/,
@@ -28,7 +28,7 @@ die() { echo "scaling_native.sh: $*" >&2; exit 1; }
 [ $# -ge 2 ] || die "usage: scaling_native.sh <root> start|run|status|record [--mem-gb N] [--grid ...] [--engines ...]"
 R=$(cd "$1" && pwd) || die "no folder $1"
 CMD=$2; shift 2
-MEM_GB=200 GRID=256,192,128,96,64,32,16,8,4,2,1 ENGINES=prose,sage,msfragger
+MEM_GB=200 GRID=192,128,96,64,32,16,8,4,2,1 ENGINES=prose,sage,msfragger
 while [ $# -gt 0 ]; do
   case $1 in
     --mem-gb) MEM_GB=$2; shift 2 ;;
@@ -63,7 +63,10 @@ write_record() {
     echo; echo "## CPU"; lscpu
     echo "SMT control: $(cat /sys/devices/system/cpu/smt/control 2> /dev/null || echo unknown)"
     echo; echo "## OS"; grep '^PRETTY_NAME=' /etc/os-release || true; uname -srvm; ldd --version 2>&1 | sed -n 1p
-    echo; echo "## storage of $W"; df -hT "$W"; findmnt -T "$W" || true
+    echo; echo "## storage of $W"; df -hT "$W"; findmnt -T "$W" || true; lsblk -d -o NAME,MODEL,SIZE,ROTA,TRAN || true
+    echo; echo "## machine model"; cat /sys/devices/virtual/dmi/id/{sys_vendor,product_name,bios_version,bios_date} 2> /dev/null || true
+    for x in /sys/devices/system/node/node[0-9]*; do grep MemTotal "$x/meminfo" || true; done
+    echo "transparent huge pages: $(cat /sys/kernel/mm/transparent_hugepage/enabled 2> /dev/null || echo unknown)"
     echo; echo "## software"; python3 --version; { java -version 2>&1 || echo "java: not found"; } | sed -n 1p; git --version
     echo; echo "## libraries added to P's native copy"; (cd "$LIBS" && sha256sum ./*)
     echo; echo "## cgroup"; stat -f -c %T /sys/fs/cgroup; cat /sys/fs/cgroup/cgroup.controllers 2> /dev/null || true

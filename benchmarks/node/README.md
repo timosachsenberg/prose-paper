@@ -156,7 +156,7 @@ who runs it.
 
 **The nodes** (decided 2026-11-23, DATASETS.md sections 4.3 and 5): the engine node (`--role engine`) is an OpenStack
 VM with 16 vCPUs of an AMD EPYC 7502 and 251 GiB RAM, and the engine comparison runs at 16 threads, the driver's
-default. The thread scaling (FigS7) runs on a two-socket EPYC 9654 server of the group (192 cores) at 1 to 256 threads,
+default. The thread scaling (FigS7) runs on a two-socket EPYC 9654 server of the group (192 cores) at 1 to 192 threads,
 with P's native copy, as no node build is possible there (decided 2026-12-19, DATASETS.md sections 4.3 and 5; from
 2026-12-12 on a one-socket EPYC 7763 server at 1 to 64 threads):
 `scaling_native.sh <root> start` checks that server, records it (`scaling_run/machine.txt`, in the form of
