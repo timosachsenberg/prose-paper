@@ -136,7 +136,8 @@ for t in ProSE FileConverter EntrapmentEvaluator; do
 done
 lib=$(ldd "$OPENMS_BIN/ProSE" | awk '$1 == "libOpenMS.so" {print $3}')
 [ "$(realpath "$lib")" = "$(realpath "$NATIVE/OpenMS/lib/libOpenMS.so")" ] || die "ProSE loads libOpenMS.so from $lib"
-"$OPENMS_BIN/ProSE" --help 2>&1 | grep -q "Revision: 0331f7e" || die "ProSE is not revision 0331f7e"
+help=$("$OPENMS_BIN/ProSE" --help 2>&1)   # not piped to grep -q, which closes the pipe at the match (SIGPIPE, pipefail)
+[[ $help == *"Revision: 0331f7e"* ]] || die "ProSE is not revision 0331f7e"
 
 # the inputs against the repository's lists
 (cd "$W/mzml" && grep -E ' \*?(\./)?hfx_A2\.mzML$' "$REPO/datasets/mzml.sha256" | sed 's#  .*#  hfx_A2.mzML#' | sha256sum -c --strict -) \
