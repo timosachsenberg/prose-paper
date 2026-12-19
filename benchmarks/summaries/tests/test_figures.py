@@ -1405,6 +1405,33 @@ class FiguresTest(unittest.TestCase):
                 plt.close(fig)
 
     @needs_matplotlib
+    def test_scaling_thread_labels_do_not_overlap(self):
+        """FigS7 with points up to 192 threads: the largest count is labelled, 128 next to it is a tick without a label
+        (their labels overlapped, 2026-12-19), and so is 64 next to 128; up to 64 every power of 2 has its label."""
+        plt = self.pyplot()
+        for counts, labels in (((1, 2, 4, 8, 16, 32, 64, 96, 128, 192), "1 2 4 8 16 32 64 192"),
+                               ((1, 2, 4, 8, 16, 32, 64, 128), "1 2 4 8 16 32 128"),
+                               ((1, 2, 4, 8, 16, 32, 64), "1 2 4 8 16 32 64")):
+            folder = os.path.join(self.tmp, f"scaling_labels_{counts[-1]}")
+            copy_tables(folder)
+            with open(os.path.join(folder, "O17_scaling.tsv"), "w", encoding="utf-8", newline="") as f:
+                f.write("engine\tmachine\tthreads\tstate\twall_med_s\twall_lower_bound_s\trss_med_gib\tspeedup\t"
+                        "speedup_rel\n")
+                for e in ("prose", "sage", "msfragger"):
+                    for n in counts:
+                        f.write(f"{e}\tS\t{n}\tok\t{100 / n ** 0.5:.2f}\tNA\t4\t{n ** 0.5:.3f}\tNA\n")
+            fig, _ = figures.fig_scaling(plt, figures.Tables(folder))
+            try:
+                fig.canvas.draw()
+                for ax in fig.axes[:3]:
+                    ticks = [t for t in ax.xaxis.get_major_ticks() if t.label1.get_text()]
+                    self.assertEqual(" ".join(t.label1.get_text() for t in ticks), labels)
+                    boxes = [t.label1.get_window_extent() for t in ticks]
+                    self.assertTrue(all(a.x1 < b.x0 for a, b in zip(boxes, boxes[1:])))
+            finally:
+                plt.close(fig)
+
+    @needs_matplotlib
     def test_scaling_squares_only_on_the_same_machine(self):
         """FigS7: the main benchmark's square is drawn only when the scaling ran on the machine of Fig 3 (O18: the
         role-scaling node, else the only node, has the engine node's CPUs, CPU model, RAM and hypervisor;

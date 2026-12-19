@@ -2953,7 +2953,8 @@ def fig_scaling(plt, tabs):
     paper build draws no squares; the trial (one node) does. index.tsv: the facts of the scaling machine and
     main_run_squares. A count
     outside the grid gets a tick of its own (a row without a count: 16, or the largest grid point below 16). x ticks
-    at every grid point, labelled at the powers of 2 and the largest grid point (minor ticks elsewhere). over_limit
+    at every grid point, labelled at the largest grid point and at the powers of 2 that leave room for its label
+    (128 does not next to 192); minor ticks elsewhere. over_limit
     points are triangles at their lower bound, points without a value an x at the axis base. "threads" under every
     panel. 7.0 x SCALING_HEIGHT in."""
     from matplotlib import ticker
@@ -3041,7 +3042,8 @@ def fig_scaling(plt, tabs):
         sa.plot(grid, grid, ls=dashed, zorder=1, **IDEAL)
     counts = sorted(set(grid) | reference_ns) or [1]
     largest = grid[-1] if grid else counts[-1]
-    majors = [n for n in counts if n > 0 and (math.log2(n).is_integer() or n == largest)]
+    room = 2.5 if largest >= 100 else 1.75  # the factor below the largest count from which a label fits beside its label
+    majors = [n for n in counts if n == largest or (n > 0 and math.log2(n).is_integer() and largest / n >= room)]
     minors = [n for n in counts if n not in majors]
     band = bool(grid) and grid[0] <= 16 <= counts[-1]
     for _, a in panels:
