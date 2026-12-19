@@ -5,9 +5,9 @@
 -- Detecting CXX compile features
 -- Detecting CXX compile features - done
 -- Building OpenMS 3.7.0
---   - Repository revision 3c26b9c
+--   - Repository revision 0331f7e
 --   - Repository branch HEAD
---   - Repository last change date 2026-12-17 23:04:31 +0100
+--   - Repository last change date 2026-12-19 07:30:41 +0100
 --   [CMake is tracking Git commits and branching ('-D GIT_TRACKING=On')]
 -- Dependency provider: system packages and CMAKE_PREFIX_PATH (the CMake presets, see 'cmake --list-presets', build the dependency set CI tests with vcpkg)
 -- OpenMP support requested: ON
@@ -289,14 +289,14 @@ Call Stack (most recent call first):
 -- FragmentIndex: peptides sorted with ips4o
 -- Adding library OpenMS_CLI
 -- Adding library OpenMS_CLI - SUCCESS
--- TOPP tool registry: 139 tools -> <BLD>/share/OpenMS/TOOLS/OpenMS.tsv
+-- TOPP tool registry: 141 tools -> <BLD>/share/OpenMS/TOOLS/OpenMS.tsv
 -- Searching for third party tools...
 -- Documentation is built (-D ENABLE_DOCS=On).
 -- Doxygen not found. Disabling all documentation targets!
 -- Note that no documentation will be installed alongside OpenMS.
 -- Build C++ tutorials: ON (-DBUILD_EXAMPLES=ON/OFF);
 --  --> Tutorials in '<SRC>/doc/code_examples' will be built!
--- THIRD-PARTY-NOTICES.txt: 24 license, copyright and notice files
+-- THIRD-PARTY-NOTICES.txt: 25 license, copyright and notice files
 --
 -- -----------------------------------------------------------------
 --

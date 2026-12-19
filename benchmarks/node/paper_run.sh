@@ -24,7 +24,7 @@ C=${PAPER_RUN_COPY:-$(dirname "$REPO")}                  # <copy>
 L=$C/paper_run${DRY:+_dry}
 UNIT=prose-paper-run
 MINFREE_GB=${MINFREE_GB:-40}
-P_REVISION=3c26b9c   # P (DATASETS.md section 4.1): ProSE, FileConverter and EntrapmentEvaluator must print it
+P_REVISION=0331f7e   # P (DATASETS.md section 4.1): ProSE, FileConverter and EntrapmentEvaluator must print it
 now() { date -u +%FT%TZ; }
 
 case ${1:-} in

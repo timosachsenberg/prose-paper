@@ -60,9 +60,9 @@ PAPER = {
     "failed_memory_expected": (("sage", "pxd058436_classII"), ("sage", "pxd019643_classII")),
     # C13: (tool, regular expression on the command of versions.txt, required text) (DS:729, 1001; B:346-357)
     "versions": (
-        ("ProSE", r"(^|/)ProSE(\s|$)", "Revision: 3c26b9c"),
-        ("FileConverter", r"(^|/)FileConverter(\s|$)", "Revision: 3c26b9c"),
-        ("EntrapmentEvaluator", r"(^|/)EntrapmentEvaluator(\s|$)", "Revision: 3c26b9c"),
+        ("ProSE", r"(^|/)ProSE(\s|$)", "Revision: 0331f7e"),
+        ("FileConverter", r"(^|/)FileConverter(\s|$)", "Revision: 0331f7e"),
+        ("EntrapmentEvaluator", r"(^|/)EntrapmentEvaluator(\s|$)", "Revision: 0331f7e"),
         ("Sage", r"(^|/)sage(\s|$)", "sage 0.14.6"),  # the v0.14.7 binary reports 0.14.6 (DS:729)
         ("MSFragger", r"MSFragger[^/\s]*\.jar", "MSFragger-4.4.1"),
         ("Percolator", r"(^|/)percolator(\s|$)", "Percolator version 3.09"),
@@ -984,7 +984,7 @@ def _versions(ctx, label, entries, rules, need_msbooster):
 
 
 def c13_versions(ctx, exp, state):
-    """C13: W/versions.txt and S/versions.txt (B:357): ProSE, FileConverter and EntrapmentEvaluator 'Revision: 3c26b9c'
+    """C13: W/versions.txt and S/versions.txt (B:357): ProSE, FileConverter and EntrapmentEvaluator 'Revision: 0331f7e'
     (the paper build P), 'sage 0.14.6' (DS:729), 'MSFragger-4.4.1', 'Percolator version 3.09'; MSBooster when the
     msbooster arm ran (O21). A missing file: WARN(s); a missing or other version: FAIL."""
     need = "msbooster" in ctx.tags

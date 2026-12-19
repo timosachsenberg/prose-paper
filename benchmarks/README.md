@@ -13,9 +13,9 @@ sections 4.2 to 4.5. Status: 2026-11-18.
   `scaling`) and stops if it is not in force. By hand:
   `systemd-run --user --scope -p MemoryMax=1G -p MemorySwapMax=0 -- sh -c 'cat /sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/memory.max'`
   must print 1073741824.
-- An OpenMS build of the frozen commit P, OpenMS develop `3c26b9c203` (frozen 2026-12-17; DATASETS.md, section 4.1;
-  until then P was `6f3484e52a`, tag `prose-benchmark-2026-12-15b`, earlier on 2026-12-15 `3d71b4ff96`, tag `prose-benchmark-2026-12-15`, before it `eaf9175bc7`, tag `prose-benchmark-2026-11-26`, and before 2026-11-26 `b2d252b442`), tagged
-  `prose-benchmark-2026-12-17` (`git clone --branch prose-benchmark-2026-12-17 https://github.com/OpenMS/OpenMS`), with
+- An OpenMS build of the frozen commit P, OpenMS develop `0331f7eff4` (frozen 2026-12-19; DATASETS.md, section 4.1;
+  until then P was `3c26b9c203`, tag `prose-benchmark-2026-12-17`, until 2026-12-17 `6f3484e52a`, tag `prose-benchmark-2026-12-15b`, earlier on 2026-12-15 `3d71b4ff96`, tag `prose-benchmark-2026-12-15`, before it `eaf9175bc7`, tag `prose-benchmark-2026-11-26`, and before 2026-11-26 `b2d252b442`), tagged
+  `prose-benchmark-2026-12-19` (`git clone --branch prose-benchmark-2026-12-19 https://github.com/OpenMS/OpenMS`), with
   `WITH_THERMO_RAW` (and a .NET 8 runtime) and `WITH_OPENTIMS`: `ProSE`, `FileConverter`, `EntrapmentEvaluator`.
   The `count` stage computes the PSM- and peptide-level q-values itself, the same way for all three engines, from
   each engine's final score (DATASETS.md, section 4.2), so it needs no q-values from the engines. ProSE's own
@@ -43,7 +43,7 @@ On a benchmark node, [`node/`](node/README.md) does this set-up:
 ## Before the first run
 
 1. **Check the parameter files** against your build: the files in the repository were written with P
-   (`3c26b9c203`, 2026-12-17; DATASETS.md section 4.1; before, with the first frozen build of 2026-11-11, the four
+   (`0331f7eff4`, 2026-12-19; DATASETS.md section 4.1; before, with the first frozen build of 2026-11-11, the four
    immunopeptidomics files changed in three values on 2026-11-13). A build without the parameter
    `Search:rescoring:classic_training` (e.g. `b2d252b442`) fails the comparison. Writing them again
    with your build must give the same values:
