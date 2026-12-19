@@ -141,7 +141,7 @@ $B batch  --engine $e                       # batch arm
 On the node of the thread scaling:
 
 ```bash
-$B scaling --engine $e                      # hfx_A2, 192 threads down to 1, pinned, 24 h limit per run
+$B scaling --engine $e                      # hfx_A2, --grid 256,...,1 (section 4.3), pinned, 24 h limit per run
 ```
 
 At the end:

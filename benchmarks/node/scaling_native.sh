@@ -5,26 +5,30 @@
 # their SHA256 in the record). Decided 2026-12-12 (DATASETS.md section 5). Unattended: `start` runs everything in a
 # user systemd unit, which an SSH disconnect does not stop (the user needs Linger=yes).
 #
-# usage: scaling_native.sh <root> start|run|status|record [--mem-gb N] [--grid 64,32,16,8,4,2,1]
+# usage: scaling_native.sh <root> start|run|status|record [--mem-gb N]
+#                          [--grid 256,192,128,96,64,32,16,8,4,2,1]
 #                          [--engines prose,sage,msfragger]
 #   <root>   a folder of its own (a work folder of another run is refused); holds prose-paper/ (the repository),
-#            tools/ (env.sh, sage-v0.14.7/, msfragger/, percolator-3.09/, openms-0331f7eff4/, syslib_node/) and
+#            tools/ (env.sh, sage-v0.14.7/, msfragger/, percolator-3.09/, openms-0331f7eff4/, syslib_node/, and java/,
+#            a copy of OpenJDK, where the node has no Java) and
 #            work/ (mzml/hfx_A2.mzML, db/hye_td.fasta); the record goes to
 #            <root>/scaling_run/ (log, progress.log, machine.txt, done/), the results to <root>/work (out/, timings.tsv,
 #            coverage.tsv, versions.txt, commands.log)
 #   start    starts `run` as the user unit prose-scaling (again after a stop: the engines with a done marker are skipped)
-#   run      the checks, then bench.py versions and bench.py scaling per engine (in the foreground)
+#   run      the checks, then bench.py versions and bench.py scaling per engine (in the foreground; on a node without
+#            Linger: setsid nohup scaling_native.sh <root> run, if user scopes work there after the logout)
 #   status   the unit's state and the end of progress.log
 #   record   writes the machine record again (scaling_run/machine_record.txt), in the form of prepare_node.sh's
 #            machine.txt (summarize.py --machine)
-# The grid's highest thread count n needs CPUs 0..n-1 to be n different physical cores (bench.py pins them so).
+# bench.py pins n threads to CPUs 0..n-1. They must be n different physical cores; only above the number of cores of the
+# node may they hold SMT siblings, and then they must cover every core. machine.txt says which counts share cores.
 set -Eeuo pipefail
 
 die() { echo "scaling_native.sh: $*" >&2; exit 1; }
 [ $# -ge 2 ] || die "usage: scaling_native.sh <root> start|run|status|record [--mem-gb N] [--grid ...] [--engines ...]"
 R=$(cd "$1" && pwd) || die "no folder $1"
 CMD=$2; shift 2
-MEM_GB=200 GRID=64,32,16,8,4,2,1 ENGINES=prose,sage,msfragger
+MEM_GB=200 GRID=256,192,128,96,64,32,16,8,4,2,1 ENGINES=prose,sage,msfragger
 while [ $# -gt 0 ]; do
   case $1 in
     --mem-gb) MEM_GB=$2; shift 2 ;;
@@ -105,19 +109,26 @@ unset MSBOOSTER_JAR DIANN   # not part of the thread scaling
 source "$NATIVE/env_native.sh"
 export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$LIBS"
 export PATH="$NATIVE/dotnet:$PATH"
+[ ! -x "$T/java/bin/java" ] || export PATH="$T/java/bin:$PATH"
 
 # ---------------------------------------------------------------- the checks, recorded in machine.txt
 M=$L/machine.txt
 write_record "$M"
 cat "$M"
 
-# the highest thread count: CPUs 0..n-1 are n different cores, and taskset gets all of them in a scope of this user
-n=$(tr ',' '\n' <<< "$GRID" | sort -n | tail -1)
-cores=$(lscpu -p=CPU,CORE,SOCKET | grep -v '^#' | awk -F, -v n="$n" '$1 < n {print $3 "/" $2}' | sort -u | wc -l)
-[ "$cores" -eq "$n" ] || die "CPUs 0-$((n - 1)) are $cores different cores, not $n (SMT siblings among them?)"
+# every thread count: CPUs 0..n-1 are n different cores, or all cores of the node where n is larger than their number;
+# taskset gets the CPUs of the highest count in a scope of this user
+cores_of() { lscpu -p=CPU,CORE,SOCKET | grep -v '^#' | awk -F, -v n="$1" '$1 < n {print $3 "/" $2}' | sort -u | wc -l; }
+all_cores=$(cores_of 1000000) smt=
+for n in $(tr ',' '\n' <<< "$GRID" | sort -n); do
+  [ "$n" -le "$(nproc --all)" ] || die "$n threads, but the node has $(nproc --all) CPUs"
+  want=$((n < all_cores ? n : all_cores)) cores=$(cores_of "$n")
+  [ "$cores" -eq "$want" ] || die "CPUs 0-$((n - 1)) are $cores different cores, not $want (SMT siblings among them?)"
+  [ "$n" -le "$all_cores" ] || smt="$smt $n"
+done
 got=$(systemd-run --user --scope -q taskset -c "0-$((n - 1))" grep Cpus_allowed_list /proc/self/status | awk '{print $2}')
 [ "$got" = "0-$((n - 1))" ] || die "taskset gets CPUs $got in a scope of this user, not 0-$((n - 1))"
-echo "CPUs 0-$((n - 1)): $n different cores, all of them got by taskset in a user scope" >> "$M"
+echo "CPUs 0-$((n - 1)): $cores different cores of $all_cores, all of them got by taskset in a user scope; thread counts that share cores (SMT):${smt:- none}" >> "$M"
 
 # P: every library found, libOpenMS from the native copy, the frozen revision
 for t in ProSE FileConverter EntrapmentEvaluator; do
