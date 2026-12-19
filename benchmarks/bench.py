@@ -754,6 +754,7 @@ def pooled_pin(out):
     return os.path.join(out, "pooled")
 
 
+PERCOLATOR_MAX_THREADS = 128  # Percolator 3.09 refuses more ("requires an integer between 1 and 128")
 PIN_NAME = {"prose": "{id}.pin.tsv", "sage": "{id}.sage.pin", "msfragger": "{id}.pin"}  # Percolator input per engine
 RESCORED = re.compile(r"percolator_s\d+|msbooster")  # the tags of the rescoring arms: results in <id>.psms.tsv
 
@@ -811,17 +812,23 @@ def rescoring_invocations(args, engine, r, files, db, out, threads):
                                                     os.path.join(src, "fragger.params"), out,
                                                     threads), {}))
         pin = boosted
-        cmds.append(("rescoring", [args.percolator, "--num-threads", str(threads), "--no-terminate",
+        cmds.append(("rescoring", [args.percolator, "--num-threads", percolator_threads(threads), "--no-terminate",
                                    "--post-processing-tdc", "--protein-decoy-pattern", c["decoy_prefix"],
                                    "--results-psms", prefix + ".psms.tsv", "--decoy-results-psms", prefix + ".decoy_psms.tsv",
                                    "--results-peptides", prefix + ".peptides.tsv",
                                    "--decoy-results-peptides", prefix + ".decoy_peptides.tsv", pin], {}))
     else:
-        cmds.append(("rescoring", [args.percolator, "--num-threads", str(threads), "-Y", "-U",
+        cmds.append(("rescoring", [args.percolator, "--num-threads", percolator_threads(threads), "-Y", "-U",
                                    "--seed", str(args.rescore_external), "--protein-decoy-pattern", c["decoy_prefix"],
                                    "--results-psms", prefix + ".psms.tsv", "--decoy-results-psms", prefix + ".decoy_psms.tsv",
                                    pin], {}))
     return cmds
+
+
+def percolator_threads(threads):
+    """Percolator's --num-threads: the thread count of the search, at most the 128 that Percolator accepts. Only the
+    thread scaling goes above it (192 threads: the search with 192, Percolator with 128, pinned to the same CPUs)."""
+    return str(min(threads, PERCOLATOR_MAX_THREADS))
 
 
 def msbooster_command(args, files, pin, fragger, out, threads):
@@ -1029,7 +1036,7 @@ def invocations(args, engine, r, files, db, out, threads, pooled=False, plain=Fa
         # FragPipe's Percolator options, without --only-psms: Percolator's own peptide tables are kept for comparison;
         # the count computes both levels from the scores of the PSM tables (q_values)
         for p in pins:
-            cmds.append(("rescoring", [args.percolator, "--num-threads", str(threads), "--no-terminate",
+            cmds.append(("rescoring", [args.percolator, "--num-threads", percolator_threads(threads), "--no-terminate",
                                        "--post-processing-tdc", "--protein-decoy-pattern", c["decoy_prefix"],
                                        "--results-psms", p + ".psms.tsv", "--decoy-results-psms", p + ".decoy_psms.tsv",
                                        "--results-peptides", p + ".peptides.tsv",
