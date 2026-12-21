@@ -16,6 +16,8 @@ in percentage points, for each engine, and again without each dataset in turn. V
 at most 3 points; (b) otherwise, both gaps at most 3 points without one dataset (the one with the smallest larger gap);
 (c) otherwise. The sentence calls the tuning runs and datasets the runs used to develop ProSE and the development
 datasets (DATASETS.md 4.6, amendment of 2026-11-28); the code, the printout and the figure data keep "tuning".
+Since 2026-12-21 the paper does not use the sentence: its main numbers count every run, and the comparison of the two
+sides is in the supplement (same amendment).
 """
 import argparse
 import csv

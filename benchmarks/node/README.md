@@ -306,8 +306,8 @@ login shell and run `bash paper_run.sh start` again.
      MSBooster (`search --msbooster --pin-from per_file`; `versions` first, so that `versions.txt` names MSBooster
      and DIA-NN);
 6. Items 10 and 11: `collect`, `overtuning.py` at both levels (output in `<copy>/paper_run/overtuning_*.txt`), then
-   `summarize.py --no-figures` into `<copy>/paper_run/summary/` and once more with `--strict` into
-   `summary_strict/`, whose FAILs name what the final build still lacks. These steps have new labels since step 5
+   `summarize.py --no-figures` into `<copy>/paper_run/summary/` (every run counts) and once more with
+   `--runs-counted comparison --strict` into `summary_strict/` (`../summaries/README.md`, "Which runs count"), whose FAILs name what the final build still lacks. These steps have new labels since step 5
    was added (`collect_all`, `final_*`), so a run that ended before step 5 existed does them again after it.
 
 A step is done when it ended with exit 0, or with exit 1 after engine failures that the driver recorded (for example

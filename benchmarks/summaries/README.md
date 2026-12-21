@@ -19,7 +19,7 @@ What it does:
   - the run table `benchmarks/runs.tsv` and the parameter files.
 - Checks those inputs against the fixed design in `design.py`. An input that breaks the design stops the run with
   exit 2, and the message names the file, line, column, value and allowed set.
-- Builds the outputs O1-O26, and O27 and O28 beyond the SPEC's list, in four modules:
+- Builds the outputs O1-O26, and O0, O27, O28 and O29 beyond the SPEC's list, in four modules:
   - `ids.py`: identifications;
   - `fdp.py`: entrapment FDP;
   - `timing.py`: speed and memory;
@@ -39,7 +39,7 @@ imports matplotlib, and it does so lazily. Without matplotlib the tables are sti
 | `../summarize.py` | entry point: CLI, build order, `numbers.tsv/.tex`, `provenance.tsv`, `--test` |
 | `design.py` | fixed design: groups → kind/class/grade/instrument/order, arms and engines, batch order, reference map, display names |
 | `tables.py` | loaders and validation, the shared context `Ctx`, comparison sets, timing attempts, statistics helpers, atomic writes, SHA256 |
-| `ids.py` | O1, O2, O3, O4-O7 glue, O8, O9, O9b, O10 counts part, O14, O23, O24, O25, O27 |
+| `ids.py` | O0, O1, O2, O3, O4-O7 glue, O8, O9, O9b, O10 counts part, O14, O23, O24, O25, O27, O29 |
 | `fdp.py` | O11, O12, O13, O26, O28, and the FDP of any search as O11 computes it (`fdp_as_o11`, `run_of`, `search_fdp`) |
 | `timing.py` | O10 time part, O15, O15b, O16, O17, O18 |
 | `calib.py` | O19 (with the MSFragger/ProSE/Sage log parsers), O20, O21 |
@@ -56,6 +56,25 @@ Module contract:
 4. `figures.draw` runs last, unless `--no-figures` is given.
 
 Modules share data only through `ctx.shared` and the functions of `fdp.py`.
+
+## Which runs count
+
+Since 2026-12-21 (owner; DATASETS.md 4.6, amendment) the paper's main numbers count every run. `--runs-counted` sets the
+rule of a build:
+
+| Value | Runs in the summaries | Tryptic datasets | Used for |
+|---|---|---|---|
+| `all` (default) | every run | one set of 17 (scope `all`, keys `ids.all.*`, `three.all.*`, `percolator.all.*`, `fdp.matched.all.*`, `arm.*.all.*`) | the main text, its tables and all figures |
+| `comparison` | without the 13 decision runs | the development side (scope `tuning`, 7) and the held-out side (scope `heldout`, 9 with a run, also per grade) | Table S3 and Methods S1 |
+
+- `comparison` is the only rule the package had before, and its tables, numbers and figures are unchanged. It alone writes
+  O4-O7, O27 and O29 and runs C6 and C25.
+- The rest of this README was written for `comparison`. With `all`, read "decision runs left out" as "every run counts";
+  the figures have no development, held-out or grade marks, and FigS2 takes its leads from O2 (one mean line).
+- `O00_counting` names the rule and the runs per role. The figures read the rule from it; without the table it is
+  `comparison`.
+- The column `role` keeps the role of `runs.tsv` in both builds.
+- The two builds need separate `--out` folders.
 
 ## How to run it
 
@@ -76,6 +95,7 @@ python3 -B benchmarks/summarize.py --work W --out OUT \
   Both trials ran at 64.
 - `--machine LABEL=PATH` (repeatable): the `node_prep/machine.txt` of each node, for O18. A path that does not exist
   stops the run (exit 2). No machine file for W, or for a separate S, gives a WARN(s) O18.
+- `--runs-counted all|comparison`: which runs the summaries count (above). The default is `all`.
 - `--listing F`: an `ls -l` listing of W, for check C18 on copies, whose mtimes are the copy time.
 - `--strict`: final-run mode, which turns the WARNs marked (s) below into FAILs.
 - `--level psm|peptide|both`: which levels to build.
@@ -232,6 +252,8 @@ Section 4.6, over-tuning check (DS:854-913)
 | `O04_overtuning_<level>_runs`, `_datasets`, `_sides` | O4 OT's run ratios, dataset values and L_T/L_H, through `overtuning.py`; O7 is the peptide level |
 | `O06_overtuning_<level>_loo` | O6 the leave-one-out table |
 | `sentence_overtuning_*.txt` | the over-tuning sentence (version a/b/c of OT) |
+| `O00_counting` | O0 (2026-12-21) the rule of the build (`--runs-counted`): the runs per role and whether they count |
+| `O29_development_heldout` | O29 (2026-12-21; only with `--runs-counted comparison`) the development and the held-out tryptic datasets side by side, for Table S3: the mean leads with their range over the datasets, the difference in points and the p-value of an exact two-sided permutation test over the dataset log ratios; the entrapment FDP per engine (fraction, mean and range over the runs) |
 | `O27_decision_sensitivity` | O27 the sensitivity value of the decision runs: for each of 10 fixed main-text leads (`ids.heldout.psm.{msfragger,sage}.{lead,rw_lead,sum_lead}`, `ids.immuno.{pxd058436,pxd019643}_classi.peptide.{msfragger,sage}.lead`), the lead, the same lead with every decision unit counted whose two counts are > 0 (a pooled sample as one unit), the signed change in points, the units added and a status (a component with an NA lead is not in the max); the header gives Z = max \|change\| (`decision.lead_change_pp`), its component and the direction, or "could not be computed"; electron-based decision runs enter none (DATASETS.md 4.6, amendment of 2026-11-28). Only with `--design paper`, under `--only ids` |
 
 O22, the required statements, is text only. The package supplies the inputs for it:
@@ -829,10 +851,10 @@ PASS|WARN|FAIL|INFO <id> <message>
 | C13 | `versions.txt` of W (and S): ProSE/EE/FileConverter revision, Sage, MSFragger and Percolator versions |
 | C14 | `mzml_counts.tsv` has every run; the MS2 spectra of the tuned runs sum to 1,509,392 (DS:16) |
 | C15 | groups, the tuning/held-out lists, decision runs and runs per dataset agree with `design.py`, OT and DS |
-| C16 | comparison sets: R3 ⊆ R(pair); no decision unit in R, R3, F, T, T3 or B3 |
+| C16 | comparison sets: R3 ⊆ R(pair); with `--runs-counted comparison` no decision unit in R, R3, F, T, T3 or B3 |
 | C17 | timing and batch/scaling coverage rows use the unit's or group's td database |
 | C18 | input ages: whether each kept over-tuning file is older than counts.tsv, as INFO (the WARN is C6c's); `--listing` is used on copies |
-| C19 | every identification-ratio key allowed in the main text comes from held-out data: `ids.*`, `three.*`, `cal.*`, `percolator.*`, `prediction.*`, the O13 leads `fdp.matched.*` and the declared-arm leads `arm.*`; of the `decision.*` keys (O27) only `decision.lead_change_pp` and `decision.lead_change_direction` may be allowed in the main text, any other with yes (the default included) is a FAIL |
+| C19 | every identification-ratio key allowed in the main text comes from every run (`--runs-counted all`) or from held-out data (`comparison`): `ids.*`, `three.*`, `cal.*`, `percolator.*`, `prediction.*`, the O13 leads `fdp.matched.*` and the declared-arm leads `arm.*`; of the `decision.*` keys (O27) only `decision.lead_change_pp` and `decision.lead_change_direction` may be allowed in the main text, any other with yes (the default included) is a FAIL |
 | C20 | every held-out row carries a grade, every tuning row `-` |
 | C21 | the reference map: every immuno sample has its expected published tools |
 | C22 | `POOLED_ARRANGEMENT` is equal in the four immuno parameter files (and, with O9b, equals 11b's choice) |
@@ -956,6 +978,8 @@ Decisions made while building the package:
   - `O28_qvalue_calibration`: the q-value calibration of the entrapment FDP (2026-12-14; DATASETS.md section 5).
     SPEC lists no O28, its key families have no `fdp.qcal.*` (FDP values, not identification ratios, so C19 does not
     apply), and its figure index no FigS15; SPEC.md is not edited.
+  - `O00_counting` and `O29_development_heldout` (2026-12-21; "Which runs count" above). SPEC knows only the rule
+    `comparison`: it has no `--runs-counted`, no scope `all` and no source_side `all`; SPEC.md is not edited.
 - The sensitivity value of the decision runs (2026-11-28; DATASETS.md 4.6, amendment, and section 5, decisions of
   2026-11-28). It deviates from SPEC in these points; SPEC.md is not edited:
   - SPEC lists the outputs O1-O26 and no O27, and its key families (SPEC:844) have no `decision.*`.

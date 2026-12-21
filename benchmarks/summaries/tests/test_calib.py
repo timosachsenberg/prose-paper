@@ -49,7 +49,7 @@ def options(**kw):
              timings=fx("timings_fx.tsv"), versions=None, params_dir=fx("params_fx"), references=None,
              mzml_counts=None)
     o.update(kw)
-    return T.Options(**o)
+    return T.Options(**{"counted": "comparison", **o})
 
 
 def concat(base, extra, dst):
@@ -1245,7 +1245,7 @@ class TestEmpty(TempDir):
         self.check_not_built(ctx)
 
     def test_smoke(self):
-        ctx = T.load(T.Options(runs=fx("runs_smoke_fx.tsv"), design="none", counts=fx("counts_smoke_fx.tsv"),
+        ctx = T.load(T.Options(counted="comparison", runs=fx("runs_smoke_fx.tsv"), design="none", counts=fx("counts_smoke_fx.tsv"),
                                coverage=fx("coverage_smoke_fx.tsv"), timings=fx("timings_smoke_fx.tsv"),
                                references=None, mzml_counts=None, params_dir=fx("params_fx")))
         calib.build(ctx)

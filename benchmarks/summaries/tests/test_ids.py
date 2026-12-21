@@ -29,7 +29,7 @@ def make_ctx(**kw):
              timings=fx("timings_fx.tsv"), versions=None, params_dir=fx("params_fx"), references=None,
              mzml_counts=None)
     o.update(kw)
-    return T.load(T.Options(**o))
+    return T.load(T.Options(**{"counted": "comparison", **o}))
 
 
 def built(**kw):
@@ -107,7 +107,7 @@ class TempDir(Quiet):
 
 class FakeUnit:
     def __init__(self, name):
-        self.name, self.is_decision = name, False
+        self.name, self.left_out = name, False
 
 
 _BASE = None

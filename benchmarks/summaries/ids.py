@@ -34,6 +34,7 @@ Data taken from other modules
 """
 import contextlib
 import io
+import itertools
 import math
 import os
 import re
@@ -56,20 +57,94 @@ FDP_MARGIN = 0.001  # O9b: 0.1 percentage points as a fraction (DS:629)
 
 
 # ================================================================ entry point
+# ================================================================ O29 development against held-out datasets
+O29_COLUMNS = ["measure", "level", "comparator", "n_datasets_development", "n_runs_development", "development",
+               "min_development", "max_development", "n_datasets_heldout", "n_runs_heldout", "heldout", "min_heldout",
+               "max_heldout", "difference", "p_value"]
+
+
+def permutation_p(a, b):
+    """Exact two-sided permutation test of the difference of the means of a and b: the share of all splits of the
+    pooled values into groups of these sizes whose absolute difference is at least the observed one (1e-12 for the
+    rounding of the sums). Missing('empty') when a side has no value."""
+    if not a or not b:
+        return T.Missing("empty")
+    pooled, total = list(a) + list(b), math.fsum(list(a) + list(b))
+    observed = abs(math.fsum(a) / len(a) - math.fsum(b) / len(b))
+    n = k = 0
+    for c in itertools.combinations(pooled, len(a)):
+        s = math.fsum(c)
+        n += 1
+        k += abs(s / len(a) - (total - s) / len(b)) >= observed - 1e-12
+    return k / n
+
+
+def write_o29(ctx):
+    """O29 (DATASETS.md 4.6, amendment of 2026-12-21; not in the SPEC): the development and the held-out tryptic
+    datasets next to each other, without the decision runs (Table S3 and Methods S1 of the paper).
+    - lead: the mean lead of O2 per side in percent, with the lowest and the highest dataset lead; difference =
+      development - held-out in points; p_value = permutation_p over the logarithms of the dataset ratios.
+    - fdp: per engine the entrapment FDP (fraction) of the shuffled design, the mean of the run means over the
+      realisations every engine counted (O11), with the lowest and the highest run mean; no test."""
+    rows = []
+    for level in ctx.levels:
+        for pair in design.PAIRS:
+            row = {"measure": "lead", "level": level, "comparator": pair[1]}
+            data, logs, leads = _pair_data(ctx, pair, level), {}, {}
+            for scope, name in (("tuning", "development"), ("heldout", "heldout")):
+                s = data["scopes"][scope]
+                values = [data["groups"][g]["gmean"] for g in _scope_groups(ctx, scope) if data["groups"][g]["used"]]
+                logs[name] = [math.log(v) for v in values]
+                leads[name] = T.lead(s["equal_weight"])
+                row.update({f"n_datasets_{name}": s["n_datasets"], f"n_runs_{name}": s["n_runs"], name: leads[name],
+                            f"min_{name}": T.lead(min(values)) if values else T.Missing("empty"),
+                            f"max_{name}": T.lead(max(values)) if values else T.Missing("empty")})
+            both = not any(T.is_missing(v) for v in leads.values())
+            row["difference"] = leads["development"] - leads["heldout"] if both else T.Missing("empty")
+            row["p_value"] = permutation_p(logs["development"], logs["heldout"])
+            rows.append(row)
+        for e in ENGINES:
+            row = {"measure": "fdp", "level": level, "comparator": e, "p_value": T.Missing("not_tested")}
+            means = {}
+            for scope, name in (("tuning", "development"), ("heldout", "heldout")):
+                got = OrderedDict()
+                for g in _scope_groups(ctx, scope):
+                    runs = [fdp.run_of(ctx, e, u, level, FDP_DESIGN) for u in _units_of(ctx, g) if e in u.expected]
+                    values = [r.run_mean for r in runs if r.in_f]
+                    if values:
+                        got[g] = values
+                values = [v for vs in got.values() for v in vs]
+                means[name] = T.fmean(values)
+                row.update({f"n_datasets_{name}": len(got), f"n_runs_{name}": len(values), name: means[name],
+                            f"min_{name}": min(values) if values else T.Missing("empty"),
+                            f"max_{name}": max(values) if values else T.Missing("empty")})
+            both = not any(T.is_missing(v) for v in means.values())
+            row["difference"] = means["development"] - means["heldout"] if both else T.Missing("empty")
+            rows.append(row)
+    ctx.write_table("O29_development_heldout", O29_COLUMNS, rows,
+                    header_note="without the decision runs; lead: percent, every dataset with equal weight, min and max "
+                                "over the datasets, p_value from an exact two-sided permutation test of the dataset "
+                                "log ratios; fdp: comparator is the engine, fraction, mean, min and max over the runs")
+
+
 def build(ctx):
     """Writes the ids tables, sentences and numbers through ctx (module contract of summarize.py). The --only keywords
     (SPEC 1): ids (O1-O3, and O27 with --design paper), overtuning (O4-O7), electron (O8), immuno (O9), rule11b (O9b),
     lowmem (O10 counts part), coverage (O14), datasets (O23), references (O24), arms (O25). The over-tuning data
     (ctx.shared['overtuning']) are made with --design paper whatever --only says; O4-O7 are written under 'overtuning'
     (SPEC 3.5). The reference file is read (and its strings validated, a stop on violation) whenever it exists."""
+    write_o0(ctx)  # whatever --only says: the figures read the rule from it
     if ctx.want("ids"):
         write_o1(ctx)
         write_o2(ctx)
         write_o3(ctx)
-        if ctx.design_mode == "paper":
+        if ctx.design_mode == "paper" and ctx.counted == "comparison":
             write_o27(ctx)
-    if ctx.design_mode == "paper":
+            write_o29(ctx)
+    if ctx.design_mode == "paper" and ctx.counted == "comparison":
         overtuning(ctx)
+    elif ctx.design_mode == "paper":
+        ctx.check("INFO", "O04", "O4-O7, O27 and O29 skipped: --runs-counted all has no sides (comparison writes them)")
     else:
         ctx.check("INFO", "O04", "over-tuning O4-O7 skipped: --design none (SPEC 1, CLI; OT.load needs the role "
                                  "column, OT:93)")
@@ -151,7 +226,7 @@ def _key_part(name):
 def _reason_terms(u, terms):
     """Why a unit is out of a set whose members are (label, count) terms of different benchmarks, by the rule of
     ctx.reason (SPEC 2.7): 'decision', '<label>:<Missing reason>' or '<label>:zero'; None when in."""
-    if u.is_decision:
+    if u.left_out:
         return "decision"
     for label, v in terms:
         if isinstance(v, T.Missing):
@@ -184,9 +259,9 @@ def _dataset(entries):
     """SPEC O2 step 2, per dataset d with U_d = R & d: G_d = exp(fsum(log r_u)/|U_d|) and S_d = fsum(P)/fsum(C).
     n_units counts the non-decision units; the note names the excluded ones with their reasons."""
     used = [e for e in entries if e["used"]]
-    n_units = sum(1 for e in entries if not e["unit"].is_decision)
+    n_units = sum(1 for e in entries if not e["unit"].left_out)
     excluded = _join(f"{e['unit'].name} {e['reason']}" for e in entries
-                     if not e["used"] and not e["unit"].is_decision)
+                     if not e["used"] and not e["unit"].left_out)
     if n_units == 0:
         note = "decision only" if entries else "no unit"
     elif not used:
@@ -212,10 +287,13 @@ def _scope(datasets):
 
 
 def _scope_groups(ctx, scope):
-    """The datasets of a scope (SPEC O2 "Scopes"): heldout = the 10 held-out tryptic datasets (the headline,
+    """The datasets of a scope (SPEC O2 "Scopes"): all = the 17 tryptic datasets (the headline with
+    --runs-counted all); heldout = the 10 held-out tryptic datasets (the headline,
     DS:624, 894), tuning = the 7, heldout_grade_X = the held-out tryptic datasets of grade X (DS:114; OPEN Q50).
     Only groups of the run table, in design order."""
-    if scope == "tuning":
+    if scope == "all":
+        gs = design.TRYPTIC
+    elif scope == "tuning":
         gs = design.TUNING
     elif scope == "heldout":
         gs = design.HELDOUT
@@ -232,7 +310,7 @@ def _pair_data(ctx, pair, level):
                          for g in _groups_in_order(ctx))
     scopes = OrderedDict()
     if ctx.design_mode == "paper":
-        for scope in ("heldout", "tuning") + GRADE_SCOPES:
+        for scope in ctx.scopes + (GRADE_SCOPES if ctx.counted == "comparison" else ()):
             scopes[scope] = _scope([(g, groups[g]) for g in _scope_groups(ctx, scope)])
     return {"groups": groups, "scopes": scopes}
 
@@ -255,6 +333,15 @@ def _scope_numbers(ctx, prefix, s, output, ref, side, allowed=None):
                source_side=side, main_text_allowed=allowed)
     ctx.number(f"{prefix}.n_runs", s["n_runs"], unit="runs", output=output, protocol_ref=ref, source_side=side,
                main_text_allowed=allowed)
+
+
+# ================================================================ O0 the counting rule
+def write_o0(ctx):
+    """O0 (DATASETS.md 4.6, amendment of 2026-12-21; not in the SPEC): the runs per role (runs.tsv) and whether they
+    count in the summaries of this build (--runs-counted). The figures read the rule from here."""
+    rows = [{"rule": ctx.counted, "role": role, "n_runs": sum(1 for r in ctx.runs if r.role == role),
+             "counted": ctx.counted == "all" or role != "decision"} for role in T.ROLES]
+    ctx.write_table("O00_counting", ["rule", "role", "n_runs", "counted"], rows)
 
 
 # ================================================================ O1 identification counts
@@ -297,7 +384,7 @@ def write_o1(ctx):
         if grp.kind == "immuno":
             continue  # per-sample counts are the unit (DS:625)
         units = _units_of(ctx, g)
-        nondec = [u for u in units if not u.is_decision]
+        nondec = [u for u in units if not u.left_out]
         expected = tuple(e for e in ENGINES if any(e in u.expected for u in units))
         for level in ctx.levels:
             for set_name, engines in (("expected", None), ("prose_msfragger", ("prose", "msfragger")),
@@ -363,7 +450,7 @@ def write_o2(ctx):
         for level in ctx.levels:
             for scope, s in pair_data[(pair, level)]["scopes"].items():
                 _scope_numbers(ctx, f"ids.{scope.lower()}.{level}.{pair[1]}", s, "O2", "DS:624, 894, 997; SPEC O2",
-                               "tuning" if scope == "tuning" else "heldout", "yes" if scope == "heldout" else "no")
+                               "tuning" if scope == "tuning" else "heldout", "yes" if scope == ctx.scopes[0] else "no")
 
 
 # ================================================================ O3 three engines
@@ -406,7 +493,7 @@ def write_o3(ctx):
         if ctx.design_mode != "paper":
             continue
         for pair in THREE_PAIRS:
-            for scope in ("heldout", "tuning"):
+            for scope in ctx.scopes:
                 s = _scope([(g, per_pair[pair][g]) for g in _scope_groups(ctx, scope)])
                 sums.append(_summary_row("_".join(pair), level, scope, s))
                 _scope_numbers(ctx, f"three.{scope}.{level}.{'_'.join(pair)}", s, "O3", "DS:623, 986; SPEC O3",
@@ -765,7 +852,7 @@ def write_o9(ctx, refs):
                                  f"sage:{_why(sage)}" if _why(sage) else "",
                                  f"msfragger:{_why(msf)}" if _why(msf) else "",
                                  f"other arrangement ({other or '?'}): {_why(alt)}" if _why(alt) else "",
-                                 "decision sample (DS:998)" if u.is_decision else ""])
+                                 "decision sample (DS:998)" if u.left_out else ""])
             rows.append(row)
         for g in _groups_in_order(ctx, kinds=("immuno",)):
             grp = ctx.groups[g]
@@ -803,7 +890,8 @@ def write_o9(ctx, refs):
                         + (f" ({m['flag']} FDR)" if m["flag"] else ""))
     ctx.write_table("O09_immuno_samples", cols, rows, header_note="; ".join(note))
     ctx.write_table("O09_immuno_datasets", dcols, dsets,
-                    header_note="gmean over non-decision samples; DN13 class I samples are decision samples (DS:998)")
+                    header_note="gmean over all samples" if ctx.counted == "all" else
+                    "gmean over non-decision samples; DN13 class I samples are decision samples (DS:998)")
 
 
 # ================================================================ O9b task 11b
@@ -934,7 +1022,7 @@ def o10_counts(ctx):
             row["note"] = _join(f"{k}:{row[k].reason}" for k in names if isinstance(row[k], T.Missing))
         out.append(row)
     ctx.shared["O10_counts"] = out
-    use = [r for r in out if r["role"] != "decision"]
+    use = [r for r in out if not ctx.unit(r["sample"]).left_out]
     if not use:
         value = T.Missing("empty")
     elif any(T.is_missing(r["identical"]) for r in use):
@@ -1302,7 +1390,7 @@ def _write_o25_datasets(ctx, tag, bench, what, src, keys):
                 per_group[(e, g, level)] = d
                 run_fdp = []
                 for u in units:
-                    shared = [] if u.is_decision else _shared_stems(ctx, e, u, level, bench)
+                    shared = [] if u.left_out else _shared_stems(ctx, e, u, level, bench)
                     if shared:
                         run_fdp.append((T.fmean([ctx.fdp(e, u, s, level, benchmark=bench) for s in shared]),
                                         T.fmean([ctx.fdp(e, u, s, level) for s in shared])))
@@ -1314,9 +1402,10 @@ def _write_o25_datasets(ctx, tag, bench, what, src, keys):
                              "fdp_main_mean": T.fmean([m for _, m in run_fdp]), "fdp_n_runs": len(run_fdp),
                              "note": d["note"]})
     ctx.write_table(f"O25_arm_{tag}_datasets", cols, rows,
-                    header_note=f"{what} {bench} per dataset ({src}): geometric mean of the per-run ratios arm/main, "
-                                "decision runs excluded (DS:998); FDP: mean of the run means over the shared shuffled "
-                                "(else natural) realisations of the non-decision runs; FDP as a fraction")
+                    header_note=f"{what} {bench} per dataset ({src}): geometric mean of the per-run ratios arm/main, " +
+                                ("" if ctx.counted == "all" else "decision runs excluded (DS:998); ") +
+                                "FDP: mean of the run means over the shared shuffled "
+                                f"(else natural) realisations of the {ctx.non_decision}runs; FDP as a fraction")
     return per_group
 
 
@@ -1332,7 +1421,7 @@ def _write_o25_summary(ctx, tag, bench, what, src, per_group):
         for level in ctx.levels:
             if ctx.design_mode != "paper":
                 continue
-            for scope in ("heldout", "tuning") + GRADE_SCOPES:
+            for scope in ctx.scopes + (GRADE_SCOPES if ctx.counted == "comparison" else ()):
                 s = _scope([(g, per_group.get((e, g, level)) or _dataset([])) for g in _scope_groups(ctx, scope)])
                 rows.append(dict(_summary_row(e, level, scope, s), tag=tag))
                 _scope_numbers(ctx, f"arm.{_key_part(tag)}.{e}.{scope.lower()}.{level}", s, "O25", src,
@@ -1341,7 +1430,8 @@ def _write_o25_summary(ctx, tag, bench, what, src, per_group):
     note = None if ctx.design_mode == "paper" else "scope summaries skipped: --design none (SPEC 1, CLI)"
     ctx.write_table(f"O25_arm_{tag}_summary", cols, rows,
                     header_note=note or f"{what} {bench} across datasets ({src}): 'pair' is the engine; equal weight "
-                                        "over the datasets, run-weighted next to it, decision runs excluded (DS:998); "
+                                        "over the datasets, run-weighted next to it" +
+                                        (", " if ctx.counted == "all" else ", decision runs excluded (DS:998); ") +
                                         "not for the main text")
 
 

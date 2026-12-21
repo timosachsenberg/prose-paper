@@ -201,6 +201,11 @@ DISPLAY_NAME = {
 
 
 # ---------------------------------------------------------------- lookups
+def in_scope(k, scope):
+    """Whether a dataset of kind k is in a scope: all = the 17 tryptic datasets, tuning and heldout = one side."""
+    return k in ("tuning", "heldout") if scope == "all" else k == scope
+
+
 def kind(group):
     """'tuning' | 'heldout' | 'electron' | 'immuno' | 'other' (a group outside design.py, --design none)."""
     if group in TUNING:

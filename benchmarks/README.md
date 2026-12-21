@@ -317,4 +317,5 @@ engines, `msbooster`) and `qgrid`; `collect` wrote `counts_qgrid.tsv`; MSBooster
 (its input is linked into its own folder); the wrong combinations were refused. On the one-protein smoke files
 Percolator without `--no-terminate` stopped on some runs for too few decoys: those searches are `failed`, not counted.
 
-The summaries over `counts.tsv`, `coverage.tsv` and `timings.tsv` are `summarize.py` (`summaries/README.md`).
+The summaries over `counts.tsv`, `coverage.tsv` and `timings.tsv` are `summarize.py` (`summaries/README.md`). Its default counts every run, as
+the paper's main numbers do; `--runs-counted comparison` gives the comparison of the development with the held-out datasets.

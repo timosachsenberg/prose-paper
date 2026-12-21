@@ -30,7 +30,7 @@ def options(**kw):
              timings=fx("timings_fx.tsv"), versions=fx("timing_versions_fx.txt"), params_dir=fx("params_fx"),
              references=None, mzml_counts=None, machines=(("fx", fx("timing_machine_fx.txt")),))
     o.update(kw)
-    return T.Options(**o)
+    return T.Options(**{"counted": "comparison", **o})
 
 
 def build(opts):
@@ -98,7 +98,7 @@ def w_options(w, **kw):
     o = dict(runs=fx("runs_fx.tsv"), work=w, params_dir=fx("params_fx"), references=None, mzml_counts=None,
              versions=fx("timing_versions_fx.txt"), machines=(("fx", fx("timing_machine_fx.txt")),))
     o.update(kw)
-    return T.Options(**o)
+    return T.Options(**{"counted": "comparison", **o})
 
 
 class TempDir(unittest.TestCase):
@@ -824,7 +824,7 @@ class TestO18(BaseBuild):
 # ---------------------------------------------------------------- layouts and --only
 class TestLayouts(unittest.TestCase):
     def test_smoke(self):
-        c = build(T.Options(runs=fx("runs_smoke_fx.tsv"), design="none", counts=fx("counts_smoke_fx.tsv"),
+        c = build(T.Options(counted="comparison", runs=fx("runs_smoke_fx.tsv"), design="none", counts=fx("counts_smoke_fx.tsv"),
                             coverage=fx("coverage_smoke_fx.tsv"), timings=fx("timings_smoke_fx.tsv"),
                             references=None, mzml_counts=None))
         self.assertEqual(len(c.results["O15_time_runs"]), 9)

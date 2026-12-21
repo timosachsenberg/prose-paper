@@ -258,7 +258,7 @@ def build_counts(ctx, cal_runs):
                         rtm = T.Missing("main")
                     else:
                         rtm = T.ratio(acc, ctx.accepted(engine, u, level, benchmark="per_file"))
-                        if is_number(rtm) and not u.is_decision:
+                        if is_number(rtm) and not u.left_out:
                             ratios.setdefault((tag, level), []).append((u, rtm))
                     ran_here = b in run_arms  # an arm without a coverage row on the unit has no FDP set
                     # FDP as O11 (fdp.fdp_as_o11) over the O19 FDP set (module docstring): an arm row over the
@@ -1094,7 +1094,7 @@ def compare_run(ctx, num, den, unit, level):
     cv, cn, cp = side_count(ctx, den, unit, level)
     problem = pp or cp
     ratio = T.Missing(problem) if problem else pv / cv
-    reason = "decision" if unit.is_decision else problem
+    reason = "decision" if unit.left_out else problem
     pf, cf = [], []
     for s in unit.stems_of("shuffled"):
         a = side_fdp(ctx, num, unit, level, s)
@@ -1120,7 +1120,7 @@ def dataset_values(group, results, with_sums):
     used run ratios, Sigma_d = fsum(P)/fsum(C) over the same runs, and the FDP means of the run means over the
     non-decision runs with a shared realisation (OPEN Q13)."""
     us = [(u, r) for u, r in results if u.group == group]
-    nd = [(u, r) for u, r in us if not u.is_decision]
+    nd = [(u, r) for u, r in us if not u.left_out]
     used = [(u, r) for u, r in nd if r["used"]]
     g = T.gmean([r["ratio"] for _, r in used])
     out = OrderedDict([("n_units", len(nd)), ("n_used", len(used)), ("gmean", g), ("lead_pct", T.lead(g))])
@@ -1204,9 +1204,9 @@ def build_percolator(ctx):
                     ("sum_ratio", d["sum_ratio"]), ("sum_lead_pct", d["sum_lead_pct"]),
                     ("fdp_prose_mean", d["fdp_num_mean"]), ("fdp_comparator_mean", d["fdp_den_mean"]),
                     ("fdp_n_runs", d["fdp_n_runs"]), ("note", d["note"])]))
-            for scope in ("heldout", "tuning"):
-                s = scope_values([(g, d) for g, d in datasets if design.kind(g) == scope],
-                                 [(u, r) for u, r in results if u.kind == scope])
+            for scope in ctx.scopes:
+                s = scope_values([(g, d) for g, d in datasets if design.in_scope(design.kind(g), scope)],
+                                 [(u, r) for u, r in results if design.in_scope(u.kind, scope)])
                 sum_rows.append(OrderedDict([("pair", pair), ("level", level), ("scope", scope)] + list(s.items())))
                 key = f"percolator.{scope}.{level}.{c}"
                 for name, col in (("lead", "lead_pct"), ("rw_lead", "rw_lead_pct"), ("sum_lead", "sum_lead_pct")):

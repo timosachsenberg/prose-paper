@@ -27,7 +27,7 @@ def options(**kw):
              timings=fx("timings_fx.tsv"), versions=None, params_dir=fx("params_fx"), references=None,
              mzml_counts=None)
     o.update(kw)
-    return T.Options(**o)
+    return T.Options(**{"counted": "comparison", **o})
 
 
 _CTX = None
@@ -393,7 +393,7 @@ class TestOverLimit(TempDir):
         copy_with(fx("coverage_fx.tsv"), os.path.join(w, "coverage.tsv"), keep=not_scaling)
         copy_with(fx("timings_fx.tsv"), os.path.join(w, "timings.tsv"), keep=not_scaling)
         shutil.copy(fx("counts_fx.tsv"), os.path.join(w, "counts.tsv"))
-        return T.load(T.Options(runs=fx("runs_fx.tsv"), work=w, scaling_coverage=fx("coverage_overlimit_fx.tsv"),
+        return T.load(T.Options(counted="comparison", runs=fx("runs_fx.tsv"), work=w, scaling_coverage=fx("coverage_overlimit_fx.tsv"),
                                 scaling_timings=fx("timings_overlimit_fx.tsv"), params_dir=fx("params_fx"),
                                 references=None, mzml_counts=None))
 
@@ -431,7 +431,7 @@ class TestOverLimit(TempDir):
         os.makedirs(w)
         copy_with(fx("coverage_fx.tsv"), os.path.join(w, "coverage.tsv"))
         shutil.copy(fx("counts_fx.tsv"), os.path.join(w, "counts.tsv"))
-        c = T.load(T.Options(runs=fx("runs_fx.tsv"), work=w, timings=p, params_dir=fx("params_fx"),
+        c = T.load(T.Options(counted="comparison", runs=fx("runs_fx.tsv"), work=w, timings=p, params_dir=fx("params_fx"),
                              references=None, mzml_counts=None))
         t = c.timing("prose", "scaling", "hfx_r1", threads=2)
         self.assertEqual((t.state, t.lower_bound), ("over_limit", 450.0))
@@ -442,7 +442,7 @@ class TestOverLimit(TempDir):
         for name in ("coverage", "timings", "counts"):
             shutil.copy(fx(f"{name}_fx.tsv"), os.path.join(w, f"{name}.tsv"))
         with self.assertRaises(T.ValidationStop) as cm:
-            T.load(T.Options(runs=fx("runs_fx.tsv"), work=w, scaling_coverage=fx("coverage_overlimit_fx.tsv"),
+            T.load(T.Options(counted="comparison", runs=fx("runs_fx.tsv"), work=w, scaling_coverage=fx("coverage_overlimit_fx.tsv"),
                              scaling_timings=fx("timings_overlimit_fx.tsv"), params_dir=fx("params_fx"),
                              references=None, mzml_counts=None))
         self.assertIn("scaling", cm.exception.message)
@@ -538,7 +538,7 @@ class TestStops(TempDir):
 # ---------------------------------------------------------------- T28 smoke layout, W_node, T33
 class TestLayouts(TempDir):
     def test_t28_smoke(self):
-        o = T.Options(runs=fx("runs_smoke_fx.tsv"), design="none", counts=fx("counts_smoke_fx.tsv"),
+        o = T.Options(counted="comparison", runs=fx("runs_smoke_fx.tsv"), design="none", counts=fx("counts_smoke_fx.tsv"),
                       coverage=fx("coverage_smoke_fx.tsv"), timings=fx("timings_smoke_fx.tsv"), references=None,
                       mzml_counts=None)
         c = T.load(o)
@@ -555,7 +555,7 @@ class TestLayouts(TempDir):
         self.assertIsNone(c.pooled_arrangement)
         self.assertEqual(len(c.R3("psm")), 3)
         with self.assertRaises(T.ValidationStop):  # the smoke table has no role column
-            T.load(T.Options(runs=fx("runs_smoke_fx.tsv"), counts=fx("counts_smoke_fx.tsv"),
+            T.load(T.Options(counted="comparison", runs=fx("runs_smoke_fx.tsv"), counts=fx("counts_smoke_fx.tsv"),
                              coverage=fx("coverage_smoke_fx.tsv"), timings=fx("timings_smoke_fx.tsv"),
                              references=None, mzml_counts=None))
 
@@ -757,7 +757,7 @@ class TestOutputs(TempDir):
                 os.symlink(os.path.join(tmp, "elsewhere", "out"), os.path.join(w, "out"))
             except (OSError, NotImplementedError):
                 self.skipTest("no symbolic links here")
-            c = T.load(T.Options(runs=fx("runs_fx.tsv"), work=w, params_dir=fx("params_fx"), references=None,
+            c = T.load(T.Options(counted="comparison", runs=fx("runs_fx.tsv"), work=w, params_dir=fx("params_fx"), references=None,
                                  mzml_counts=None, logs="auto"))
             self.assertFalse(c.logs_available)
             warns = [m for lv, cid, m in c.report.lines if lv == "WARN" and cid == "LOGS"]

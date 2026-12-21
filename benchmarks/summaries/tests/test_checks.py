@@ -55,7 +55,7 @@ def options(**kw):
              timings=fx("timings_fx.tsv"), versions=None, params_dir=fx("params_fx"), references=None,
              mzml_counts=None)
     o.update(kw)
-    return T.Options(**o)
+    return T.Options(**{"counted": "comparison", **o})
 
 
 def smoke_options(**kw):
@@ -63,7 +63,7 @@ def smoke_options(**kw):
              coverage=fx("coverage_smoke_fx.tsv"), timings=fx("timings_smoke_fx.tsv"), versions=None,
              params_dir=fx("params_fx"), references=None, mzml_counts=None)
     o.update(kw)
-    return T.Options(**o)
+    return T.Options(**{"counted": "comparison", **o})
 
 
 def run_checks(ctx, expected=FX_EXPECTED, prepare=None):
@@ -156,7 +156,7 @@ class Temp(unittest.TestCase):
     def load_work(self, w, **kw):
         o = dict(runs=fx("runs_fx.tsv"), work=w, params_dir=fx("params_fx"), references=None, mzml_counts=None)
         o.update(kw)
-        return T.load(T.Options(**o))
+        return T.load(T.Options(**{"counted": "comparison", **o}))
 
     def fixed_counts(self, name="counts_fixed.tsv", edit=None):
         def both(line):

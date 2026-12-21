@@ -293,9 +293,10 @@ step collect_all -- $B collect
 if [ -z "${DRY:-}" ]; then
   step final_overtuning_psm -- sh -c "python3 -B overtuning.py --work '$W' > '$L/overtuning_psm.txt'"
   step final_overtuning_peptide -- sh -c "python3 -B overtuning.py --work '$W' --level peptide > '$L/overtuning_peptide.txt'"
-  # the tables (and report.md) for the figures; then the final-run check (--strict), whose FAILs name what is missing
+  # the tables (and report.md) for the figures, over every run; then the comparison of the development with the held-out
+  # datasets (DATASETS.md 4.6), as the final-run check (--strict), whose FAILs name what is missing
   step final_summaries -- python3 -B summarize.py --work "$W" --runs "$RUNS" --out "$L/summary" --no-figures --expect-threads 16
-  step final_summaries_strict -- python3 -B summarize.py --work "$W" --runs "$RUNS" --out "$L/summary_strict" --no-figures --strict --expect-threads 16
+  step final_summaries_strict -- python3 -B summarize.py --work "$W" --runs "$RUNS" --out "$L/summary_strict" --runs-counted comparison --no-figures --strict --expect-threads 16
 fi
 if [ "$NOT_DONE" -gt 0 ]; then say "run ended; $NOT_DONE step(s) not done (ERROR above): start again to retry them"; exit 6; fi
 say "run done; $(free_gb) GB free"

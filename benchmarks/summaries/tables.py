@@ -62,7 +62,8 @@ Data classes (all fields plain Python values; '-' as in the run table)
               (realisation 1..3; None for the smoke database under --design none) or 'natural' (None);
               ref: (stem, ...) of design 'arath'; expected: the engines expected on the unit, in ENGINES order (prose,
               sage only if ions == 'by', msfragger; B:161-165, 1357); kind 'tuning'|'heldout'|'electron'|'immuno'|
-              'other'; side 'tuning'|'heldout'|None; is_decision property (role == 'decision').
+              'other'; side 'tuning'|'heldout'|None; is_decision property (role == 'decision');
+              left_out (in no summary: is_decision with --runs-counted comparison).
               u.stems -> (td, entrap stems..., ref stems...); u.design_of(stem) -> (design, realisation) with design
               'td'|'shuffled'|'natural'|'arath', or None for a stem outside the unit; u.stems_of(design) -> [stems].
   Group       name kind cls grade side instrument display units (tuple of unit names) runs (tuple of run ids)
@@ -175,7 +176,7 @@ Ctx methods (unit arguments take a Unit or a unit name)
                                          floats); text for the paper (default: str(value), 'NA' for Missing; pass it
                                          formatted); source_side in SOURCE_SIDES; main_text_allowed 'yes'|'no'|bool,
                                          default 'no' for identification-ratio keys (ids., three., cal., percolator.,
-                                         prediction.) unless source_side == 'heldout', else 'yes' (C19)
+                                         prediction.) unless source_side is 'heldout' or 'all', else 'yes' (C19)
   check(level, cid, message, strict=False)  one check_report line 'LEVEL CID message'; level PASS|WARN|FAIL|INFO;
                                          strict=True marks a WARN(s) of SPEC 5, which --strict turns into FAIL
   record_input(path, item)               adds a file to provenance.tsv
@@ -237,7 +238,11 @@ SETS = ("tuned", "heldout")
 ONLY_KEYWORDS = ("coverage", "ids", "overtuning", "electron", "immuno", "rule11b", "lowmem", "fdp", "matched", "time",
                  "stages", "batch", "scaling", "calibration", "percolator", "prediction", "references", "arms",
                  "pairing", "datasets")  # SPEC 1, --only
-SOURCE_SIDES = ("heldout", "tuning", "decision", "mixed", "none")  # SPEC 3.8
+SOURCE_SIDES = ("all", "heldout", "tuning", "decision", "mixed", "none")  # SPEC 3.8; all: --runs-counted all
+# which runs a summary value is computed over (DATASETS.md 4.6, amendment of 2026-12-21): all = every run, the paper's
+# main numbers; comparison = without the decision runs and with the 17 tryptic datasets split into the development
+# (tuning) and the held-out side, for the development/held-out comparison of the supplement
+COUNTED = ("all", "comparison")
 # C19 (SPEC 5); fdp.matched.* (O13: ProSE/comparator leads at a matched FDP) and arm.* (O25 summary of a declared
 # arm: arm/main leads) are identification ratios as well, beyond the SPEC's list, so that C19 guards their
 # main_text_allowed too
@@ -712,6 +717,7 @@ class Unit:
     side: object
     instrument: str
     display: str
+    left_out: bool = False  # in no summary: a decision unit with --runs-counted comparison, else never
 
     @property
     def n_files(self):
@@ -976,6 +982,7 @@ class Options:
     machines: tuple = ()
     gc_logs: object = None
     command_line: str = ""
+    counted: str = "all"  # COUNTED: --runs-counted
 
     def resolve(self):
         """Fills the paths left None from work and scaling_work (default: work), SPEC 1 CLI."""
@@ -1052,6 +1059,12 @@ class Ctx:
         self.strict = bool(o.strict)
         self.design_mode = o.design
         self.levels = tuple(o.levels)
+        if o.counted not in COUNTED:
+            raise ValueError(f"counted {o.counted!r}: {' or '.join(COUNTED)}")
+        self.counted = o.counted
+        # the sets of tryptic datasets with a mean lead; the first is the headline (main_text_allowed yes)
+        self.scopes = ("all",) if o.counted == "all" else ("heldout", "tuning")
+        self.non_decision = "" if o.counted == "all" else "non-decision "  # for the notes of the tables
         self.only = None if o.only is None else tuple(o.only)
         self.expect_threads = o.expect_threads if o.expect_threads is not None else (16 if o.strict else None)
         self.work = o.work
@@ -1129,7 +1142,7 @@ class Ctx:
                 continue
             if groups is not None and u.group not in groups:
                 continue
-            if not decision and u.is_decision:
+            if not decision and u.left_out:
                 continue
             out.append(u)
         return out
@@ -1201,7 +1214,7 @@ class Ctx:
     # ------------------------------------------------------------ comparison sets (SPEC 2.7)
     def reason(self, unit, engines, level, db=None, benchmark="per_file", positive=True):
         u = self.unit(unit)
-        if u.is_decision:
+        if u.left_out:
             return "decision"
         for e in engines:
             v = self.accepted(e, u, level, db=db, benchmark=benchmark)
@@ -1233,7 +1246,7 @@ class Ctx:
         with accepted > 0; a unit is in F with at least one (SPEC 2.7; OPEN Q13, Q15)."""
         out = OrderedDict()
         for u in self._units_arg(units):
-            if u.is_decision:
+            if u.left_out:
                 continue
             shared = []
             for s in u.stems_of(design_name):
@@ -1282,7 +1295,7 @@ class Ctx:
         """Non-decision units whose per_file td timing is complete for both engines (SPEC 2.7; C16)."""
         out = []
         for u in self._units_arg(units):
-            if u.is_decision:
+            if u.left_out:
                 continue
             if all(isinstance(self.timing_value(e, benchmark, u.name), Timing) for e in pair):
                 out.append(u)
@@ -1368,7 +1381,9 @@ class Ctx:
             main_text_allowed = "yes" if main_text_allowed else "no"
         if main_text_allowed is None:
             idr = key.startswith(ID_RATIO_FAMILIES)
-            main_text_allowed = "no" if idr and source_side != "heldout" else "yes"
+            main_text_allowed = "no" if idr and source_side not in ("heldout", "all") else "yes"
+        if self.counted == "all" and source_side in ("heldout", "tuning"):
+            source_side = "all"  # one set of runs, no sides
         if main_text_allowed not in ("yes", "no"):
             raise ValueError(f"{key}: main_text_allowed {main_text_allowed!r}")
         if isinstance(value, float) and math.isnan(value):
@@ -1458,7 +1473,8 @@ class Ctx:
                 expected=tuple(e for e in ENGINES if e != "sage" or first.ions == "by"),
                 count_file=(first.id if not pooled else "pooled") + ".count.idXML",  # B:1292
                 sample=first.sample, params=first.params, db=first.db, side=design.side(g),
-                instrument=design.instrument(g), display=design.display(g))
+                instrument=design.instrument(g), display=design.display(g),
+                left_out=self.counted == "comparison" and first.role == "decision")
             self.units.append(unit)
             self.unit_by_name[name] = unit
             for r in rs:

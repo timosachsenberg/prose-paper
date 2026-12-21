@@ -130,11 +130,11 @@ class FdpRun:
     @property
     def in_f(self):
         """In F for this design: not a decision unit and at least one shared realisation (SPEC 2.7)."""
-        return not self.unit.is_decision and self.n_shared > 0
+        return not self.unit.left_out and self.n_shared > 0
 
     @property
     def run_mean(self):
-        if self.unit.is_decision:
+        if self.unit.left_out:
             return T.Missing("decision")
         return self.mean_shared
 
@@ -245,7 +245,7 @@ def fdp_as_o11(ctx, engine, benchmark, unit, level, design_name=None, shared_wit
         value = T.Missing("not_single")
     ran = any(search_ran(ctx, engine, benchmark, u, s, level) for s in designed)
     notes = []
-    if u.is_decision:
+    if u.left_out:
         notes.append("decision")
     if design_name == "shuffled" and designed and len(own) < len(designed):
         notes.append("incomplete")
@@ -462,7 +462,7 @@ def dataset_summary(ctx, engine, group, level, design_name, benchmark="per_file"
     n_units: the non-decision units of the group with the design and the engine expected."""
     units = [ctx.unit(n) for n in ctx.groups[group].units]
     units = [u for u in units if design_name in designs_of(u) and engine in u.expected]
-    eligible = [u for u in units if not u.is_decision]
+    eligible = [u for u in units if not u.left_out]
     means, missing = [], []
     for u in eligible:
         run = run_of(ctx, engine, u, level, design_name, benchmark)
@@ -516,7 +516,7 @@ def o11_numbers(ctx):
         for e in ENGINES:
             sets = OrderedDict([(None, [])] + [(d, []) for d in DESIGNS])
             for u in _entrap_units(ctx):
-                if e not in u.expected or u.is_decision:
+                if e not in u.expected or u.left_out:
                     continue
                 for d in designs_of(u):
                     run = run_of(ctx, e, u, level, d)
@@ -823,7 +823,7 @@ def o13(ctx, path=None):
                         continue
                     shared = [s for s in shared_stems(ctx, u, level, d)
                               if all(valid(e, u, s, level) for e in u.expected)]
-                    notes = ["decision"] if u.is_decision else []
+                    notes = ["decision"] if u.left_out else []
                     if not shared:
                         notes.append("no shared matched realisation")
                     pm = T.fmean([matches[(prose, "per_file", u.name, s, level)].n_match for s in shared])
@@ -872,13 +872,13 @@ def o13_numbers(ctx, per_run):
     (geometric mean per dataset, then equal weight over datasets, SPEC O2 step 2-3); leads 100(x-1) with 1 decimal.
     main_text_allowed only for heldout (DS:894)."""
     ref = "DS:1052, 742; SPEC O13; OPEN Q19, Q55, Q56"
-    for scope in ("heldout", "tuning"):
-        allowed = "yes" if scope == "heldout" else "no"
+    for scope in ctx.scopes:
+        allowed = "yes" if scope == ctx.scopes[0] else "no"
         for level in ctx.levels:
             for _, comp in design.PAIRS:
                 by_group = OrderedDict()
                 for u, c, lv, d, row in per_run:
-                    if c != comp or lv != level or u.kind != scope or u.is_decision or d != main_design(u):
+                    if c != comp or lv != level or not design.in_scope(u.kind, scope) or u.left_out or d != main_design(u):
                         continue
                     if any(isinstance(row[x], T.Missing) for x in ("ratio_matched", "ratio_q01", "ratio_plain")):
                         continue
@@ -898,7 +898,7 @@ def o13_numbers(ctx, per_run):
 # ---------------------------------------------------------------- O28 q-value calibration (not in the SPEC)
 def o28_units(ctx):
     """The units of O28: tryptic (tuning or held-out), not a decision unit, with a shuffled entrapment design."""
-    return [u for u in _entrap_units(ctx) if u.kind in ("tuning", "heldout") and not u.is_decision
+    return [u for u in _entrap_units(ctx) if u.kind in ("tuning", "heldout") and not u.left_out
             and "shuffled" in designs_of(u)]
 
 
@@ -967,7 +967,8 @@ def o28(ctx, path=None):
                     stats[(e, level, cls, q)] = (row, [u for u, c in sel if q in c])
     ctx.write_table("O28_qvalue_calibration", O28_COLUMNS, rows, formats={"q_value": ".6g"},
                     header_note="run FDP: mean over the shared shuffled realisations of the combined entrapment FDP "
-                                "at q <= q_value; n_runs, mean, min, max over the non-decision tryptic runs; FDP "
+                                "at q <= q_value; n_runs, mean, min, max over the " + ctx.non_decision +
+                                "tryptic runs; FDP "
                                 "columns are fractions.")
     o28_numbers(ctx, stats)
     n_runs = len({u.name for v in curves.values() for u, _ in v})

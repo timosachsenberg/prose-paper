@@ -193,6 +193,9 @@ def _ot_skip(ctx, cid):
     if ctx.design_mode != "paper":
         ctx.check("INFO", cid, "SKIP: --design none (OT.load needs the role column and the 17 datasets, OT:93, 95)")
         return True
+    if ctx.counted == "all":
+        ctx.check("INFO", cid, "SKIP: --runs-counted all has no sides (the comparison build checks them)")
+        return True
     if not ctx.options.counts or not os.path.exists(ctx.options.counts):
         ctx.check("INFO", cid, "SKIP: no counts.tsv")
         return True
@@ -1055,20 +1058,20 @@ def c16_sets(ctx, exp, state):
     bad, n = [], 0
     for level in ctx.levels:
         r3 = {u.name for u in ctx.R3(level)}
-        if any(ctx.unit(x).is_decision for x in r3):
+        if any(ctx.unit(x).left_out for x in r3):
             bad.append(f"R3 {level} holds a decision unit")
         for pair in design.PAIRS:
             rp = {u.name for u in ctx.R(pair, level)}
             n += 1
             if not r3 <= rp:
                 bad.append(f"R3 {level} not within R({'/'.join(pair)}): {_list(sorted(r3 - rp), 3)}")
-            if any(ctx.unit(x).is_decision for x in rp):
+            if any(ctx.unit(x).left_out for x in rp):
                 bad.append(f"R({'/'.join(pair)}) {level} holds a decision unit")
         for d in ("shuffled", "natural", "arath"):
-            if any(ctx.unit(x).is_decision for x in ctx.F(level, d)):
+            if any(ctx.unit(x).left_out for x in ctx.F(level, d)):
                 bad.append(f"F {level} {d} holds a decision unit")
     for name, units in [(f"T({'/'.join(p)})", ctx.T(p)) for p in design.PAIRS] + [("T3", ctx.T3())]:
-        if any(u.is_decision for u in units):
+        if any(u.left_out for u in units):
             bad.append(f"{name} holds a decision unit")
     b3 = ctx.B3()
     if any(g not in ctx.batch_groups for g in b3):
@@ -1092,7 +1095,7 @@ def c16_sets(ctx, exp, state):
                 if used != want:
                     bad.append(f"O02_pairs_runs {level} {'/'.join(pair)}: used {len(used)} != R {len(want)} "
                                f"({_list(sorted(used ^ want), 3)})")
-                if any(x in ctx.unit_by_name and ctx.unit(x).is_decision for x in used):
+                if any(x in ctx.unit_by_name and ctx.unit(x).left_out for x in used):
                     bad.append(f"O02_pairs_runs {level} {'/'.join(pair)} uses a decision unit")
         note = f"; O02_pairs_runs: {checked} tryptic rows, used == R"
     if bad:
@@ -1153,22 +1156,23 @@ def c19_numbers(ctx, exp, state):
     if not ctx.numbers:
         ctx.check("INFO", "C19", "no numbers.tsv key")
         return
+    side = ctx.scopes[0]
     idr = [x for x in ctx.numbers if x.key.startswith(T.ID_RATIO_FAMILIES)]
-    bad = [x.key for x in idr if x.main_text_allowed == "yes" and x.source_side != "heldout"]
+    bad = [x.key for x in idr if x.main_text_allowed == "yes" and x.source_side != side]
     own = [x.key for x in ctx.numbers if re.search(r"(^|[._])own([._]|$)", x.key)]
     dec = [x for x in ctx.numbers if x.key.startswith("decision.")]
     bad_dec = [x.key for x in dec if x.main_text_allowed == "yes" and x.key not in DECISION_MAIN_TEXT]
     exempt = " and ".join(DECISION_MAIN_TEXT)
     if bad or own or bad_dec:
         ctx.check("FAIL", "C19", f"{len(bad)} identification-ratio key(s) allowed in the main text without "
-                                 f"source_side heldout{': ' + _list(bad) if bad else ''}; {len(own)} own-set key(s)"
+                                 f"source_side {side}{': ' + _list(bad) if bad else ''}; {len(own)} own-set key(s)"
                                  f"{': ' + _list(own) if own else ''}"
                                  + (f"; {len(bad_dec)} decision key(s) allowed in the main text other than {exempt}: "
                                     f"{_list(bad_dec)}" if bad_dec else ""))
     else:
         n_main = sum(1 for x in idr if x.main_text_allowed == "yes")
         ctx.check("PASS", "C19", f"{len(ctx.numbers)} keys; {len(idr)} identification-ratio keys, {n_main} allowed in "
-                                 "the main text, all from held-out data; no own-set key"
+                                 f"the main text, all from {'every run' if side == 'all' else 'held-out data'}; no own-set key"
                                  + (f"; {len(dec)} decision keys, in the main text at most {exempt} (DATASETS.md 4.6, "
                                     "amendment of 2026-11-28)" if dec else ""))
 

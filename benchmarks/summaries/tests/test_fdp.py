@@ -28,7 +28,7 @@ def options(**kw):
              timings=fx("timings_fx.tsv"), versions=None, params_dir=fx("params_fx"), references=None,
              mzml_counts=None)
     o.update(kw)
-    return T.Options(**o)
+    return T.Options(**{"counted": "comparison", **o})
 
 
 def load(**kw):
@@ -508,7 +508,7 @@ class TestO28(TempDir):
             c = load()
             fdp.o28(c, path=fx("fdp_counts_qgrid_fx.tsv"))
             self.assertTrue(units.called)
-        self.assertFalse([u for u in fdp.o28_units(c) if u.is_decision or u.kind not in ("tuning", "heldout")])
+        self.assertFalse([u for u in fdp.o28_units(c) if u.left_out or u.kind not in ("tuning", "heldout")])
         self.assertTrue([u for u in c.units if u.is_decision])  # the fixture has decision units to leave out
 
     def test_skipped_without_grid_and_build(self):
@@ -640,7 +640,7 @@ class TestBuild(TempDir):
         self.assertEqual({r["unit"] for r in c.results["O26_pairings"]}, {"astral250pg_A2"})
 
     def test_smoke(self):
-        c = T.load(T.Options(runs=fx("runs_smoke_fx.tsv"), design="none", counts=fx("counts_smoke_fx.tsv"),
+        c = T.load(T.Options(counted="comparison", runs=fx("runs_smoke_fx.tsv"), design="none", counts=fx("counts_smoke_fx.tsv"),
                              coverage=fx("coverage_smoke_fx.tsv"), timings=fx("timings_smoke_fx.tsv"),
                              references=None, mzml_counts=None))
         fdp.build(c)

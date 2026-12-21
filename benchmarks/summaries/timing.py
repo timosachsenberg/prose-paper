@@ -383,7 +383,7 @@ def _o15_datasets(ctx, timed):
             expecting = [u for u in expecting if comp in u.expected and base in u.expected]
             if not expecting:
                 continue
-            cand = [u for u in expecting if not u.is_decision]
+            cand = [u for u in expecting if not u.left_out]
             used = ctx.T((base, comp), units=cand)
             bw, bc, br = _values(timed, base, used)
             cw, cc, cr = _values(timed, comp, used)
@@ -431,7 +431,7 @@ def _o15_summary(ctx, timed):
                     expecting = [u for u in expecting if all(e in u.expected for e in engines)]
                     if not expecting:
                         continue
-                    cand = [u for u in expecting if not u.is_decision]
+                    cand = [u for u in expecting if not u.left_out]
                     used = ctx.T3(units=cand) if set_name == "three" else ctx.T((base, comp), units=cand)
                     per_group.append((g, cand, used))
                 if not per_group:
@@ -978,7 +978,7 @@ def build_o10(ctx):
             "rss_ratio": _div(lm["rss_gib"], s["rss_gib"]), "note": "; ".join(note),
         })
         rows.append(row)
-    used = [r for r in rows if r["role"] != "decision"]
+    used = [r for r in rows if not ctx.unit(r["sample"]).left_out]
     medians = {c: T.median([r[c] for r in used if not isinstance(r[c], T.Missing)])
                for c in ("wall_ratio", "cpu_ratio", "rss_ratio")}
     identical_all = _identical_all([r["identical"] for r in used])
@@ -986,15 +986,15 @@ def build_o10(ctx):
         n_ratio = sum(1 for r in used if not isinstance(r["wall_ratio"], T.Missing))
         summary = dict.fromkeys(O10)
         summary.update({
-            "group": "summary", "class": "-", "grade": "-", "sample": f"median over {n_ratio} non-decision samples",
+            "group": "summary", "class": "-", "grade": "-", "sample": f"median over {n_ratio} {ctx.non_decision}samples",
             "role": "-", "identical": identical_all,
-            "note": "median of each ratio over the non-decision samples with both arms complete (OPEN Q27); "
-                    "identical over the non-decision samples (DS:988)"})
+            "note": f"median of each ratio over the {ctx.non_decision}samples with both arms complete (OPEN Q27); "
+                    f"identical over the {ctx.non_decision}samples (DS:988)"})
         summary.update(medians)
         rows.append(summary)
     _write(ctx, "O10_low_memory", O10, rows,
            header_note="ProSE td: per_file (standard) vs per_file_low_memory; ratios lm/std; the last row (group "
-                       "summary) holds the medians over the non-decision samples")
+                       f"summary) holds the medians over the {ctx.non_decision}samples")
     side = "heldout" if used else "none"
     _number(ctx, "lowmem.median_rss_ratio", medians["rss_ratio"], _sig3(medians["rss_ratio"]), unit="ratio",
             output="O10", protocol_ref="DS:582, 652", source_side=side)
@@ -1006,7 +1006,7 @@ def build_o10(ctx):
     elif written[0].value != identical_all:
         ctx.check("WARN", "O10", f"lowmem.identical_all of ids.py is {T.fmt(written[0].value)}, the joint table's "
                                  f"summary row {T.fmt(identical_all)}")
-    ctx.check("INFO", "O10", f"O10_low_memory: {len(samples)} samples, {len(used)} non-decision" +
+    ctx.check("INFO", "O10", f"O10_low_memory: {len(samples)} samples, {len(used)} {ctx.non_decision or 'counted'}".rstrip() +
               ("; counts part from ids.py" if by_sample is not None else "; counts read here (ids.py did not run)"))
 
 

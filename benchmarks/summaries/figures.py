@@ -268,6 +268,7 @@ VOCAB = {
     # the figures call the tuning datasets development datasets: ProSE was developed using them (owner, 2026-11-28)
     "tuning_dataset": "development dataset", "heldout_dataset": "held-out dataset",
     "mean_tuning": "mean lead, development", "mean_heldout": "mean lead, held-out",
+    "dataset": "dataset", "mean_all": "mean over the datasets", "side_all": "mean",  # --runs-counted all
     "side_tuning": "development", "side_heldout": "held-out", "grade": "grade",
     "arrangement": {"per_file": "per-file rescoring", "joint": "joint rescoring"},
     "low_memory_std": "ProSE, standard mode", "low_memory_lm": "ProSE, low-memory mode",
@@ -592,12 +593,22 @@ class Tables:
         self.folder = folder
         self.cache = {}
         self.used = []  # the tables present that the current figure read (index.tsv); draw() resets it
+        # --runs-counted all (O00_counting): every run counts and the datasets are one set, so the figures leave no run
+        # out and mark no side and no grade; without the table the rule is comparison
+        self.one_set = False
+        rule = self.read("O00_counting")
+        self.one_set = bool(rule) and any(r.get("rule") == "all" for r in rule[1])
+        self.used = []
 
     def read(self, name):
         """(columns, rows) of tables/<name>.tsv, or None when the file is absent."""
         if name not in self.cache:
             path = os.path.join(self.folder, name + ".tsv")
             self.cache[name] = T.read_table(path) if os.path.exists(path) else None
+            if self.one_set and self.cache[name] is not None:
+                for r in self.cache[name][1]:  # no figure leaves a run out for its role
+                    if r.get("role") == "decision":
+                        r["role"] = "heldout"
         if self.cache[name] is not None:
             self.used.append(name)
         return self.cache[name]
@@ -1438,15 +1449,15 @@ def text_handle(label):
 
 
 # ---------------------------------------------------------------- O5 / O7, O20, O21: leads per dataset
-def lead_panel(ax, groups, bars, points, colour, na_label="n/a"):
+def lead_panel(ax, groups, bars, points, colour, na_label="n/a", one_set=False):
     """SPEC O5 layout: bar = dataset lead in % (tuning filled in colour, held-out white with an edge and hatch in
     colour; colour is the comparator colour in fig_pair_leads and LEAD_GREY in fig_overtuning, D2;
     width 0.7, edge 0.6 pt); points = run leads (RUN_DOT) with deterministic jitter +-0.15; a dataset without a value
-    is labelled n/a; zero line (ZERO_LINE). Returns the values drawn, for tick_step."""
+    is labelled n/a; zero line (ZERO_LINE); one_set (--runs-counted all): every bar filled. Returns the values drawn, for tick_step."""
     values = [0.0]
     for x, g in enumerate(groups):
         v = bars.get(g)
-        tuning = D.kind(g) == "tuning"
+        tuning = one_set or D.kind(g) == "tuning"
         if v is None:
             ax.annotate(na_label, xy=(x, 0), xytext=(0, 2), textcoords="offset points", ha="center", va="bottom",
                         color="0.25")
@@ -1464,15 +1475,16 @@ def lead_panel(ax, groups, bars, points, colour, na_label="n/a"):
     return values
 
 
-def side_lines(ax, lt, lh):
+def side_lines(ax, lt, lh, mean=None):
     """The mean leads over the tuning (solid) and the held-out datasets (dashed HELDOUT_DASHES, (4, 2)) as lines across
     the panel (MEAN_LINE_LW), each labelled in words right of the panel (F1.1: "development +5.6%", "held-out +2.0%"),
     centered on its own line with a short leader; in finish(), two labels closer than LABEL_GAP_PT are pushed apart
-    symmetrically. Returns the values drawn."""
+    symmetrically. mean: the one mean over all datasets (--runs-counted all), solid. Returns the values drawn."""
     from matplotlib.transforms import blended_transform_factory
     trans = blended_transform_factory(ax.transAxes, ax.transData)
     labels = []
-    for v, word, ls in ((lt, VOCAB["side_tuning"], "-"), (lh, VOCAB["side_heldout"], (0, HELDOUT_DASHES))):
+    for v, word, ls in ((lt, VOCAB["side_tuning"], "-"), (lh, VOCAB["side_heldout"], (0, HELDOUT_DASHES)),
+                        (mean, VOCAB["side_all"], "-")):
         if v is None:
             continue
         ax.axhline(v, color="0.15", ls=ls, lw=MEAN_LINE_LW, zorder=4)
@@ -1501,11 +1513,15 @@ def spread_side_labels(ax, labels):
         t.xyann = (SIDE_LABEL_X_PT, w - y)
 
 
-def lead_handles(with_sides, fill=GREY, edge="0.4"):
+def lead_handles(with_sides, fill=GREY, edge="0.4", one_set=False):
     """F1.2: development dataset, held-out dataset, run and, with the side lines, the two mean-lead lines (no
     counts); the held-out handle shows the line's dash pattern as whole dashes (whole_dashes). fill and edge: the
     development fill and the held-out edge and hatch (the neutral GREY and 0.4 where the bars take the comparator
-    colour, fig_pair_leads; LEAD_GREY for the grey bars of fig_overtuning, so the handles are the bars)."""
+    colour, fig_pair_leads; LEAD_GREY for the grey bars of fig_overtuning, so the handles are the bars).
+    one_set (--runs-counted all): dataset, run and the one mean line."""
+    if one_set:
+        return [patch_handle(VOCAB["dataset"], fill), marker_handle(VOCAB["run"], "o", "0.1", ms=3, mew=0)] + (
+            [line_handle(VOCAB["mean_all"])] if with_sides else [])
     hs = [patch_handle(VOCAB["tuning_dataset"], fill),
           patch_handle(VOCAB["heldout_dataset"], "white", edge, HATCH),
           marker_handle(VOCAB["run"], "o", "0.1", ms=3, mew=0)]
@@ -1519,7 +1535,7 @@ def overtuning_points(tabs, level):
     """{comparator: {dataset: [run leads in %]}}: OT's rows if a table of them is written, else the used runs of
     O02_pairs_runs (decision runs are not shown, DS 4.6 "Datasets."; C6b checks these ratios equal OT's strings)."""
     out = {}
-    rows = tabs.optional(f"O04_overtuning_{level}_runs", ("engine", "dataset", "ratio"))
+    rows = [] if tabs.one_set else tabs.optional(f"O04_overtuning_{level}_runs", ("engine", "dataset", "ratio"))
     if rows:
         for r in rows:
             comp, v = comparator_of(r["engine"]), num(r["ratio"])
@@ -1537,6 +1553,21 @@ def overtuning_points(tabs, level):
     return out, "no run table"
 
 
+def one_set_leads(tabs, level):
+    """fig_overtuning with --runs-counted all: (dataset rows in the form of O04_overtuning_<level>_datasets, {comparator:
+    (number of datasets, mean lead)}) from O02_pairs_datasets and the scope all of O02_pairs_summary."""
+    rows = {}
+    for r in tabs.need("O02_pairs_datasets", ("pair", "level", "group", "gmean", "lead_pct")):
+        if r["level"] == level and D.kind(r["group"]) in ("tuning", "heldout"):
+            comp = comparator_of(r["pair"])
+            rows.setdefault(r["group"], {"dataset": r["group"]}).update({f"value_{comp}": r["gmean"],
+                                                                         f"lead_{comp}": r["lead_pct"]})
+    means = {comparator_of(r["pair"]): (r["n_datasets"], num(r["lead_pct"]))
+             for r in tabs.optional("O02_pairs_summary", ("pair", "level", "scope", "n_datasets", "lead_pct"))
+             if r["level"] == level and r["scope"] == "all"}
+    return list(rows.values()), means
+
+
 def fig_overtuning(plt, tabs):
     """O5 (psm) and O7 (peptide), SPEC 3.5; one supplementary figure, FigS2, since 2026-11-28 (owner: FigS2 and FigS3,
     one per level, merged; FigS3 stays free). Four stacked panels over the 17 tryptic datasets in design order, with
@@ -1551,13 +1582,22 @@ def fig_overtuning(plt, tabs):
     two are taller than the panel; the block names above A only; the grade row once, under D; one legend row on top
     without counts (F1.2). Both levels are needed: without either level's datasets table the figure is skipped.
     index.tsv facts, per level and comparator: n_tuning_<level>_<comp>, n_heldout_<level>_<comp>, L_T_<level>_<comp>
-    and L_H_<level>_<comp> (OT's 1-decimal format, as the labels); run_points_<level>; levels; tick_step."""
+    and L_H_<level>_<comp> (OT's 1-decimal format, as the labels); run_points_<level>; levels; tick_step.
+    With --runs-counted all (tabs.one_set): the leads of O2 over all 17 datasets as filled bars, one mean line, no grade
+    row; facts n_datasets_<level>_<comp> and mean_<level>_<comp>."""
     levels = tuple(dict.fromkeys(level for level, _ in OVERTUNING_PANELS))
-    ds_rows, sides, points, facts = {}, {}, {}, {}
+    ds_rows, sides, points, facts, means = {}, {}, {}, {}, {}
     for level in levels:
+        if tabs.one_set:
+            ds_rows[level], got = one_set_leads(tabs, level)
+            for comp, (n, mean) in got.items():
+                means[level, comp] = mean
+                facts[f"n_datasets_{level}_{comp}"] = n
+                facts[f"mean_{level}_{comp}"] = "NA" if mean is None else format(mean, "+.1f")
+            continue
         ds_rows[level] = tabs.need(f"O04_overtuning_{level}_datasets",
                                    ("dataset", "side", "value_msfragger", "lead_msfragger", "value_sage", "lead_sage"))
-    for level in levels:
+    for level in () if tabs.one_set else levels:
         for r in tabs.optional(f"O04_overtuning_{level}_sides", ("comparator", "L_T", "L_H")):
             comp = comparator_of(r["comparator"])
             sides[level, comp] = (num(r["L_T"]), num(r["L_H"]))
@@ -1578,9 +1618,10 @@ def fig_overtuning(plt, tabs):
         for r in ds_rows[level]:
             value = num(r[f"value_{comp}"])
             bars[r["dataset"]] = first(num(r[f"lead_{comp}"]), None if value is None else 100 * (value - 1))
-        values = lead_panel(ax, groups, bars, points[level].get(comp, {}), LEAD_GREY)
+        values = lead_panel(ax, groups, bars, points[level].get(comp, {}), LEAD_GREY,
+                            one_set=tabs.one_set)
         lt, lh = sides.get((level, comp), (None, None))
-        values += side_lines(ax, lt, lh)
+        values += side_lines(ax, lt, lh, means.get((level, comp)))
         ranges.append((min(values), max(values)))
         words = ("ProSE", LEVEL_UNIT[level], D.ENGINE_NAME[comp])
         ax.set_ylabel(VOCAB["lead_level_over"].format(*words))
@@ -1590,8 +1631,8 @@ def fig_overtuning(plt, tabs):
         title(ax, VOCAB["lead_heading"].format(unit[:1].upper() + unit[1:], D.ENGINE_NAME[comp]),
               above_blocks=blocks, letter=i)
     step = tick_step([row[0] for row in axs], ranges)
-    dataset_axis(axs[-1][0], groups)
-    legend_rows(fig, lead_handles(True, fill=LEAD_GREY, edge=LEAD_GREY))
+    dataset_axis(axs[-1][0], groups, grades=not tabs.one_set)
+    legend_rows(fig, lead_handles(True, fill=LEAD_GREY, edge=LEAD_GREY, one_set=tabs.one_set))
     facts.update({f"run_points_{level}": sources[level] for level in levels})
     facts.update(levels=",".join(levels), tick_step=f"{step:g}")
     fig.facts = facts
@@ -1640,7 +1681,7 @@ def fig_pair_leads(plt, tabs, table, what):
                           for g, vs in runs.get(pair, {}).items()}
     sides = {}
     for r in tabs.optional(f"{table}_summary", (key, "level", "scope", "lead_pct")):
-        if r["level"] == level and r["scope"] in ("tuning", "heldout"):
+        if r["level"] == level and r["scope"] in ("tuning", "heldout", "all"):
             sides.setdefault(r[key], {})[r["scope"]] = num(r["lead_pct"])
     groups = ordered_groups(r["group"] for r in rows)
     fig, axs = new_figure(plt, 0.9 + 1.6 * len(pairs), len(pairs), 1, sharex=True)
@@ -1649,12 +1690,13 @@ def fig_pair_leads(plt, tabs, table, what):
         ax = axs[i][0]
         comp = comparator_of(pair) or "prose"
         points = {g: [100 * (v - 1) for v in vs] for g, vs in runs.get(pair, {}).items()}
-        values = lead_panel(ax, groups, bars[pair], points, D.COLOUR[comp])
+        values = lead_panel(ax, groups, bars[pair], points, D.COLOUR[comp], one_set=tabs.one_set)
         lt, lh = sides.get(pair, {}).get("tuning"), sides.get(pair, {}).get("heldout")
-        drawn = side_lines(ax, lt, lh)
+        mean = sides.get(pair, {}).get("all")
+        drawn = side_lines(ax, lt, lh, mean)
         with_sides = with_sides or bool(drawn)
         values += drawn
-        for k, v in (("L_T", lt), ("L_H", lh)):
+        for k, v in (("mean", mean),) if tabs.one_set else (("L_T", lt), ("L_H", lh)):
             if pair in sides:
                 facts[f"{k}_{pair}"] = "NA" if v is None else format(v, "+.1f")
         ranges.append((min(values), max(values)))
@@ -1664,8 +1706,8 @@ def fig_pair_leads(plt, tabs, table, what):
         blocks = draw_blocks(ax, groups, label=(i == 0))
         title(ax, f"{numerator} vs {denominator}", above_blocks=blocks, letter=i if len(pairs) > 1 else None)
     facts["tick_step"] = f"{tick_step([a[0] for a in axs], ranges):g}"
-    dataset_axis(axs[-1][0], groups)
-    legend_rows(fig, lead_handles(with_sides))
+    dataset_axis(axs[-1][0], groups, grades=not tabs.one_set)
+    legend_rows(fig, lead_handles(with_sides, one_set=tabs.one_set))
     fig.facts = facts
     source = f"bars from {table}_datasets" if not computed else f"bars from run rows for {', '.join(computed)}"
     return fig, (f"{len(pairs)} panels, {len(groups)} x categories; {source}"
@@ -1711,7 +1753,7 @@ def fig_ion_index(plt, tabs):
                 v = num(r["ratio"])
                 if v is not None and v > 0:
                     points.setdefault(r["group"], []).append(100 * (v - 1))
-            lead_panel(ax, groups, bars, points, colour)
+            lead_panel(ax, groups, bars, points, colour, one_set=tabs.one_set)
             # the rescued dataset (design.RESCUE) gains about 24%, the others at most a few: its bar and runs are cut
             # at the top of the axes and its value written on it (owner, 2026-12-14: one big bar looked odd), so that
             # the axes keep the range of the other datasets
@@ -1751,8 +1793,8 @@ def fig_ion_index(plt, tabs):
     for k, (what, _) in enumerate(panels):
         if what == "fdp":
             fdp_axis(axs[k][0], fdp_values)
-    dataset_axis(axs[-1][0], groups)
-    legend_rows(fig, lead_handles(False, fill=colour, edge=colour), [
+    dataset_axis(axs[-1][0], groups, grades=not tabs.one_set)
+    legend_rows(fig, lead_handles(False, fill=colour, edge=colour, one_set=tabs.one_set), [
         marker_handle(VOCAB["prose_default"], "o", colour, ms=FDP_FULL_HANDLE_MS, mew=0.5),
         marker_handle(VOCAB["rescued"], "o", colour, face="white", ms=FDP_FULL_HANDLE_MS, mew=0.5),
         line_handle(VOCAB["one_percent"], ls=whole_dashes(ONE_PERCENT_DASHES, ONE_PERCENT["lw"]),
@@ -1818,7 +1860,7 @@ def fig_ids_counts(plt, tabs, level):
         ax.set_yscale("log")
         marks.draw()
         draw_blocks(ax, groups, label=(i == 0))
-        dataset_axis(ax, groups)
+        dataset_axis(ax, groups, grades=not tabs.one_set)
         title(ax, label, above_blocks=True, letter=i if len(panels) > 1 else None)  # both headings on one line
         if i == 0:
             ax.set_ylabel(VOCAB["ids"].format(LEVEL_UNIT[level]))
@@ -2466,7 +2508,7 @@ def fig_fdp(plt, tabs):
               letter=i if len(levels) > 1 else None)
     for i in range(len(levels)):
         fdp_axis(axs[i][0], values)
-    dataset_axis(axs[-1][0], groups)
+    dataset_axis(axs[-1][0], groups, grades=not tabs.one_set)
     rescue_handle = [marker_handle(VOCAB["rescued"], "o", D.COLOUR["prose"], face="white", ms=FDP_FULL_HANDLE_MS,
                                    mew=0.5)] if rescued else []
     legend_rows(fig, engine_handles(engines, ms=FDP_FULL_HANDLE_MS) + rescue_handle, [

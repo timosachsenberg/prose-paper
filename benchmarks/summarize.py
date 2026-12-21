@@ -5,6 +5,7 @@ The specification is checks/analysis_validation/design/SPEC.md (v2) outside the 
 refer to it. Citation keys: DS = datasets/DATASETS.md, B = benchmarks/bench.py, OT = benchmarks/overtuning.py.
 
   python3 -B summarize.py --work W [--out O]          tables, numbers.tsv/.tex, provenance, check report, figures
+  python3 -B summarize.py --work W --runs-counted comparison --out O2   development against held-out datasets (4.6)
   python3 -B summarize.py --work W --no-figures       the same without figures (no matplotlib needed)
   python3 -B summarize.py --figures-only --out O      figures from O/tables/*.tsv only (e.g. in WSL on a copy)
   python3 -B summarize.py --test                      the unit tests (benchmarks/summaries/tests)
@@ -94,6 +95,10 @@ def parse_args(argv):
     p.add_argument("--mzml-counts", default=tables.DEFAULT_MZML_COUNTS, help="for O23")
     p.add_argument("--design", default="paper", choices=("paper", "none"),
                    help="none: groups unknown to design.py become kind other, role optional (smoke test)")
+    p.add_argument("--runs-counted", default="all", choices=tables.COUNTED, dest="counted",
+                   help="all: every run counts, the main numbers of the paper (default); comparison: without the "
+                        "decision runs and split into development and held-out datasets, for the comparison of the "
+                        "supplement (DATASETS.md 4.6)")
     p.add_argument("--strict", action="store_true", help="final-run mode: the WARNs marked (s) become FAILs")
     p.add_argument("--expect-threads", type=int, help="thread count of per_file, its arms and batch (strict: 16)")
     p.add_argument("--listing", help="an 'ls -l' listing of W (e.g. work.ls), for C18 on copies")
@@ -195,6 +200,7 @@ def write_provenance(ctx, out, command_line):
     rows.append(("repo_head", REPO, "", "", "", clean(repo_head())))
     rows.append(("python", sys.executable, "", "", "", clean(platform.python_version())))
     rows.append(("design", "", "", "", "", ctx.design_mode))
+    rows.append(("runs_counted", "", "", "", "", ctx.counted))
     rows.append(("levels", "", "", "", "", ",".join(ctx.levels)))
     rows.append(("only", "", "", "", "", ",".join(ctx.only) if ctx.only else "all"))
     rows.append(("logs_available", ctx.out_dir or "", "", "", "", "yes" if ctx.logs_available else "no"))
@@ -271,7 +277,7 @@ def build(a, command_line):
         runs_11b = tables.DEFAULT_RUNS_11B
     options = tables.Options(
         runs=a.runs, work=a.work, scaling_work=a.scaling_work, runs_11b=runs_11b, rule11b_work=a.rule11b_work,
-        out=out, design=a.design, levels=tables.LEVELS if a.level == "both" else (a.level,), only=a.only,
+        out=out, design=a.design, counted=a.counted, levels=tables.LEVELS if a.level == "both" else (a.level,), only=a.only,
         logs=a.logs, strict=a.strict, expect_threads=a.expect_threads, references=a.references,
         mzml_counts=a.mzml_counts, listing=a.listing, machines=tuple(a.machine), gc_logs=a.gc_logs,
         command_line=command_line)
