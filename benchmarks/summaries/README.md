@@ -393,7 +393,7 @@ Fig 2 (`fig_fdp_main`, made plain like Fig 1; owner, 2026-11-28):
   natural value) has no column at all: no label and no empty slot (owner, 2026-11-28). The label "natural only:
   Fig. S4" of the days before is gone. `index.tsv` names these datasets in `natural_only`, and in `left_out` with
   the reason "natural entrapment only: in FigS4" (the number of `fig_fdp` in `PAPER_FIGURES`). In the trial build
-  these are UPS1 control, Astral set S1 and timsTOF Ultra 2 set S2. In the final build they have the shuffled
+  these are UPS1 control, Astral human-only (set S1) and timsTOF Ultra 2 human-only (set S2). In the final build they have the shuffled
   design and get their column back.
 - A dataset with a shuffled design is never natural-only, even when its shuffled means are all missing (e.g. no
   realization shared by every engine): it keeps its column, and such a run gets the missing mark. A dataset with
@@ -431,7 +431,7 @@ Fig 3 (`fig_time_per_file`, owner, 2026-11-28):
 - The legend x is drawn as on the cap line, in the colour of the engine the cap stopped, one entry per such engine:
   "Sage: out of memory (200 GiB cap)" (`VOCAB` `engine_out_of_memory_cap`, as in Fig 1, FigS1 and FigS13). Until
   2026-11-29 it was one black x, "out of memory (200 GiB cap)", while the drawn x is green.
-- The immunopeptidomics block is named "immunopeptidomics (per sample)", on two lines (`VOCAB` `block_per_sample`).
+- The immunopeptidomics block is named "immunopeptidomics (pooled samples)", on two lines (`VOCAB` `block_per_sample`).
   A point there is one search of a pooled sample, not one run. One line would be wider than the block. The name is
   for Fig 3 only (`draw_blocks(..., names=...)`): FigS4 and FigS6 have no immunopeptidomics block, and FigS8 has no
   blocks and says "time per sample" in its y label. The panel letter A stands on the baseline of the name's first
@@ -469,7 +469,7 @@ FigS13 (`fig_immuno`, Fig 4 until 2026-11-28; owner, 2026-11-28):
   (200 GiB cap)" (`VOCAB` `engine_out_of_memory_cap`, Fig 3's `out_of_memory_cap` with the engine name). Any other
   missing value keeps its vertical label in the slot. `index.tsv` keeps `out_of_memory`.
 - y label "peptides per sample at 1% FDR" (`VOCAB` `ids_per_sample`; on two lines only where one line is taller than
-  the panel): a bar is one search of a pooled sample of 3 replicate files, as Fig 3's "(per sample)".
+  the panel): a bar is one search of a pooled sample of 3 replicate files, as Fig 3's "(pooled samples)".
 - Legend in two rows of four (`legend_rows`): the three engines and the out-of-memory x, then the four published
   markers. The x stands in row 1, beside the engines, which G9 keeps for the engines: in row 2 it would make five
   encodings, wider than the page, and so three rows. "local FDR" is written only on the MHCquant 1.5.1 marker; no
@@ -753,7 +753,7 @@ How the figures show special cases:
   (`HANDLE_DOT_MS`). They are 2.6 pt in FigS4, whose dots are 1.8 pt, and 4.2 pt in FigS7, as its dots. The FigS9
   arm shapes have the size of the markers of A and B (`CAL_MARK`).
 - A thin gray line separates the class blocks, with the block names above them. In Fig 3 the immunopeptidomics
-  block is "immunopeptidomics (per sample)" (above). FigS5 has one category per run;
+  block is "immunopeptidomics (pooled samples)" (above). FigS5 has one category per run;
   there the datasets of a block are set apart by a gap, not by a line.
 - Hatching marks the held-out datasets of the lead figures only. In FigS2 the bars are gray (D2 alternative,
   above); in FigS11 and FigS12 they take the comparator color. FigS5's bars are white with a `LEAD_GREY` edge and
@@ -802,7 +802,7 @@ Figure rules that differ from SPEC (FIGURES_CAMERA_READY.md section 8):
 - SPEC O10: labels, open bars, no alpha; the time is per sample. Since 2026-11-28 (owner): the panels stacked, B on
   a log axis, the sample labels horizontal on two lines, no grade in the dataset labels; 7.0 x 3.4 in.
 - SPEC O15: 7.0 x 4.45 in (no grade row); every missing value of the time axis a label without an x (also "Sage:
-  out of memory"); "Sage: not run"; the immunopeptidomics block named "immunopeptidomics (per sample)".
+  out of memory"); "Sage: not run"; the immunopeptidomics block named "immunopeptidomics (pooled samples)".
 - SPEC O16: two panels (the batch time per file, then the ratio), 7.0 x 4.4 in, all markers filled: no open markers
   for "not in B3" (`index.tsv` names those groups). No grade row; A from 0.01 to 10 min as Fig 3 A; the block
   "electron-based" on two lines (owner, 2026-11-28).

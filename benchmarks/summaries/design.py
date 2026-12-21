@@ -191,7 +191,7 @@ DISPLAY_NAME = {
     "eclipse_tmtpro": "Exploris 480 TMTpro", "astral": "Astral", "tims_plasma": "timsTOF HT plasma",
     "ups1_control": "UPS1 control", "pxd042233_lumos_cid": "PXD042233 Lumos CID", "pxd011695_HCD": "PXD011695 HCD",
     "iprg2015": "iPRG2015", "hela_qe_hf": "HeLa Q Exactive HF", "hela_exploris480": "HeLa Exploris 480",
-    "astral_s1": "Astral set S1", "astral_250pg": "Astral 250 pg", "ultra2_s2": "timsTOF Ultra 2 set S2",
+    "astral_s1": "Astral human-only", "astral_250pg": "Astral 250 pg", "ultra2_s2": "timsTOF Ultra 2 human-only",
     "ultra2_hye": "timsTOF Ultra 2 HYE",
     "pxd011695_EThcD": "PXD011695 EThcD", "pxd011695_ETciD": "PXD011695 ETciD", "pxd011695_ETD": "PXD011695 ETD",
     "pxd011695_AI-ETD": "PXD011695 AI-ETD", "pxd065289_etcid": "PXD065289 ETciD",

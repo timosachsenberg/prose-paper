@@ -707,8 +707,11 @@ def build_o16(ctx):
     the summed invocations; RSS: median over r of the maximum; MSFragger 1 search + n_files rescoring, RM:178), the
     batch time per file = batch_wall / n_files (n_files = the group's rows with sample == '-', decision runs included;
     OPEN Q24), the sum of the files' per_file medians (O15; NA if a file lacks one), ratio = batch / sum for wall and
-    CPU, and the batch RSS next to the maximum per-file RSS median. Keys batch.<engine>.median_ratio over B3."""
+    CPU, and the batch RSS next to the maximum per-file RSS median. Keys batch.<engine>.median_ratio over B3
+    (--runs-counted all: its tryptic datasets)."""
     b3 = set(ctx.B3())
+    # when every run counts, the median is over the tryptic datasets, as every value of the resource table (2026-12-21)
+    counted = {g for g in b3 if g in design.TRYPTIC} if ctx.counted == "all" else b3
     rows = []
     groups = _batch_groups_in_order(ctx)
     for e in ENGINES:
@@ -739,10 +742,10 @@ def build_o16(ctx):
                 "max_per_file_rss_gib": max_rss, "in_B3": g.name in b3,
                 "note": "; ".join(x for x in note if x),
             })
-            if g.name in b3 and not isinstance(ratio_wall, T.Missing):
+            if g.name in counted and not isinstance(ratio_wall, T.Missing):
                 ratios.append(ratio_wall)
         v = T.median(ratios)
-        side = _source_side(g.kind for g in groups if g.name in b3 and e in g.expected)
+        side = _source_side(g.kind for g in groups if g.name in counted and e in g.expected)
         _number(ctx, f"batch.{e}.median_ratio", v, _sig3(v), unit="ratio", output="O16",
                 protocol_ref="DS:661-663", source_side=side)
     _write(ctx, "O16_batch", O16, rows,

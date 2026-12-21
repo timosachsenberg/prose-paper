@@ -296,7 +296,7 @@ VOCAB = {
     "engine_out_of_memory_cap": "{}: out of memory ({} GiB cap)",
     # Fig 3: the immunopeptidomics block name ({} = BLOCK_NAME). A point there is one search of a pooled sample;
     # the caption says the rest. Two lines: one line (about 100 pt) is wider than the block (about 66 pt)
-    "block_per_sample": "{}\n(per sample)",
+    "block_per_sample": "{}\n(pooled samples)",
     "matched_x": "ProSE lead at q ≤ 0.01 (%), entrapment search",
     "matched_y": "ProSE lead at matched 1% FDP (%),\nentrapment search",
     # fig_qvalue_calibration (FigS15, owner 2026-12-14)
@@ -719,12 +719,12 @@ def reason_label(*texts, engine=None):
 
 # the sides of an O21 comparison name (calib.PRED_COMPARISONS): '<numerator>_vs_<denominator>'; 'main' is the main
 # arm of the other side's engine
-PRED_SIDES = {"peptdeep": ("ProSE+PeptDeep", "prose"), "msbooster": ("MSFragger+MSBooster", "msfragger"),
+PRED_SIDES = {"peptdeep": ("ProSE+AlphaPeptDeep", "prose"), "msbooster": ("MSFragger+MSBooster", "msfragger"),
               "prose": ("ProSE", "prose"), "sage": ("Sage", "sage"), "msfragger": ("MSFragger", "msfragger")}
 
 
 def comparison_sides(text):
-    """'peptdeep_vs_main' -> (('ProSE+PeptDeep', 'prose'), ('ProSE', 'prose')); None for any other text."""
+    """'peptdeep_vs_main' -> (('ProSE+AlphaPeptDeep', 'prose'), ('ProSE', 'prose')); None for any other text."""
     if "_vs_" not in (text or ""):
         return None
     a, b = text.lower().split("_vs_", 1)
@@ -756,11 +756,11 @@ def comparator_of(text):
 
 def pair_title(text):
     """A pair or comparison cell for a panel title: 'prose/msfragger' or 'prose_msfragger' -> 'ProSE / MSFragger';
-    'peptdeep_vs_msbooster' -> 'ProSE+PeptDeep / MSFragger+MSBooster'."""
+    'peptdeep_vs_msbooster' -> 'ProSE+AlphaPeptDeep / MSFragger+MSBooster'."""
     sides = comparison_sides(text)
     if sides:
         return f"{sides[0][0]} / {sides[1][0]}"
-    names = {"prose": "ProSE", "sage": "Sage", "msfragger": "MSFragger", "peptdeep": "PeptDeep",
+    names = {"prose": "ProSE", "sage": "Sage", "msfragger": "MSFragger", "peptdeep": "AlphaPeptDeep",
              "msbooster": "MSBooster"}
 
     def side(s):
@@ -1360,7 +1360,7 @@ def fit_ylabel(ax, alternative, pad_pt=2.0):
 
 def pair_names(text):
     """(numerator, denominator) of a pair or comparison cell: 'prose/msfragger' -> ('ProSE', 'MSFragger');
-    'peptdeep_vs_msbooster' -> ('ProSE+PeptDeep', 'MSFragger+MSBooster')."""
+    'peptdeep_vs_msbooster' -> ('ProSE+AlphaPeptDeep', 'MSFragger+MSBooster')."""
     sides = comparison_sides(text)
     if sides:
         return sides[0][0], sides[1][0]
@@ -1909,8 +1909,8 @@ PANELS_TICK_CLEAR_PT = 5.0  # the highest y tick at least this far under the top
 PANEL_TITLES = {
     "lumos_tmt": "Lumos CID\nTMT6", "ups1_control": "UPS1\ncontrol", "pxd042233_lumos_cid": "PXD042233\nLumos CID",
     "pxd011695_HCD": "PXD011695\nHCD", "lumos_lfq": "Lumos\nHCD LFQ", "eclipse_tmtpro": "Exploris 480\nTMTpro",
-    "hela_qe_hf": "HeLa Q\nExactive HF", "hela_exploris480": "HeLa\nExploris 480", "astral_s1": "Astral\nset S1",
-    "astral_250pg": "Astral\n250 pg", "tims_plasma": "timsTOF HT\nplasma", "ultra2_s2": "timsTOF\nUltra 2\nset S2",
+    "hela_qe_hf": "HeLa Q\nExactive HF", "hela_exploris480": "HeLa\nExploris 480", "astral_s1": "Astral\nhuman-only",
+    "astral_250pg": "Astral\n250 pg", "tims_plasma": "timsTOF HT\nplasma", "ultra2_s2": "timsTOF\nUltra 2\nhuman-only",
     "ultra2_hye": "timsTOF\nUltra 2\nHYE", "pxd058436_classI": "PXD058436\nHLA class I",
     "pxd019643_classI": "PXD019643\nHLA class I", "pxd058436_classII": "PXD058436\nHLA class II",
     "pxd019643_classII": "PXD019643\nHLA class II",
@@ -2798,7 +2798,7 @@ def fig_time_per_file(plt, tabs):
     category on the 200 GiB cap line (DS:649, 653), a missing RSS of a timed search as an x with its label at the
     base, and nothing for an untimed search (its label stands between the panels). "Sage: not run" (from O14) under
     the electron block, below the time axis. Letters A, B without headings. No grade row (owner, 2026-11-28; an
-    exception to the grade rule, as Fig 2). The immunopeptidomics block is named "immunopeptidomics (per sample)" on
+    exception to the grade rule, as Fig 2). The immunopeptidomics block is named "immunopeptidomics (pooled samples)" on
     two lines (VOCAB block_per_sample), for this figure only: a point there is one search of a pooled sample, A
     divided by its n_files, B the whole search; the caption gives the details. Threads and machine (with its
     hypervisor) go to index.tsv, never into the figure, with the out-of-memory searches and, when an

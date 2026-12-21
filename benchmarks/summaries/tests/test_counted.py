@@ -5,6 +5,7 @@ import os
 import shutil
 import tempfile
 import unittest
+from unittest import mock
 
 from summaries import checks, design, fdp, figures, ids, tables as T, timing
 
@@ -48,6 +49,28 @@ class TestCounted(unittest.TestCase):
         self.assertEqual(got["all"], {"all"})
         self.assertLessEqual({"heldout", "tuning"}, got["comparison"])
         self.assertNotIn("all", got["comparison"])
+
+    def test_matched_fdp_design(self):
+        """all: every run enters the mean leads at a matched FDP with its shuffled design; comparison: with its main design
+        (natural for velos)."""
+        for counted, scope, want in (("all", "all", 850 / 10200), ("comparison", "tuning", 10890 / 10400)):
+            ctx = built(counted)
+            fdp.o13(ctx, path=fx("fdp_counts_qgrid_fx.tsv"))
+            keys = {n.key: n.value for n in ctx.numbers}
+            self.assertAlmostEqual(keys[f"fdp.matched.{scope}.psm.msfragger.lead_matched"], 100 * (want - 1), places=9)
+            without = f"fdp.matched.{scope}.psm.msfragger.lead_matched_without_250pg"
+            self.assertEqual(without in keys, counted == "all")
+            if counted == "all":  # velos is the only dataset with a grid of both engines
+                self.assertAlmostEqual(keys[without], 100 * (want - 1), places=9)
+
+    def test_batch_median_is_over_the_tryptic_datasets(self):
+        """all: a batch group outside the tryptic datasets is in O16, not in the median; comparison: every B3 group."""
+        with mock.patch.object(design, "TRYPTIC", tuple(g for g in design.TRYPTIC if g != "astral_250pg")):
+            for counted, missing in (("all", True), ("comparison", False)):
+                ctx = built(counted)
+                self.assertTrue([r for r in ctx.results["O16_batch"] if r["group"] == "astral_250pg" and r["in_B3"]])
+                value = [n.value for n in ctx.numbers if n.key == "batch.prose.median_ratio"][0]
+                self.assertEqual(T.is_missing(value), missing)
 
     def test_scope_all_is_every_counted_run(self):
         for level in self.all.levels:

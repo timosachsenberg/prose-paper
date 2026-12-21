@@ -1024,6 +1024,7 @@ ProSE's defaults were tuned on the 20 runs of section 1. A reviewer will ask whe
   - **Astral 250 pg.** The dataset now enters the main numbers. ProSE was behind both other engines on it until the fix of its count of matched ions (point of 2026-12-15); the paper says so in Methods S1.
   - **The test of the difference** between the two sides was added on this day: an exact two-sided permutation test over the logarithms of the 16 dataset ratios (7 against 9), on the difference of the means. It gives p = 0.85 (MSFragger) and 0.82 (Sage) for PSMs, and 0.94 and 0.99 for peptides.
   - **The scripts.** `benchmarks/summarize.py` computes the main numbers and the figures with `--runs-counted all` (the default) and this section's comparison, with the test (table `O29_development_heldout`), with `--runs-counted comparison`, which is the rule it had before.
+  - **Two means follow the same rule** (added later that day, with the results known). The mean leads at a matched FDP use the shuffled entrapment databases of all 47 runs, as the mean FDP does; before, a dataset with natural entrapment entered with that design. A second value leaves out Astral 250 pg, whose matched thresholds rest on few entrapment matches: in PSMs, 5.3% over MSFragger and 9.1% over Sage with it, 5.1% and 10.9% without it. The median ratio of batch to separate searches covers the 16 tryptic datasets with more than one run. With `--runs-counted comparison` both stay as they were.
 
 ## 5. Decisions and remaining tasks
 

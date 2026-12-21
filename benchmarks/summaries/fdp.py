@@ -870,15 +870,19 @@ def o13_numbers(ctx, per_run):
     fdp.matched.<scope>.<level>.<comparator>.{lead_matched, lead_q01, lead_plain, n_runs, n_datasets}, over the
     non-decision runs of scope heldout / tuning at their main design with all three ratios, aggregated as O2
     (geometric mean per dataset, then equal weight over datasets, SPEC O2 step 2-3); leads 100(x-1) with 1 decimal.
-    main_text_allowed only for heldout (DS:894)."""
+    main_text_allowed only for heldout (DS:894).
+    When every run counts (ctx.counted "all", 2026-12-21) every run enters with its shuffled design, as in O11's means,
+    and lead_matched_without_250pg leaves out Astral 250 pg, whose matched thresholds rest on few entrapment hits."""
     ref = "DS:1052, 742; SPEC O13; OPEN Q19, Q55, Q56"
+    every = ctx.counted == "all"
     for scope in ctx.scopes:
         allowed = "yes" if scope == ctx.scopes[0] else "no"
         for level in ctx.levels:
             for _, comp in design.PAIRS:
                 by_group = OrderedDict()
                 for u, c, lv, d, row in per_run:
-                    if c != comp or lv != level or not design.in_scope(u.kind, scope) or u.left_out or d != main_design(u):
+                    if c != comp or lv != level or not design.in_scope(u.kind, scope) or u.left_out or \
+                            d != ("shuffled" if every else main_design(u)):
                         continue
                     if any(isinstance(row[x], T.Missing) for x in ("ratio_matched", "ratio_q01", "ratio_plain")):
                         continue
@@ -889,6 +893,11 @@ def o13_numbers(ctx, per_run):
                     v = T.lead(T.gmean([T.gmean([r[col] for r in rs]) for rs in by_group.values()]))
                     ctx.number(f"{prefix}.{name}", v, "NA" if T.is_missing(v) else f"{v:.1f}", unit="%",
                                output="O13", protocol_ref=ref, source_side=scope, main_text_allowed=allowed)
+                if every:
+                    v = T.lead(T.gmean([T.gmean([r["ratio_matched"] for r in rs]) for g, rs in by_group.items()
+                                        if g != "astral_250pg"]))
+                    ctx.number(f"{prefix}.lead_matched_without_250pg", v, "NA" if T.is_missing(v) else f"{v:.1f}",
+                               unit="%", output="O13", protocol_ref=ref, source_side=scope, main_text_allowed=allowed)
                 ctx.number(f"{prefix}.n_runs", sum(len(v) for v in by_group.values()), unit="runs", output="O13",
                            protocol_ref=ref, source_side=scope, main_text_allowed=allowed)
                 ctx.number(f"{prefix}.n_datasets", len(by_group), unit="datasets", output="O13", protocol_ref=ref,

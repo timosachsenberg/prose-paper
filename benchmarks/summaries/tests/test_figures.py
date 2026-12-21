@@ -1057,12 +1057,12 @@ class FiguresTest(unittest.TestCase):
     @needs_matplotlib
     def test_time_per_file_no_grade_and_per_sample_block(self):
         """Fig 3 (owner, 2026-11-28): no grade row and no "grade" text; the immunopeptidomics block is named
-        "immunopeptidomics (per sample)" on two lines, inside its block and the axes, for Fig 3 only (Fig 2's and
+        "immunopeptidomics (pooled samples)" on two lines, inside its block and the axes, for Fig 3 only (Fig 2's and
         FigS6's block names come from BLOCK_NAME); the panel letter A at the height of the name's first line; the rest
         stays (two log panels, the cap x, the labels below A); TIME_HEIGHT."""
         plt = self.pyplot()
         name = figures.VOCAB["block_per_sample"].format(figures.BLOCK_NAME["immuno"])
-        self.assertEqual(name, "immunopeptidomics\n(per sample)")
+        self.assertEqual(name, "immunopeptidomics\n(pooled samples)")
         self.assertEqual(figures.TIME_HEIGHT, HEIGHT_IN["fig_time_per_file"])
         with plt.rc_context(figures.rc_params()):
             fig, _ = figures.fig_time_per_file(plt, figures.Tables(FX))
@@ -1122,7 +1122,7 @@ class FiguresTest(unittest.TestCase):
                 fig, _ = func(plt, figures.Tables(FX))
                 try:
                     figures.finish(fig)
-                    self.assertFalse([t for ax in fig.axes for t in ax.texts if "per sample" in t.get_text()],
+                    self.assertFalse([t for ax in fig.axes for t in ax.texts if "pooled samples" in t.get_text()],
                                      func.__name__)
                 finally:
                     plt.close(fig)
@@ -2496,7 +2496,7 @@ class FiguresTest(unittest.TestCase):
                     "colour", "speed-up", "engine node", "RSS", "$L_T$", "set s1"):
             self.assertIsNotNone(figures.BANNED.search(bad), bad)
         for good in ("ProSE, per-file rescoring (main)", "16 threads (main benchmark setting)", "set S1",
-                     "Astral set S1", "peak memory (GiB)"):
+                     "Astral human-only", "peak memory (GiB)"):
             self.assertIsNone(figures.BANNED.search(good), good)
         self.assertEqual(figures.minus("-1.5"), "−1.5")
         self.assertEqual(figures.minus(f"{2.0:+.1f}"), "+2.0")
@@ -2517,7 +2517,7 @@ class FiguresTest(unittest.TestCase):
         self.assertEqual(figures.comparator_of("peptdeep_vs_msbooster"), "msfragger")
         self.assertEqual(figures.comparator_of("msbooster_vs_main"), "msfragger")
         self.assertEqual(figures.pair_title("prose/msfragger"), "ProSE / MSFragger")
-        self.assertEqual(figures.pair_title("peptdeep_vs_msbooster"), "ProSE+PeptDeep / MSFragger+MSBooster")
+        self.assertEqual(figures.pair_title("peptdeep_vs_msbooster"), "ProSE+AlphaPeptDeep / MSFragger+MSBooster")
         self.assertEqual(figures.pair_title("msbooster_vs_main"), "MSFragger+MSBooster / MSFragger")
         self.assertEqual(figures.unit_suffix("pxd065289_frac10", "pxd065289_etcid"), "fraction 10")  # G3: no frac10
         self.assertEqual(figures.paper_name("fig_fdp_main"), ("main", "Fig2", "Fig2_entrapment_fdp"))
