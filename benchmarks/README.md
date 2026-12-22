@@ -331,8 +331,10 @@ Percolator without `--no-terminate` stopped on some runs for too few decoys: tho
 
 Tested on 2026-12-22 (WSL2, Sage 0.14.7, Percolator 3.09): `electron/run.sh` on the smoke files, with Sage's searches,
 a restart, a part of the runs and searches that fail; `--sage-electron` gives the same PSMs and scores as the changed
-driver of the paper's searches; `electron/z_ion_masses.py` with ProSE and Sage. Not tested: the MSFragger parts of these
-two scripts, and `electron/run.sh` on the nine runs of the paper.
+driver of the paper's searches; `electron/z_ion_masses.py` with ProSE and Sage. On the two-socket server both scripts as
+committed (`d97f774`), with all three engines: `electron/run.sh` on the nine runs of the paper (36 work folders, exit 0)
+gave all MSFragger counts of the paper again; Sage's counts differ on six runs, as its rescoring is not reproducible
+there (DATASETS.md section 4.4). `electron/z_ion_masses.py` gave the z ions of all three engines as in the paper.
 
 The summaries over `counts.tsv`, `coverage.tsv` and `timings.tsv` are `summarize.py` (`summaries/README.md`). Its default counts every run, as
 the paper's main numbers do; `--runs-counted comparison` gives the comparison of the development with the held-out datasets.
