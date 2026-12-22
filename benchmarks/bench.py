@@ -51,7 +51,9 @@ OpenMS update check.
 
 Checked against the sources (2026-11-10): the ProSE and EntrapmentEvaluator options (OpenMS develop), the Sage
 configuration (v0.14.7), the MSFragger parameter names and the non-specific enzyme (FragPipe workflows).
-Sage has no z+1 ions in any release, so it is not run on the electron-based runs (column `ions` = bycz).
+Sage has no z+1 ions in any release, so it is not run on the electron-based runs (column `ions` = bycz) in the main
+comparison. --sage-electron IONS searches these runs, and only these, with the ions given (DATASETS.md section 4.4,
+electron/run.sh); its searches belong in a work folder of their own.
 Differences that remain: Sage does not clip the protein N-terminal methionine (ProSE and MSFragger do); OpenMS
 Trypsin/P also cleaves after X, in ProSE's digestion and in its protein mapping (Sage and MSFragger cleave only after K
 and R); ProSE's protein mapping also accepts a peptide that starts after the first two residues ('MX') of a protein
@@ -158,7 +160,9 @@ def runs(args):
         known = {r["id"] for r in rows} | {r["sample"] for r in rows if r["sample"] != "-"}
         assert want <= known, f"unknown run id or sample: {sorted(want - known)}"
         rows = [r for r in rows if r["id"] in want or r["sample"] in want]
-    if getattr(args, "engine", None) == "sage":  # no z+1 ions in any Sage release
+    if getattr(args, "engine", None) == "sage" and args.sage_electron:  # the supplementary searches
+        rows = [r for r in rows if r["ions"] == "bycz"]
+    elif getattr(args, "engine", None) == "sage":  # no z+1 ions in any Sage release
         for r in rows:
             if r["ions"] != "by":
                 log(args, f"# sage: {r['id']} skipped (electron-based run)")
@@ -1002,7 +1006,10 @@ def invocations(args, engine, r, files, db, out, threads, pooled=False, plain=Fa
         cfg = os.path.join(out, "sage.json")
         if not args.dry_run:
             keys = {k: v for k, v in extra.items() if k not in SAGE_FLAGS}  # the flags go on the command line
-            config = set_sage(sage_config(c, r["ions"], dbpath), keys)
+            config = sage_config(c, r["ions"], dbpath)
+            if args.sage_electron:
+                config["database"]["ion_kinds"] = args.sage_electron.split(",")
+            config = set_sage(config, keys)
             json.dump(config, open(cfg, "w"), indent=1)
         # no telemetry: Sage would send it synchronously before it exits, inside the timed run. On one thread the
         # default batch size (number of CPUs / 2) is 0, which Sage rejects; one file at a time gives the same results
@@ -1758,6 +1765,9 @@ def main():
                    "stopped by its engine's own out-of-memory error, is recorded as failed_memory")
     p.add_argument("--java-gb", type=int, help="Java heap of MSFragger in GB, at least 1 (default: --mem-gb less 4, else "
                    "80%% of the memory the driver may use)")
+    p.add_argument("--sage-electron", choices=["b,y,c", "b,y,c,z"], metavar="IONS",
+                   help="search, count or qgrid with Sage: the electron-based runs only, with the ions b,y,c or b,y,c,z "
+                        "(Sage's z is y - NH3, not z+1); a supplement, in its own --work (DATASETS.md section 4.4)")
     sub = p.add_subparsers(dest="stage", required=True)
     for name, f in (("versions", versions), ("databases", dbs), ("fetch", fetch), ("convert", convert), ("collect", collect)):
         sub.add_parser(name).set_defaults(f=f)
@@ -1799,6 +1809,10 @@ def main():
     args = p.parse_args()
     if getattr(args, "extra", None) and not args.tag:
         p.error("--extra needs --tag: an extra arm goes to per_file_<tag>, not over the main results")
+    if args.sage_electron and (getattr(args, "engine", None) != "sage" or args.stage in ("batch", "scaling")):
+        p.error("--sage-electron is for search, count and qgrid with --engine sage")
+    if args.sage_electron and os.path.isdir(os.path.join(args.work, "out", "prose")):
+        p.error("--sage-electron: this --work holds the main comparison; give the supplement its own work folder")
     arm = rescoring_arm(args)
     if arm:  # the tag of a rescoring arm is fixed: count reads its results through Percolator's tables (RESCORED)
         if arm == "external" and args.msbooster:

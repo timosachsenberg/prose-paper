@@ -19,11 +19,12 @@ What it does:
   - the run table `benchmarks/runs.tsv` and the parameter files.
 - Checks those inputs against the fixed design in `design.py`. An input that breaks the design stops the run with
   exit 2, and the message names the file, line, column, value and allowed set.
-- Builds the outputs O1-O26, and O0, O27, O28 and O29 beyond the SPEC's list, in four modules:
+- Builds the outputs O1-O26, and O0, O27, O28, O29 and O30 beyond the SPEC's list, in five modules:
   - `ids.py`: identifications;
   - `fdp.py`: entrapment FDP;
   - `timing.py`: speed and memory;
-  - `calib.py`: supplements.
+  - `calib.py`: supplements;
+  - `electron.py`: Sage on the electron-based runs (only with `--electron-counts`).
   The over-tuning outputs reuse `overtuning.py` as it is.
 - Writes the outputs as TSV tables, `numbers.tsv`/`numbers.tex` and the over-tuning sentences.
 - Runs about 25 consistency checks into `check_report.txt`.
@@ -43,14 +44,15 @@ imports matplotlib, and it does so lazily. Without matplotlib the tables are sti
 | `fdp.py` | O11, O12, O13, O26, O28, and the FDP of any search as O11 computes it (`fdp_as_o11`, `run_of`, `search_fdp`) |
 | `timing.py` | O10 time part, O15, O15b, O16, O17, O18 |
 | `calib.py` | O19 (with the MSFragger/ProSE/Sage log parsers), O20, O21 |
+| `electron.py` | O30, from the counts of `../electron/run.sh` (`--electron-counts`) |
 | `checks.py` | the consistency layer → `check_report.txt` |
 | `figures.py` | the only module that imports matplotlib; reads only `<out>/tables/*.tsv` |
 | `tests/` | unittest suite and `fixtures/` (the fixture generators are `fixtures/make_*.py`) |
 
 Module contract:
 1. `tables.load` builds the context `Ctx`.
-2. `fdp.build`, `ids.build`, `timing.build` and `calib.build` run in that order. Each module is imported lazily, and
-   an exception in one module becomes `FAIL MODULE <name>` with the traceback in `<out>/errors.txt`. The other
+2. `fdp.build`, `ids.build`, `timing.build`, `calib.build` and `electron.build` run in that order. Each module is
+   imported lazily, and an exception in one module becomes `FAIL MODULE <name>` with the traceback in `<out>/errors.txt`. The other
    modules still run.
 3. `checks.run` runs, then `numbers.tsv/.tex` and `provenance.tsv` are written.
 4. `figures.draw` runs last, unless `--no-figures` is given.
@@ -96,6 +98,8 @@ python3 -B benchmarks/summarize.py --work W --out OUT \
 - `--machine LABEL=PATH` (repeatable): the `node_prep/machine.txt` of each node, for O18. A path that does not exist
   stops the run (exit 2). No machine file for W, or for a separate S, gives a WARN(s) O18.
 - `--runs-counted all|comparison`: which runs the summaries count (above). The default is `all`.
+- `--electron-counts F`: `counts_electron.tsv` of `../electron/run.sh`, for O30, FigS1 and FigS4 (with `--only`: the
+  keyword `electron`).
 - `--listing F`: an `ls -l` listing of W, for check C18 on copies, whose mtimes are the copy time.
 - `--strict`: final-run mode, which turns the WARNs marked (s) below into FAILs.
 - `--level psm|peptide|both`: which levels to build.
@@ -254,6 +258,7 @@ Section 4.6, over-tuning check (DS:854-913)
 | `sentence_overtuning_*.txt` | the over-tuning sentence (version a/b/c of OT) |
 | `O00_counting` | O0 (2026-12-21) the rule of the build (`--runs-counted`): the runs per role and whether they count |
 | `O29_development_heldout` | O29 (2026-12-21; only with `--runs-counted comparison`) the development and the held-out tryptic datasets side by side, for Table S3: the mean leads with their range over the datasets, the difference in points and the p-value of an exact two-sided permutation test over the dataset log ratios; the entrapment FDP per engine (fraction, mean and range over the runs) |
+| `O30_electron_ions`, `O30_electron_ions_summary` | O30 (2026-12-22; only with `--electron-counts`) Sage and MSFragger with other ions on the electron-based runs, for Table S6: per run and level the accepted count, its ratio to ProSE and MSFragger and the entrapment FDP; the summary has the mean differences in %, each dataset with equal weight, and the ranges over the runs |
 | `O27_decision_sensitivity` | O27 the sensitivity value of the decision runs: for each of 10 fixed main-text leads (`ids.heldout.psm.{msfragger,sage}.{lead,rw_lead,sum_lead}`, `ids.immuno.{pxd058436,pxd019643}_classi.peptide.{msfragger,sage}.lead`), the lead, the same lead with every decision unit counted whose two counts are > 0 (a pooled sample as one unit), the signed change in points, the units added and a status (a component with an NA lead is not in the max); the header gives Z = max \|change\| (`decision.lead_change_pp`), its component and the direction, or "could not be computed"; electron-based decision runs enter none (DATASETS.md 4.6, amendment of 2026-11-28). Only with `--design paper`, under `--only ids` |
 
 O22, the required statements, is text only. The package supplies the inputs for it:
@@ -266,11 +271,11 @@ O22, the required statements, is text only. The package supplies the inputs for 
 
 | Figure | Paper | From | Panels |
 |---|---|---|---|
-| `fig_ids_panels_psm`, `fig_ids_panels_peptide` | Fig 1, FigS1 | O3 (`O03_three_runs`; `O03_three_datasets` and O14 optional), O9 (optional: HLA class II) | one per dataset (21) |
+| `fig_ids_panels_psm`, `fig_ids_panels_peptide` | Fig 1, FigS1 | O3 (`O03_three_runs`; `O03_three_datasets` and O14 optional), O9 (optional: HLA class II), O30 (optional, FigS1 only: electron-based) | one per dataset (21; FigS1 with O30: 26) |
 | `fig_fdp_main` | Fig 2 | O11 (tryptic datasets only), O14 (optional) | 2 (PSM, peptide) |
 | `fig_time_per_file` | Fig 3 | O15, O14 (optional) | 2 (time, peak memory) |
 | `fig_overtuning` | FigS2 (FigS2 and FigS3 until 2026-11-28) | O4/O7 (O5, the over-tuning figure; both levels) | 4 (PSMs vs MSFragger, vs Sage; peptides vs MSFragger, vs Sage) |
-| `fig_fdp` | FigS4 | O11, O12, O14 (optional) | 2 (PSM, peptide) |
+| `fig_fdp` | FigS4 | O11, O12, O14 and O30 (optional) | 2 (PSM, peptide) |
 | `fig_electron` | FigS5 | O8 | 2 (PSM lead, peptide lead) |
 | `fig_batch` | FigS6 | O16, O14 (optional) | 2 (batch time per file, ratio) |
 | `fig_scaling` | FigS7 | O17 | 3 in one row (time, speedup, peak memory) |
@@ -333,7 +338,12 @@ removed. A table that lacks a column the figure needs fails that figure only (FA
 `errors.txt`). The report then gives the font line (above) and `INFO FIGURES index.tsv: n figure(s), main n,
 other n, supplement n` (`other` only when a figure without a paper number was drawn).
 
-Fig 1 and FigS1 (`fig_ids_panels`, owner, 2026-11-28):
+Fig 1 and FigS1 (`fig_ids_panels`, owner, 2026-11-28; the points below hold for Fig 1, and for FigS1 without
+`--electron-counts`):
+- FigS1 with `--electron-counts` (2026-12-22, as in the paper): a third row has the five electron-based datasets, so
+  there are 26 panels with 1 to 5 runs each, the figure is 4.61 in high and `left_out` does not name these datasets.
+  The caption must say that Sage's counts there come from its supplementary searches with b, y and c ions
+  (`electron_sage`; DATASETS.md 4.4).
 - One small panel per dataset: the 17 tryptic datasets of `design.FIGURE_ORDER`, then the HLA class I and class II
   groups of `design.IMMUNO_ORDER`, each class II panel next to its class I panel (21 panels; class II since
   2026-11-28, when the owner folded Fig 4 into Fig 1). The panels are grouped by the MS2 analyzer only. Ion trap and
@@ -567,7 +577,9 @@ FigS4 (`fig_fdp`, the full entrapment figure; unchanged as a figure, owner 2026-
      S3); Arabidopsis, one estimate per run (the open triangles, `arath_marks`; the Arabidopsis reference, S3).
   3. The dashed line is the 1% FDR threshold (owner, 2026-11-28).
   4. Decision runs are drawn as any other run and enter no summary (S3, revised by default 9: no mark of their own).
-  5. The electron-based datasets are drawn; Sage was not run on them, with the reason (`sage_not_run_reason`).
+  5. The electron-based datasets are drawn. With `--electron-counts` (as in the paper) Sage's values there come from
+     its supplementary searches with b, y and c ions (`electron_sage`); without it Sage was not run on them, with the
+     reason (`sage_not_run_reason`).
   6. The grade row stays in this supplementary figure, with the grade key of FigS2 (item 7 there; owner, 2026-11-28).
   7. A fact for the text (owner, 2026-11-28; no number is computed here): on timsTOF Ultra 2 set S2 the
      natural-entrapment estimate is higher for all three engines alike, so it reflects that dataset's natural
@@ -980,6 +992,10 @@ Decisions made while building the package:
     apply), and its figure index no FigS15; SPEC.md is not edited.
   - `O00_counting` and `O29_development_heldout` (2026-12-21; "Which runs count" above). SPEC knows only the rule
     `comparison`: it has no `--runs-counted`, no scope `all` and no source_side `all`; SPEC.md is not edited.
+  - `O30_electron_ions` and `O30_electron_ions_summary` (2026-12-22; DATASETS.md 4.4, supplement on the
+    electron-based runs), only with `--electron-counts`. With them FigS1 gets a third row and FigS4 draws Sage's
+    values (b, y and c ions) instead of "Sage: not run". Fig 1 and every other table, number and figure stay the same;
+    in `O14_coverage` Sage stays `not_run_by_design`, as the main comparison does not have it there.
 - The sensitivity value of the decision runs (2026-11-28; DATASETS.md 4.6, amendment, and section 5, decisions of
   2026-11-28). It deviates from SPEC in these points; SPEC.md is not edited:
   - SPEC lists the outputs O1-O26 and no O27, and its key families (SPEC:844) have no `decision.*`.

@@ -983,6 +983,7 @@ class Options:
     gc_logs: object = None
     command_line: str = ""
     counted: str = "all"  # COUNTED: --runs-counted
+    electron_counts: object = None  # --electron-counts: counts_electron.tsv of electron/run.sh (O30)
 
     def resolve(self):
         """Fills the paths left None from work and scaling_work (default: work), SPEC 1 CLI."""

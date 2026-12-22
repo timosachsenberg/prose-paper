@@ -218,6 +218,18 @@ $B --only <runs of one dataset> search --engine prose --db td --extra '-Search:p
 $B --only $PRED search --engine msfragger --db td --msbooster --pin-from per_file   # needs MSBOOSTER_JAR and DIANN
 ```
 
+The supplement on the electron-based runs of 2026-12-22 (DATASETS.md section 4.4), in work folders of its own:
+
+```bash
+bash electron/run.sh $W $E 4    # Sage with b,y,c and b,y,c,z ions, MSFragger without z and with a defined z+1 series
+python3 -B summarize.py --work $W --electron-counts $E/counts_electron.tsv    # adds O30 and Sage to FigS1 and FigS4
+python3 -B electron/z_ion_masses.py --work $E/z --fragger-params $W/out/msfragger/per_file/pxd065289_frac5/pxd065289_human_td/fragger.params
+```
+
+`$W` is the work folder of the benchmark, `$E` a new folder, 4 the number of searches at the same time (16 threads
+each). `bench.py --sage-electron b,y,c` (or `b,y,c,z`) before the stage name makes Sage search the electron-based runs,
+and only these; it refuses a work folder that holds the main comparison.
+
 `--rescore-external` and `--msbooster` fix the tag (`percolator_s<seed>`, `msbooster`); `count` with that tag reads
 Percolator's tables for every engine. With `--pin-from` no engine runs: the input is that arm's search of the run,
 which must have ended `ok`. MSBooster's class path is its jar and the jars in `lib/` next to it (FragPipe 24.0's
@@ -232,7 +244,7 @@ which must have ended `ok`. MSBooster's class path is its jar and the jars in `l
 | `out/<engine>/<benchmark>/<run>/<database>/` | the results of one search; `inputs` the run ids it searched; `status` its outcome (`running …` while it runs, then `ok`, `failed …`, `failed_memory …`, `over_limit …` or `interrupted …`); `<stage>.log` (timed: `<stage>.r<repetition>.log`) the output of each engine step, e.g. the tolerances its calibration chose (in MSFragger's batch arm the `rescoring` log keeps only the last file's Percolator); `<run>.count.idXML` (pooled samples: `pooled.count.idXML`) holds what is counted, the target top hits with the PSM- and peptide-level q-values of the driver (decoys equal to a target peptide with I = L counted as targets, and target PSMs that also map to a decoy protein labelled by the same search space, DATASETS.md section 4.2); `count.tsv` is the output of `EntrapmentEvaluator` on it, written only when it ends without error |
 | `counts.tsv` | all `count.tsv` in one table (removed by `collect` when there is none) |
 | `counts_qgrid.tsv` | all `count_qgrid.tsv` of the `qgrid` stage in one table, with the columns of `counts.tsv` (one row per q value); each folder's `count_qgrid.sha256` holds the SHA-256 of the count file the grid was made from |
-| `coverage.tsv` | every search the run table asks for and every further search folder, with its status (`not_run` without a folder, `not_run_by_design` for Sage on the electron-based runs, `unknown` for a folder without `status`) and whether it was counted: the basis of the comparisons over shared runs (DATASETS.md section 4.2); why a search was not counted is in `commands.log` |
+| `coverage.tsv` | every search the run table asks for and every further search folder, with its status (`not_run` without a folder, `not_run_by_design` for Sage on the electron-based runs, whose supplementary searches have their own work folders, `unknown` for a folder without `status`) and whether it was counted: the basis of the comparisons over shared runs (DATASETS.md section 4.2); why a search was not counted is in `commands.log` |
 | `mzml.sha256`, `mzml/<id>.mzML.log` | the record of the conversion |
 | `versions.txt` | the version output of every tool |
 
@@ -316,6 +328,11 @@ smoke test every supplement above with its counts (`mode_joint`, `peptdeep`, `pe
 engines, `msbooster`) and `qgrid`; `collect` wrote `counts_qgrid.tsv`; MSBooster left the main arm's folder unchanged
 (its input is linked into its own folder); the wrong combinations were refused. On the one-protein smoke files
 Percolator without `--no-terminate` stopped on some runs for too few decoys: those searches are `failed`, not counted.
+
+Tested on 2026-12-22 (WSL2, Sage 0.14.7, Percolator 3.09): `electron/run.sh` on the smoke files, with Sage's searches,
+a restart, a part of the runs and searches that fail; `--sage-electron` gives the same PSMs and scores as the changed
+driver of the paper's searches; `electron/z_ion_masses.py` with ProSE and Sage. Not tested: the MSFragger parts of these
+two scripts, and `electron/run.sh` on the nine runs of the paper.
 
 The summaries over `counts.tsv`, `coverage.tsv` and `timings.tsv` are `summarize.py` (`summaries/README.md`). Its default counts every run, as
 the paper's main numbers do; `--runs-counted comparison` gives the comparison of the development with the held-out datasets.

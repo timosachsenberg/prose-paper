@@ -8,7 +8,8 @@ Figure index (SPEC 3.7) and the tables each figure reads
   fig_ids_panels_psm / _peptide  O3       O03_three_runs (R3 units), O03_three_datasets (optional: the excluded
                                           units and the reasons), O14_coverage (optional): Fig 1 / FigS1, one small
                                           panel per dataset (owner, 2026-11-28); O09_immuno_samples (optional): the
-                                          HLA class II samples, drawn with ProSE and MSFragger (Sage out of memory)
+                                          HLA class II samples, drawn with ProSE and MSFragger (Sage out of memory);
+                                          O30_electron_ions (optional, --electron-counts): FigS1's third row
   fig_overtuning                 O5 + O7  O04_overtuning_<level>_datasets and _sides of both levels; run points from
                                           O04_overtuning_<level>_runs (OT's rows: engine side dataset run ratio
                                           dataset_value) when written, else the used runs of O02_pairs_runs (C6b checks
@@ -18,7 +19,8 @@ Figure index (SPEC 3.7) and the tables each figure reads
   fig_electron                   O8       O08_electron_runs: the leads only since 2026-11-28 (the FDP of these runs is
                                           in fig_fdp, FigS4)
   fig_immuno                     O9       O09_immuno_samples (level peptide, DS:625); FigS13 (Fig 4 until 2026-11-28)
-  fig_fdp                        O11+O12  O11_fdp_runs; arath from O12_fdp_arath where O11_fdp_runs has none
+  fig_fdp                        O11+O12  O11_fdp_runs; arath from O12_fdp_arath where O11_fdp_runs has none; O30_electron_ions
+                                          (optional, --electron-counts): Sage on the electron-based runs
   fig_fdp_main                   O11      O11_fdp_runs: the slim main-text version of fig_fdp (tryptic datasets,
                                           shuffled mean +- SD per run only; natural values in fig_fdp)
   fig_matched_fdp                O13      O13_matched_fdp (pair level role design ratio_q01 ratio_matched)
@@ -109,6 +111,7 @@ import re
 
 from . import design as D
 from . import tables as T
+from .electron import FIGURE_ARM
 
 WIDTH = 7.0  # in; double column (SPEC 3 "Figures"; ACS 178 mm)
 MAX_HEIGHT = 9.0  # in; the journal's page height for a figure with its caption room
@@ -250,6 +253,7 @@ CALIBRATION_HEIGHT = 6.25
 VOCAB = {
     "run": "run",
     "shuffled": "shuffled entrapment, mean ± SD", "natural": "natural entrapment", "arath": "Arabidopsis entrapment",
+    "electron_sage_byc": "electron-based (Sage: b, y and c ions)",
     "one_percent": "1% FDR threshold", "sage_not_run": "Sage: not run", "sage_not_run_narrow": "Sage:\nnot run",
     "ids": "{} at 1% FDR",  # PSMs, peptides
     "ids_thousands": "{} at 1% FDR (thousands)",  # fig_ids_panels: PSMs, peptides
@@ -1914,6 +1918,8 @@ PANEL_TITLES = {
     "ultra2_hye": "timsTOF\nUltra 2\nHYE", "pxd058436_classI": "PXD058436\nHLA class I",
     "pxd019643_classI": "PXD019643\nHLA class I", "pxd058436_classII": "PXD058436\nHLA class II",
     "pxd019643_classII": "PXD019643\nHLA class II",
+    "pxd011695_EThcD": "PXD011695\nEThcD", "pxd011695_ETciD": "PXD011695\nETciD", "pxd011695_ETD": "PXD011695\nETD",
+    "pxd011695_AI-ETD": "PXD011695\nAI-ETD", "pxd065289_etcid": "PXD065289\nETciD",
 }
 
 
@@ -1948,6 +1954,18 @@ def rescue_rows(tabs, level, group, decision=False):
                                              "fdp_arm_mean", "fdp_arm_sd", "fdp_n"))
     return {r["unit"]: r for r in rows if r["engine"] == "prose" and r["group"] == group and r["level"] == level
             and (decision or r["role"] != "decision")}
+
+
+# index.tsv, for the captions of FigS1 and FigS4
+ELECTRON_SAGE_FACT = "supplementary searches with b y and c ions (O30_electron_ions); not in the main comparison"
+
+
+def electron_sage(tabs, level=None):
+    """O30_electron_ions (optional; --electron-counts): the rows of the Sage arm that the figures show, b, y and c ions
+    (electron.FIGURE_ARM). Without the table the figures leave Sage out of the electron-based runs."""
+    return [r for r in tabs.optional("O30_electron_ions", ("group", "unit", "level", "arm", "accepted", "fdp_mean",
+                                                           "fdp_sd", "n_fdp"))
+            if r["arm"] == FIGURE_ARM and level in (None, r["level"])]
 
 
 def ids_panel(ax, vals, stopped=(), rescued=None):
@@ -2031,8 +2049,10 @@ def fig_ids_panels(plt, tabs, level):
     cap)": an exception to the R3 rule for this figure only (owner, 2026-11-28; README). A dataset whose runs are all
     decision runs has no panel and is named in left_out ("decision runs only"). Any other dataset without an
     R3 unit is an empty panel with "not counted by all three engines" (G15, no x) and is named in left_out; nothing
-    drops out silently. Exception to G4, recorded in README: no panel letters (a faceted figure of 21 like panels; the
-    titles name them). The legend stands on top in two rows (legend_rows: the engines, then the encodings), in the
+    drops out silently. With O30 (--electron-counts) the peptide figure has a third row with the electron-based
+    datasets, Sage with b, y and c ions; it is higher by that row, left_out does not name these datasets, and the fact
+    electron_sage says which searches they are. Exception to G4, recorded in README: no panel letters (a faceted
+    figure of 21 like panels, 26 with that row; the titles name them). The legend stands on top in two rows (legend_rows: the engines, then the encodings), in the
     band PANELS["legend"]. 7.0 x PANELS_HEIGHT in. index.tsv facts: level, datasets (with bars), units,
     units_per_dataset, points_class_I, with class II drawn points_class_II, two_engine_panels and out_of_memory (the
     Sage samples stopped by the cap per group), empty_panels, dropped_runs (units of a drawn dataset outside R3 and
@@ -2062,10 +2082,27 @@ def fig_ids_panels(plt, tabs, level):
     # a dataset whose runs are all decision runs (since 2026-12-15 astral_250pg, DATASETS.md 4.6) has no panel
     decision_only = [g for g in D.FIGURE_ORDER if notes.get(g) == "decision only" and not units.get(g)]
     shown = [g for g in list(D.FIGURE_ORDER) + list(D.IMMUNO_ORDER) if g not in decision_only]
+    # the peptide figure (supplement) also shows the electron-based datasets when O30 has Sage's searches of them;
+    # the PSM figure of the main text does not (owner, 2026-12-22)
+    sage_rows = {r["unit"]: num(r["accepted"]) for r in electron_sage(tabs, level)} if level == "peptide" else {}
+    if sage_rows:
+        counts = tabs.need("O30_electron_ions", ("group", "unit", "level", "arm", "accepted"))
+        main = {(r["arm"], r["unit"]): (r["group"], num(r["accepted"])) for r in counts if r["level"] == level}
+        for unit in sage_rows:
+            group = main[("prose", unit)][0]
+            vals = [main[("prose", unit)][1], sage_rows[unit], main[("msfragger", unit)][1]]
+            if all(v is not None and v > 0 for v in vals):
+                units.setdefault(group, []).append(vals)
+                names.setdefault(group, []).append(unit)
+            else:
+                dropped[unit] = (group, "not counted by all three engines")
+        shown += D.ELECTRON_ORDER
     two, two_samples, stopped = stopped_units(
         tabs, level, [g for g in shown if g.endswith("classII") and not units.get(g)])
     units.update(two)
     for g in shown:
+        if g in D.ELECTRON_ORDER:  # its note is that of the main comparison, which has no Sage there
+            continue
         for unit, why in note_units(notes.get(g)):
             if unit not in two_samples.get(g, ()):  # a class II sample drawn with the two engines is not dropped
                 dropped.setdefault(unit, (g, why))
@@ -2086,11 +2123,14 @@ def fig_ids_panels(plt, tabs, level):
         else:
             blocks.append([b, [g]])
     row1 = [b for b in blocks if b[0] in IDS_ROW1_BLOCKS]
-    row2 = [b for b in blocks if b[0] not in IDS_ROW1_BLOCKS]
+    row2 = [b for b in blocks if b[0] not in IDS_ROW1_BLOCKS + ("electron",)]
+    row3 = [b for b in blocks if b[0] == "electron"]
     P, height = PANELS, PANELS_HEIGHT
     slot = (WIDTH - P["left"] - P["right"] - P["gap"] * (len(row1) - 1)) / sum(len(gs) for _, gs in row1)
     aw = slot - P["ticks"] - P["pad"]
     row_h = P["block"] + P["title"] + P["axes"] + P["below"]
+    if row3:
+        height += P["row_gap"] + row_h
     fig = plt.figure(figsize=(WIDTH, height))  # fixed axes: every panel the same size (no constrained layout)
 
     def fx(inch):
@@ -2099,7 +2139,7 @@ def fig_ids_panels(plt, tabs, level):
     def fy(inch_from_top):
         return 1.0 - inch_from_top / height
     empty, x, ax_top = [], 0.0, 0.0
-    for r, row in enumerate((row1, row2)):
+    for r, row in enumerate((row1, row2, row3)):
         y_top = P["top"] + P["legend"] + r * (row_h + P["row_gap"])
         ax_top = y_top + P["block"] + P["title"]
         x = P["left"]
@@ -2121,7 +2161,8 @@ def fig_ids_panels(plt, tabs, level):
                                 linespacing=NARROW_LINESPACING)
                 x += slot
             x_last = x - P["pad"]  # the right edge of the block's last axes
-            fig.text(fx((x_first + x_last) / 2), fy(y_top), BLOCK_NAME.get(b, b), ha="center", va="top", color="0.3")
+            fig.text(fx((x_first + x_last) / 2), fy(y_top), VOCAB["electron_sage_byc"] if b == "electron" else
+                     BLOCK_NAME.get(b, b), ha="center", va="top", color="0.3")
             fig.add_artist(Line2D([fx(x_first), fx(x_last)], [fy(y_top + P["rule"])] * 2, **SEPARATOR))
             x += P["gap"]
     # the legend on top (G9; owner, 2026-11-28: row 2 has no room left for it once class II is drawn): row 1 the
@@ -2139,7 +2180,7 @@ def fig_ids_panels(plt, tabs, level):
         engines_row.append(patch_handle(VOCAB["rescued"], OPEN_BAR["color"], D.COLOUR["prose"], lw=OPEN_BAR["lw"]))
     legend_rows(fig, engines_row, encodings)
     fig.text(fx(P["ylabel_x"]), fy((P["top"] + P["legend"] + height) / 2), VOCAB["ids_thousands"].format(
-        LEVEL_UNIT[level]), rotation=90, ha="left", va="center")  # centred on the two rows of panels
+        LEVEL_UNIT[level]), rotation=90, ha="left", va="center")  # centred on the rows of panels
     drawn = [g for g in shown if units.get(g)]
     per = [len(units[g]) for g in drawn]
     gone = [g for g in D.ALL_GROUPS if g not in shown] + empty
@@ -2157,6 +2198,7 @@ def fig_ids_panels(plt, tabs, level):
             "out_of_memory": ", ".join(f"{D.ENGINE_NAME['sage']} {g} ({n} samples)" for g, n in stopped.items())}
            if stopped else {}),
         "empty_panels": ",".join(empty) or "none",
+        **({"electron_sage": ELECTRON_SAGE_FACT} if sage_rows else {}),
         "rescued": ", ".join(f"{g} ({D.RESCUE[g]}, {len(v)} units)" for g, v in rescued.items()) or "none",
         "dropped_runs": ", ".join(f"{u} ({why})" for u, (g, why) in sorted(
             dropped.items(), key=lambda kv: (D.order_key(kv[1][0]), kv[0])) if g in shown) or "none",
@@ -2404,7 +2446,8 @@ def fig_fdp(plt, tabs):
     shuffled mean as a 1.8 pt dot (FDP_FULL_DOT: the 22 categories are narrower than Fig 2's) with its SD bar; natural
     as an open diamond and arath as an open triangle of the same footprint, at the run's x above its SD bar and under
     its dot (FDP_FULL_*_Z); a decision run is drawn as any other run (its shared mean +- SD; no mark of its own);
-    dashed 1% line; "Sage: not run" (from O14) under the electron block in A, inside the panel at its base. index.tsv
+    dashed 1% line; under the electron block in A "Sage: not run" (from O14), or with O30 (--electron-counts) Sage's
+    values of the b, y, c searches. index.tsv
     facts for the caption (S3): the natural values of the datasets that also have a shuffled design
     (O11_fdp_datasets, the mean of the run means; velos, and since 2026-11-26 ups1_control, astral_s1 and ultra2_s2),
     the range of the Arabidopsis values drawn and of O12's difference_pp, and when it draws a design group the design
@@ -2415,6 +2458,11 @@ def fig_fdp(plt, tabs):
     rows = tabs.need("O11_fdp_runs", ("engine", "group", "unit", "role", "level", "design", "mean_own", "mean_shared",
                                       "sd_shared", "natural", "arath", "note"))
     fdp = fdp_index(rows)
+    for r in electron_sage(tabs):  # Sage's supplementary searches of the electron-based runs (O30), b, y and c ions
+        fdp[("sage", r["unit"], r["level"])] = {
+            "role": "", "group": r["group"], "shuffled": (num(r["fdp_mean"]), num(r["fdp_sd"])),
+            "n_shared": num(r["n_fdp"]), "own": num(r["fdp_mean"]), "natural": None, "arath": None, "notes": [],
+            "designs": {"shuffled"}}
     o12 = tabs.optional("O12_fdp_arath", ("engine", "unit", "level", "arath"))
     for r in o12:
         rec = fdp.get((r["engine"], r["unit"], r["level"]))
@@ -2513,6 +2561,8 @@ def fig_fdp(plt, tabs):
                                    mew=0.5)] if rescued else []
     legend_rows(fig, engine_handles(engines, ms=FDP_FULL_HANDLE_MS) + rescue_handle, [
         errorbar_handle(VOCAB["shuffled"], ms=FDP_FULL_HANDLE_MS), natural_handle(), arath_handle()])
+    if electron_sage(tabs):
+        facts["electron_sage"] = ELECTRON_SAGE_FACT
     facts.update(fdp_caption_facts(tabs, both, levels, engines, arath, arath_units, o12))
     if arath:  # one at a bar end can look like an open arrowhead: the caption says what the triangles are
         facts["arath_marks"] = "open triangles: the run's Arabidopsis entrapment FDP, a value (not an arrow or a bound)"

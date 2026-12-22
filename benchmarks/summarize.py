@@ -12,7 +12,7 @@ refer to it. Citation keys: DS = datasets/DATASETS.md, B = benchmarks/bench.py, 
   python3 -B summarize.py --print-light-copy-filter   rsync filter rules for a light copy of W
 
 Order of a build (SPEC 1, module contract): tables.load() builds the context (exit 2 on a validation stop); then
-fdp.build, ids.build, timing.build and calib.build; then checks.run; then numbers.tsv, numbers.tex and
+fdp.build, ids.build, timing.build, calib.build and electron.build; then checks.run; then numbers.tsv, numbers.tex and
 provenance.tsv; then, unless --no-figures, figures.draw, which reads only the written tables. Each module is imported
 lazily: an import error or an exception becomes the report line 'FAIL MODULE <name>: <exception>' with the traceback
 in <out>/errors.txt, and the build goes on.
@@ -40,7 +40,7 @@ if HERE not in sys.path:
 
 from summaries import tables  # noqa: E402  (after sys.dont_write_bytecode, SPEC 1)
 
-MODULES = ("fdp", "ids", "timing", "calib")  # the order of the module contract
+MODULES = ("fdp", "ids", "timing", "calib", "electron")  # the order of the module contract
 STALE_TABLE = re.compile(r"^O\d\d[a-z]?_.+\.(tsv|txt)$")
 NUMBERS_COLUMNS = ("key", "value", "text", "unit", "output", "protocol_ref", "source_side", "main_text_allowed")
 NUM_MACRO = (r"\newcommand{\Num}[1]{\ifcsname num@#1\endcsname\csname num@#1\endcsname\else"
@@ -99,6 +99,9 @@ def parse_args(argv):
                    help="all: every run counts, the main numbers of the paper (default); comparison: without the "
                         "decision runs and split into development and held-out datasets, for the comparison of the "
                         "supplement (DATASETS.md 4.6)")
+    p.add_argument("--electron-counts", metavar="FILE",
+                   help="counts_electron.tsv of electron/run.sh: Sage on the electron-based runs, a supplement (O30; "
+                        "DATASETS.md 4.4)")
     p.add_argument("--strict", action="store_true", help="final-run mode: the WARNs marked (s) become FAILs")
     p.add_argument("--expect-threads", type=int, help="thread count of per_file, its arms and batch (strict: 16)")
     p.add_argument("--listing", help="an 'ls -l' listing of W (e.g. work.ls), for C18 on copies")
@@ -280,7 +283,7 @@ def build(a, command_line):
         out=out, design=a.design, counted=a.counted, levels=tables.LEVELS if a.level == "both" else (a.level,), only=a.only,
         logs=a.logs, strict=a.strict, expect_threads=a.expect_threads, references=a.references,
         mzml_counts=a.mzml_counts, listing=a.listing, machines=tuple(a.machine), gc_logs=a.gc_logs,
-        command_line=command_line)
+        command_line=command_line, electron_counts=a.electron_counts)
     os.makedirs(out, exist_ok=True)
     try:
         ctx = tables.load(options)
